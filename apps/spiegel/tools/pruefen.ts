@@ -65,6 +65,11 @@ async function section(name: string, run: () => Promise<void>) {
 }
 
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol
+/**
+ * die sichtbare Ablesung des Fortschritts als Ausdruck im Fenster: am Telefon die kompakte unter dem Verlauf, am
+ * Desktop die rechts; die jeweils andere steht ausgeblendet im DOM
+ */
+const READOUT = `$$("[data-card-readout]").find(visible)`
 /** Themen der Hilfe über viele Scheiben (Seite eines Zeitraums) */
 const PERIOD_TOPICS = HELP_TOPICS.filter((t) => t.theme === "period").map((t) => t.id)
 /** Themen der Hilfe der Seite Vergleichen, dazu die Erklärung der Seite selbst */
@@ -1780,10 +1785,8 @@ async function backPaths(page: Page) {
 
   // Fortschritt → „Scheibe öffnen“ → „Zurück zu …“: wieder gewählt
   await page.goto(`${BASE}/progress`)
-  const chosenBefore = await page.ev<string | null>(
-    `$("[data-card-readout]")?.dataset.cardReadout ?? null`
-  )
-  await page.click(`link("Scheibe öffnen", $("[data-card-readout]"))`, { settle: 300 })
+  const chosenBefore = await page.ev<string | null>(`(${READOUT})?.dataset.cardReadout ?? null`)
+  await page.click(`link("Scheibe öffnen", (${READOUT}))`, { settle: 300 })
   await page.waitFor(
     `location.pathname.startsWith("/cards/") && hydrated($("[data-app-frame]"))`,
     10_000
@@ -1794,11 +1797,9 @@ async function backPaths(page: Page) {
   )
   if (!backLink) throw new Error("kein Rückweg auf der Scheibe")
   await page.click(`link(${JSON.stringify(backLink)})`, { settle: 300 })
-  await page.waitFor(`location.pathname === "/progress" && !!$("[data-card-readout]")`, 10_000)
+  await page.waitFor(`location.pathname === "/progress" && !!(${READOUT})`, 10_000)
   await page.wait(500)
-  const chosenAfter = await page.ev<string | null>(
-    `$("[data-card-readout]")?.dataset.cardReadout ?? null`
-  )
+  const chosenAfter = await page.ev<string | null>(`(${READOUT})?.dataset.cardReadout ?? null`)
   check(
     "Fortschritt → Scheibe → zurück: die Ablesung zeigt wieder dieselbe Scheibe",
     !!chosenBefore && chosenAfter === chosenBefore,
@@ -1866,14 +1867,14 @@ async function singleCardHints(page: Page, href: string) {
 }
 
 async function progress(page: Page) {
-  for (const [width, height, shown] of [
-    [390, 844, "[data-card-line]"],
-    [1440, 1400, "[data-card-readout]"],
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 1400],
   ] as const) {
     await page.viewport(width, height)
     await page.goto(`${BASE}/progress`)
     const record = await page.ev<string | null>(`(() => {
-      const chosen = $("[data-card-readout]")?.dataset.cardReadout
+      const chosen = (${READOUT})?.dataset.cardReadout
       const row = $$("[data-records-new] [data-record]").find((r) => r.dataset.recordCard !== chosen)
       return row?.dataset.recordCard ?? null
     })()`)
@@ -1889,23 +1890,58 @@ async function progress(page: Page) {
       `$$("[data-records-new] [data-record]").find((r) => r.dataset.recordCard === ${JSON.stringify(record)}).querySelector("button")`,
       { settle: 600 }
     )
-    const attr = shown.slice(1, -1)
     const where = await page.ev<{
-      id: string | null
+      id: string | undefined
       top: number
       bottom: number
       edge: number
+      pill: number | null
+      open: string | null
     } | null>(`(() => {
-      const el = $(${JSON.stringify(shown)}); if (!el) return null
+      const el = ${READOUT}; if (!el) return null
       const r = el.getBoundingClientRect()
-      return { id: el.getAttribute(${JSON.stringify(attr)}), top: r.top, bottom: r.bottom, edge: innerHeight - (innerWidth < 1024 ? 72 : 0) }
+      const pill = $$("button, a").find((e) => visible(e) && txt(e).startsWith("Zurück zu"))
+      return { id: el.dataset.cardReadout, top: r.top, bottom: r.bottom,
+        edge: innerHeight - (innerWidth < 1024 ? 72 : 0),
+        pill: pill ? pill.getBoundingClientRect().top : null,
+        open: link("Scheibe öffnen", el)?.getAttribute("href") ?? null }
     })()`)
     check(
-      `${width} px: „zeigen“ an einem Rekord wählt die Scheibe, ihre Ablesung steht ganz im Bild unter der Sprungleiste`,
-      !!where && where.id === record && where.top >= 54 && where.bottom <= where.edge + 2,
+      `${width} px: „zeigen“ an einem Rekord wählt die Scheibe, ihre Ablesung steht ganz im Bild, über der Pille`,
+      !!where &&
+        where.id === record &&
+        where.top >= 54 &&
+        where.bottom <= where.edge + 2 &&
+        (where.pill === null || where.bottom <= where.pill + 1),
       where ?? "keine Ablesung"
     )
+    if (width < 768)
+      check(
+        `${width} px: in der Ablesung unter dem Verlauf führt „Scheibe öffnen“ zur Scheibe des Rekords`,
+        !!where?.open && where.open.includes(record),
+        where?.open ?? "kein Link"
+      )
   }
+
+  // am Telefon ist die Ablesung unter dem Verlauf für jede Scheibe gleich hoch: sonst verschiebt der Browser beim
+  // Wählen die Seite
+  await page.viewport(390, 844)
+  await page.goto(`${BASE}/progress`)
+  const rows = await page.ev<string[]>(
+    `$$("[data-card-row]").slice(0, 6).map((r) => r.dataset.cardRow)`
+  )
+  const heights: number[] = []
+  for (const id of rows) {
+    await page.click(`$('[data-card-row="${id}"] button')`, { settle: 400 })
+    heights.push(
+      await page.ev<number>(`Math.round((${READOUT})?.getBoundingClientRect().height ?? 0)`)
+    )
+  }
+  check(
+    "390 px: die Ablesung unter dem Verlauf ist für jede Scheibe gleich hoch",
+    heights.length > 1 && heights[0] > 0 && new Set(heights).size === 1,
+    heights
+  )
 
   // Verlauf und Liste teilen die Wahl
   await page.viewport(1440, 1400)
@@ -1929,7 +1965,7 @@ async function progress(page: Page) {
     await page.wait(400)
     check(
       "Fortschritt: ein Tipp in den Verlauf wählt die Scheibe für Ablesung und Liste",
-      await page.ev<boolean>(`$("[data-card-readout]")?.dataset.cardReadout === ${JSON.stringify(point.id)} &&
+      await page.ev<boolean>(`(${READOUT})?.dataset.cardReadout === ${JSON.stringify(point.id)} &&
         $('[data-card-row="${point.id}"]')?.dataset.chosen === "true"`),
       point.id
     )
@@ -1960,7 +1996,7 @@ async function progress(page: Page) {
       await page.clickAt(at.x, at.y)
       await page.wait(400)
       const hit = await page.ev<boolean>(
-        `$("[data-card-readout]")?.dataset.cardReadout === ${JSON.stringify(id)} &&
+        `(${READOUT})?.dataset.cardReadout === ${JSON.stringify(id)} &&
           $('[data-card-row="${id}"]')?.dataset.chosen === "true"`
       )
       if (!hit) missed.push(id)
@@ -2375,7 +2411,7 @@ async function periodPattern(page: Page) {
     )
   } else {
     const target = await page.ev<{ id: string; x: number; y: number } | null>(`(() => {
-      const readout = $("[data-card-readout]")?.dataset.cardReadout
+      const readout = (${READOUT})?.dataset.cardReadout
       const row = $("[data-timeline-row='x']")
       row.scrollIntoView({ block: "center", behavior: "instant" })
       const dots = $$("[data-timeline-card]", row)
@@ -2395,11 +2431,11 @@ async function periodPattern(page: Page) {
       const scrolled = await page.ev<number>(`scrollY`)
       await page.clickAt(target.x, target.y)
       const chosen = await page.waitFor(
-        `$("[data-card-readout]")?.dataset.cardReadout === ${JSON.stringify(target.id)}`,
+        `(${READOUT})?.dataset.cardReadout === ${JSON.stringify(target.id)}`,
         5_000
       )
       const after = await page.ev<{ readout: string | null; scrollY: number }>(`({
-        readout: $("[data-card-readout]")?.dataset.cardReadout ?? null,
+        readout: (${READOUT})?.dataset.cardReadout ?? null,
         scrollY,
       })`)
       check(
