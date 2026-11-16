@@ -40,6 +40,8 @@ export interface CardReadoutProps {
   onHelp?: (id: string) => void
   /** warum die Scheibe keinen Wert der Kennzahl hat (`PeriodModel.reasons`); ohne „ohne Wert“ */
   reason?: string | null
+  /** kompakt für das Telefon unter dem Verlauf: kleine Scheibe links, Wert und Abstand rechts, ohne Formband */
+  compact?: boolean
   className?: string
 }
 
@@ -78,6 +80,7 @@ const LinePlaceholder = () => (
  * Ablesung einer Scheibe auf der Seite eines Zeitraums: Datum und Art, der Wert der Kennzahl, die Schusszahl, der
  * Abstand zum Schnitt der bis zu fünf Scheiben davor (ohne sie selbst), ob sie im Formband liegt, die kleine Scheibe
  * der Wertung und „Scheibe öffnen“. Jede Scheibe hat dieselben Zeilen, damit die Seite beim Wählen stehen bleibt.
+ * Mit `compact` dieselben Teile ohne Formband für das Telefon unter dem Verlauf, der Knopf neben dem Titel.
  */
 export function CardReadout({
   card,
@@ -92,12 +95,75 @@ export function CardReadout({
   renderLink,
   onHelp,
   reason = null,
+  compact = false,
   className,
 }: CardReadoutProps) {
   const words = usePeriodWords()
   const unit = unitText(metric.unit)
   const band = point?.band ?? null
   const inBand = band && value ? value.value >= band.low && value.value <= band.high : null
+  const mini = !target ? null : marks === null ? (
+    <span aria-hidden="true" data-marks-loading="true" className="block aspect-square w-full" />
+  ) : (
+    // ohne Lagen je Schuss die Scheibe leise, wie die kleinen Scheiben gemessener Scheiben ohne Schwerpunkt
+    <MiniTarget target={target} shots={marks} placeholder={!marks.length} />
+  )
+  const open = renderLink(card.id, {
+    className:
+      "justify-self-start cursor-pointer rounded-full border border-line-strong px-3.5 py-1.5 text-[13px] font-semibold text-primary hover:bg-accent-wash focus-visible:outline-2 focus-visible:outline-ring",
+    children: `${words.one} öffnen`,
+  })
+  if (compact)
+    return (
+      <div data-card-readout={card.id} className={cn("grid gap-2", className)}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-display text-base font-bold">
+            {chosen ? `Gewählte ${words.one}` : `Neueste ${words.one}`}
+          </h3>
+          {open}
+        </div>
+        {/* Datum, Art und Schusszahl in voller Breite: neben der kleinen Scheibe bräche „Training nur Probe“ bei
+            360 px um, und die Ablesung wäre je nach Scheibe verschieden hoch */}
+        <p className="-mt-1 text-[13px] text-muted-foreground tabular-nums">
+          {`${formatShortDay(new Date(card.startedAtMs), timeZone)} · ${cardKindText(card)} · ${card.shots} Schuss`}
+        </p>
+        <div className={cn("grid items-center gap-3", target && "grid-cols-[64px_minmax(0,1fr)]")}>
+          {mini}
+          <div className="grid min-w-0 gap-0.5 text-[13px]">
+            <p className="flex h-7 items-baseline gap-x-1.5">
+              <span className="font-display text-[1.45rem] leading-none font-bold tabular-nums">
+                {value ? formatValue(value.value, metric.decimals) : "–"}
+              </span>
+              {value && unit && (
+                <span className="text-[13px] font-medium text-muted-foreground">{unit}</span>
+              )}
+            </p>
+            <p className="text-muted-foreground">
+              {value ? metric.label : `${metric.label}: ${reason ?? "ohne Wert"}`}
+            </p>
+            {/* fest so hoch wie das „?“, mit und ohne Abstand: Die Ablesung bleibt beim Wählen gleich hoch */}
+            {value ? (
+              <div className="flex h-6 items-center gap-1">
+                <p data-delta className="text-foreground-2 tabular-nums">
+                  {delta
+                    ? `${formatSigned(delta.delta, metric.decimals)} zum Schnitt davor`
+                    : `erste ${words.one}, kein Schnitt davor`}
+                </p>
+                {onHelp && delta && explainsDelta(metric) && (
+                  <HelpButton
+                    label="Abstand zum Schnitt davor"
+                    helpId="gegen-den-schnitt"
+                    onClick={() => onHelp("gegen-den-schnitt")}
+                  />
+                )}
+              </div>
+            ) : (
+              <span aria-hidden="true" data-readout-placeholder="true" className="block h-6" />
+            )}
+          </div>
+        </div>
+      </div>
+    )
   return (
     <div data-card-readout={card.id} className={cn("grid gap-3", className)}>
       <div className="flex items-baseline justify-between gap-3">
@@ -149,22 +215,9 @@ export function CardReadout({
             </p>
           )}
         </div>
-        {!target ? null : marks === null ? (
-          <span
-            aria-hidden="true"
-            data-marks-loading="true"
-            className="block aspect-square w-full"
-          />
-        ) : (
-          // ohne Lagen je Schuss die Scheibe leise, wie die kleinen Scheiben gemessener Scheiben ohne Schwerpunkt
-          <MiniTarget target={target} shots={marks} placeholder={!marks.length} />
-        )}
+        {mini}
       </div>
-      {renderLink(card.id, {
-        className:
-          "justify-self-start cursor-pointer rounded-full border border-line-strong px-3.5 py-1.5 text-[13px] font-semibold text-primary hover:bg-accent-wash focus-visible:outline-2 focus-visible:outline-ring",
-        children: `${words.one} öffnen`,
-      })}
+      {open}
     </div>
   )
 }

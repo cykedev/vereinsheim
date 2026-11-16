@@ -40,7 +40,7 @@ import { RouteLink } from "@vereinsheim/shot-ui/nav/RouteLink"
 import { isCardId, urlFromRoute } from "@vereinsheim/shot-ui/nav/routes"
 import { rangeDays } from "@vereinsheim/shot-ui/period/calendar"
 import { CardList } from "@vereinsheim/shot-ui/period/CardList"
-import { CardLine, CardReadout } from "@vereinsheim/shot-ui/period/CardReadout"
+import { CardReadout } from "@vereinsheim/shot-ui/period/CardReadout"
 import type { RenderItemLink } from "@vereinsheim/shot-ui/period/links"
 import { patternIds, periodReading, type PeriodModel } from "@vereinsheim/shot-ui/period/model"
 import { PatternPanel } from "@vereinsheim/shot-ui/period/PatternPanel"
@@ -58,6 +58,7 @@ import {
 } from "@vereinsheim/shot-ui/period/state"
 import { VolumeChart } from "@vereinsheim/shot-ui/period/VolumeChart"
 import { CalendarBrowser } from "@vereinsheim/shot-ui/period/CalendarChart"
+import { JUMP_BAR } from "@vereinsheim/ui/design2/bar"
 import { Segmented } from "@vereinsheim/ui/design2/segmented"
 import { ToggleChip } from "@vereinsheim/ui/design2/toggle-chip"
 
@@ -241,10 +242,15 @@ export function ProgressScreen({
     (id: string) => {
       if (chosen !== id) dispatch({ type: "choose", id })
       // nach oben zur gewählten Scheibe: an den Anfang von Verlauf und Ablesung, sobald die Ablesung außer Sicht ist
-      const shown = [...document.querySelectorAll("[data-card-readout], [data-card-line]")].find(
+      // die sichtbare Ablesung: am Telefon die kompakte unter dem Verlauf, sonst die rechts
+      const shown = [...document.querySelectorAll("[data-card-readout]")].find(
         (el) => el.getClientRects().length > 0
       )
-      jumpTo(document.getElementById("history"), "Analyse", shown ?? null)
+      // am Telefon steht die Ablesung unter dem Diagramm: dorthin, ohne die Schalter darüber
+      const phone = window.matchMedia("(max-width: 767px)").matches
+      const goal =
+        (phone && document.getElementById("history-chart")) || document.getElementById("history")
+      jumpTo(goal, "Analyse", shown ?? null)
     },
     [dispatch, jumpTo, chosen]
   )
@@ -354,29 +360,37 @@ export function ProgressScreen({
                 onView={setPatternView}
               />
             ) : (
-              <ChartSlot height={300}>
-                {(width) => (
-                  <PeriodChart
-                    // je Menge der Scheiben, Darstellung und Kennzahl neu: das Lineal fängt ohne Wahl an
-                    key={`${state.family}:${state.kind}:${state.includeWarmup}:${model.range.fromMs}:${model.range.toMs}:${state.metric}:${model.view}:${model.compareRange?.fromMs ?? ""}`}
-                    width={width}
-                    model={model}
-                    timeZone={timeZone}
-                    chosen={chosen}
-                    onChoose={(id) => dispatch({ type: "pick", id })}
-                  />
-                )}
-              </ChartSlot>
+              // am Telefon das Ziel des Sprungs von einem Rekord: Verlauf und Ablesung darunter ganz im Bild
+              <div id="history-chart" className={JUMP_BAR.scrollMargin}>
+                <ChartSlot height={300}>
+                  {(width) => (
+                    <PeriodChart
+                      // je Menge der Scheiben, Darstellung und Kennzahl neu: das Lineal fängt ohne Wahl an
+                      key={`${state.family}:${state.kind}:${state.includeWarmup}:${model.range.fromMs}:${model.range.toMs}:${state.metric}:${model.view}:${model.compareRange?.fromMs ?? ""}`}
+                      width={width}
+                      model={model}
+                      timeZone={timeZone}
+                      chosen={chosen}
+                      onChoose={(id) => dispatch({ type: "pick", id })}
+                    />
+                  )}
+                </ChartSlot>
+              </div>
             )}
             {reading && (
-              <CardLine
-                className="md:hidden"
+              <CardReadout
+                compact
+                className="border-t border-border pt-3 md:hidden"
                 card={reading.card}
+                marks={marks.get(reading.card.id) ?? null}
+                target={target}
                 value={readingValue}
+                point={reading.point}
                 delta={model.deltas.get(reading.card.id)}
                 reason={model.reasons[reading.card.id] ?? null}
                 metric={model.metric}
                 timeZone={timeZone}
+                chosen={reading.chosen}
                 renderLink={cardLink}
                 onHelp={onHelp}
               />
