@@ -10,7 +10,7 @@ import {
   urlFromRoute,
 } from "../nav/routes"
 import { CardList } from "./CardList"
-import { CardLine, CardReadout } from "./CardReadout"
+import { CardReadout } from "./CardReadout"
 import { PERIOD_TILE_KEYS, periodModel, periodReading } from "./model"
 import { PeriodChart } from "./PeriodChart"
 import { PeriodChartBar } from "./PeriodChartBar"
@@ -91,12 +91,17 @@ function page(words: PeriodWords | null) {
       chosen: false,
       renderLink: link,
     }),
-    h(CardLine, {
+    h(CardReadout, {
+      compact: true,
       card: reading.card,
+      marks: [],
+      target: null,
       value,
+      point: reading.point,
       delta: model.deltas.get(reading.card.id),
       metric: model.metric,
       timeZone: TZ,
+      chosen: false,
       renderLink: link,
     }),
   ]

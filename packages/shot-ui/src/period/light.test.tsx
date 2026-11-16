@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 
 import { RouteLink } from "../nav/RouteLink"
 import { CardList } from "./CardList"
-import { CardLine, CardReadout } from "./CardReadout"
+import { CardReadout } from "./CardReadout"
 import type { PeriodLinkProps } from "./links"
 import { lightPeriodModel, periodModel, periodReading, type PeriodModel } from "./model"
 import { PeriodChart } from "./PeriodChart"
@@ -80,12 +80,17 @@ function page(model: PeriodModel, chosen: string | null) {
       })
     ),
     renderToStaticMarkup(
-      h(CardLine, {
+      h(CardReadout, {
+        compact: true,
         card: reading.card,
+        marks: marksOf(RAW).get(reading.card.id)!,
+        target: LG_10M,
         value,
+        point: reading.point,
         delta,
         metric: model.metric,
         timeZone: TZ,
+        chosen: reading.chosen,
         renderLink: (id: string, props: PeriodLinkProps) =>
           h(RouteLink, { route: route(id), ...props }),
       })
