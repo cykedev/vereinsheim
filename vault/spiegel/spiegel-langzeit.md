@@ -123,9 +123,10 @@ bleibt der eingebaute Vergleich.
 - **Darstellung:** Punkte je Scheibe, der gleitende Schnitt als Linie, das Formband als Fläche (T1, T2). Ab 60
   Scheiben „je Monat“ mit Median und Boden bis Decke, bis der Schütze selbst wählt; Boden ist das schwächere Ende (bei
   σ das P90), beim Tempo nur die Spanne.
-- **Antippen** wählt eine Scheibe über das Lineal ([[spiegel-mobile]]): Die Ablesung rechts (auf dem Telefon als
-  Zeile unter dem Verlauf) zeigt Datum, Wert, eine kleine Scheibe und „Scheibe öffnen“. Verlauf, Liste und Ablesung
-  teilen die Wahl.
+- **Antippen** wählt eine Scheibe über das Lineal ([[spiegel-mobile]]): Die Ablesung rechts (auf dem Telefon kompakt
+  unter dem Verlauf, mit demselben Knopf; ein Rekord springt dort ans Diagramm) zeigt Datum, Wert, eine kleine Scheibe
+  und „Scheibe öffnen“. Verlauf, Liste und Ablesung teilen die Wahl. Entschieden am 16. November 2026: Als Textzeile
+  sah am Telefon niemand den Link „Scheibe öffnen“.
 - **Mit Vergleich** (nur noch auf der Seite Vergleichen): Beide Zeiträume liegen übereinander auf der Zeit seit ihrem
   Beginn, jeder in seiner Farbe. Unter der Achse stehen die Monate beider ([[spiegel-vergleichen]]).
 - **Umfang darunter**, umschaltbar „Wochen | Kalender“ (die Wahl steht nicht in der Adresse):
