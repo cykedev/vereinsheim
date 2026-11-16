@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { RouteLink } from "../nav/RouteLink"
-import { CardLine, CardReadout, cardKindText, deltaText } from "./CardReadout"
+import { CardReadout, cardKindText, deltaText } from "./CardReadout"
 import type { PeriodLinkProps } from "./links"
 import { centred, item, marksOf, miniViews, periodCard, TZ } from "./testSeason"
 
@@ -140,65 +140,52 @@ describe("Ablesung einer Scheibe nur aus Probe", () => {
   })
 })
 
-describe("Ablesezeile auf dem Telefon", () => {
-  it("Tag, Wert, Abstand und „Scheibe öffnen“", () => {
-    const html = renderToStaticMarkup(
-      createElement(CardLine, {
-        card,
-        value,
-        delta: { delta: 0.03, n: 5 },
-        metric,
-        timeZone: TZ,
-        renderLink: (id: string, props: PeriodLinkProps) =>
-          createElement(RouteLink, {
-            route: {
-              page: "card" as const,
-              id,
-              origin: null,
-              selection: null,
-              shot: null,
-              scoring: "decimal" as const,
-              anchor: null,
-            },
-            ...props,
-          }),
-      })
-    )
-    expect(html).toContain("28.09. · 10,00 · +0,03 zum Schnitt davor")
+describe("Kompakte Ablesung auf dem Telefon", () => {
+  const compact = (props: Partial<Parameters<typeof CardReadout>[0]> = {}) =>
+    render({ compact: true, ...props })
+
+  it("Titel mit „Scheibe öffnen“, Tag, Art und Schusszahl, Wert, Abstand und kleine Scheibe, ohne Formband", () => {
+    const html = compact()
+    expect(html).toContain("Gewählte Scheibe")
+    expect(compact({ chosen: false })).toContain("Neueste Scheibe")
     expect(html).toMatch(/<a href="\/cards\/[^"]+"[^>]*>Scheibe öffnen<\/a>/)
+    expect(html).toContain("28.09. · Wettkampf · 3 Schuss")
+    expect(html).toMatch(/10,00<\/span><span[^>]*>Ringe<\/span>/)
+    expect(html).toContain("+0,12 zum Schnitt davor")
+    expect(html).toMatch(/<svg viewBox=/)
+    expect(html).not.toContain("Formband")
+    expect(compact({ delta: undefined })).toContain("erste Scheibe, kein Schnitt davor")
   })
 
-  it("„?“ am Abstand auch auf dem Telefon, nur mit `onHelp` und beim Ø je Schuss", () => {
-    const line = (extra: Record<string, unknown>) =>
-      renderToStaticMarkup(
-        createElement(CardLine, {
-          card,
-          value,
-          delta: { delta: 0.03, n: 5 },
-          metric,
-          timeZone: TZ,
-          renderLink: (id: string, props: PeriodLinkProps) =>
-            createElement(RouteLink, {
-              route: {
-                page: "card" as const,
-                id,
-                origin: null,
-                selection: null,
-                shot: null,
-                scoring: "decimal" as const,
-                anchor: null,
-              },
-              ...props,
-            }),
-          ...extra,
-        })
-      )
-    expect(line({ onHelp: () => {} })).toMatch(
+  it("„?“ am Abstand nur mit `onHelp`, nur mit Abstand und nur beim Ø je Schuss", () => {
+    expect(compact({ onHelp: () => {} })).toMatch(
       /zum Schnitt davor[\s\S]*?<button type="button" aria-label="Erklärung: Abstand zum Schnitt davor" data-help="gegen-den-schnitt"/
     )
-    expect(line({})).not.toContain("data-help")
-    expect(line({ onHelp: () => {}, metric: metricByKey("group.sigma")! })).not.toContain(
+    expect(compact()).not.toContain("data-help")
+    expect(compact({ onHelp: () => {}, delta: undefined })).not.toContain("data-help")
+    expect(compact({ onHelp: () => {}, metric: metricByKey("group.sigma")! })).not.toContain(
       "data-help"
+    )
+  })
+
+  it("gleich hoch für jede Scheibe: Wert- und Abstandszeile haben eine feste Höhe, auch ohne Wert", () => {
+    // Wechselt die Höhe mit der gewählten Scheibe, verschiebt der Browser die Seite, und ein Punkt im Verlauf rutscht
+    // unter dem Finger weg
+    const fixed = (html: string) => ({
+      value: (html.match(/class="[^"]*\bh-7\b/g) ?? []).length,
+      delta: (html.match(/class="[^"]*\bh-6\b/g) ?? []).length,
+      lines: (html.match(/<p\b/g) ?? []).length,
+    })
+    const full = fixed(compact({ onHelp: () => {} }))
+    expect(full).toEqual({ value: 1, delta: 1, lines: 4 })
+    for (const props of [{ value: null }, { delta: undefined }, { point: null }, { marks: null }]) {
+      const html = compact({ onHelp: () => {}, ...props })
+      expect(fixed(html), JSON.stringify(Object.keys(props))).toEqual(
+        "value" in props ? { ...full, lines: full.lines - 1 } : full
+      )
+    }
+    expect(compact({ value: null })).toMatch(
+      /<span aria-hidden="true" data-readout-placeholder="true" class="block h-6">/
     )
   })
 })
