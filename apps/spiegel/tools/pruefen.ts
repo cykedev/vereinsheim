@@ -1923,24 +1923,31 @@ async function progress(page: Page) {
       )
   }
 
-  // am Telefon ist die Ablesung unter dem Verlauf für jede Scheibe gleich hoch: sonst verschiebt der Browser beim
-  // Wählen die Seite
-  await page.viewport(390, 844)
-  await page.goto(`${BASE}/progress`)
-  const rows = await page.ev<string[]>(
-    `$$("[data-card-row]").slice(0, 6).map((r) => r.dataset.cardRow)`
-  )
+  // am Telefon ist die Ablesung unter dem Verlauf für jede Scheibe gleich hoch, auch für eine ohne Wert (der Grund
+  // steht in der Ablesung): sonst verschiebt der Browser beim Wählen die Seite. 360 px, die schmalste Breite
+  await page.viewport(360, 780)
+  await page.goto(`${BASE}/progress?range=all`)
+  const rows = await page.ev<{ ids: string[]; noValue: string | null }>(`(() => {
+    // nur sichtbare Zeilen (am Telefon stehen erst zehn); ohne Wert steht in der Spalte des Werts „–“
+    const all = $$("[data-card-row]").filter(visible)
+    const noValue = all.find((r) => txt(r.cells[2]) === "–")?.dataset.cardRow ?? null
+    const ids = all.slice(0, 6).map((r) => r.dataset.cardRow)
+    return { ids: noValue && !ids.includes(noValue) ? [...ids, noValue] : ids, noValue }
+  })()`)
   const heights: number[] = []
-  for (const id of rows) {
+  for (const id of rows.ids) {
     await page.click(`$('[data-card-row="${id}"] button')`, { settle: 400 })
     heights.push(
       await page.ev<number>(`Math.round((${READOUT})?.getBoundingClientRect().height ?? 0)`)
     )
   }
   check(
-    "390 px: die Ablesung unter dem Verlauf ist für jede Scheibe gleich hoch",
+    "360 px: die Ablesung unter dem Verlauf ist für jede Scheibe gleich hoch, auch ohne Wert",
     heights.length > 1 && heights[0] > 0 && new Set(heights).size === 1,
-    heights
+    {
+      heights,
+      ohneWert: rows.noValue ? "dabei" : "keine Scheibe ohne Wert in der Liste (nicht belegt)",
+    }
   )
 
   // Verlauf und Liste teilen die Wahl

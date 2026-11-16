@@ -241,16 +241,17 @@ export function ProgressScreen({
   const chooseFromRecord = useCallback(
     (id: string) => {
       if (chosen !== id) dispatch({ type: "choose", id })
-      // nach oben zur gewählten Scheibe: an den Anfang von Verlauf und Ablesung, sobald die Ablesung außer Sicht ist
-      // die sichtbare Ablesung: am Telefon die kompakte unter dem Verlauf, sonst die rechts
+      // nach oben zur gewählten Scheibe, sobald die sichtbare Ablesung außer Sicht ist. Steht sie unter dem Diagramm
+      // (am Telefon), geht der Sprung ans Diagramm, ohne die Schalter darüber; sonst an den Anfang des Verlaufs
       const shown = [...document.querySelectorAll("[data-card-readout]")].find(
         (el) => el.getClientRects().length > 0
       )
-      // am Telefon steht die Ablesung unter dem Diagramm: dorthin, ohne die Schalter darüber
-      const phone = window.matchMedia("(max-width: 767px)").matches
-      const goal =
-        (phone && document.getElementById("history-chart")) || document.getElementById("history")
-      jumpTo(goal, "Analyse", shown ?? null)
+      const chart = document.getElementById("history-chart")
+      const below = !!shown && !!chart?.parentElement?.contains(shown)
+      jumpTo(below ? chart : document.getElementById("history"), "Analyse", shown ?? null)
+      // auf kurzen Telefonen läge sonst die Pille über der letzten Zeile: so weit weiter, dass die Ablesung über ihr
+      // endet (Abstand unten aus `scroll-mb-…` an der Ablesung)
+      if (below) shown.scrollIntoView({ block: "nearest" })
     },
     [dispatch, jumpTo, chosen]
   )
@@ -361,7 +362,7 @@ export function ProgressScreen({
               />
             ) : (
               // am Telefon das Ziel des Sprungs von einem Rekord: Verlauf und Ablesung darunter ganz im Bild
-              <div id="history-chart" className={JUMP_BAR.scrollMargin}>
+              <div id="history-chart" className={`min-w-0 ${JUMP_BAR.scrollMargin}`}>
                 <ChartSlot height={300}>
                   {(width) => (
                     <PeriodChart
@@ -380,7 +381,8 @@ export function ProgressScreen({
             {reading && (
               <CardReadout
                 compact
-                className="border-t border-border pt-3 md:hidden"
+                // unten Platz für die Leiste und die Pille „Zurück zu …“ darüber
+                className="scroll-mb-[calc(var(--app-bar,0px)+5rem)] border-t border-border pt-3 md:hidden"
                 card={reading.card}
                 marks={marks.get(reading.card.id) ?? null}
                 target={target}

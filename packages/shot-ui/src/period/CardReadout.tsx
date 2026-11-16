@@ -113,6 +113,18 @@ export function CardReadout({
       "justify-self-start cursor-pointer rounded-full border border-line-strong px-3.5 py-1.5 text-[13px] font-semibold text-primary hover:bg-accent-wash focus-visible:outline-2 focus-visible:outline-ring",
     children: `${words.one} öffnen`,
   })
+  const valueText = value ? formatValue(value.value, metric.decimals) : "–"
+  const noValue = reason ?? "ohne Wert"
+  const firstCard = `erste ${words.one}, kein Schnitt davor`
+  // das „?“ am Abstand, auch bei der ersten Scheibe: Es erklärt den Abstand, nicht seinen Wert
+  const deltaHelp =
+    onHelp && explainsDelta(metric) ? (
+      <HelpButton
+        label="Abstand zum Schnitt davor"
+        helpId="gegen-den-schnitt"
+        onClick={() => onHelp("gegen-den-schnitt")}
+      />
+    ) : null
   if (compact)
     return (
       <div data-card-readout={card.id} className={cn("grid gap-2", className)}>
@@ -132,33 +144,28 @@ export function CardReadout({
           <div className="grid min-w-0 gap-0.5 text-[13px]">
             <p className="flex h-7 items-baseline gap-x-1.5">
               <span className="font-display text-[1.45rem] leading-none font-bold tabular-nums">
-                {value ? formatValue(value.value, metric.decimals) : "–"}
+                {valueText}
               </span>
               {value && unit && (
                 <span className="text-[13px] font-medium text-muted-foreground">{unit}</span>
               )}
             </p>
-            <p className="text-muted-foreground">
-              {value ? metric.label : `${metric.label}: ${reason ?? "ohne Wert"}`}
-            </p>
-            {/* fest so hoch wie das „?“, mit und ohne Abstand: Die Ablesung bleibt beim Wählen gleich hoch */}
+            {/* jede Zeile einzeilig und die letzte fest so hoch wie das „?“: Die Ablesung bleibt für jede Scheibe
+                gleich hoch, auch mit langem Grund ohne Wert */}
+            <p className="truncate text-muted-foreground">{metric.label}</p>
             {value ? (
-              <div className="flex h-6 items-center gap-1">
-                <p data-delta className="text-foreground-2 tabular-nums">
+              <div className="flex h-6 min-w-0 items-center gap-1">
+                <p data-delta className="truncate text-foreground-2 tabular-nums">
                   {delta
                     ? `${formatSigned(delta.delta, metric.decimals)} zum Schnitt davor`
-                    : `erste ${words.one}, kein Schnitt davor`}
+                    : firstCard}
                 </p>
-                {onHelp && delta && explainsDelta(metric) && (
-                  <HelpButton
-                    label="Abstand zum Schnitt davor"
-                    helpId="gegen-den-schnitt"
-                    onClick={() => onHelp("gegen-den-schnitt")}
-                  />
-                )}
+                {deltaHelp}
               </div>
             ) : (
-              <span aria-hidden="true" data-readout-placeholder="true" className="block h-6" />
+              <p data-no-value title={noValue} className="h-6 truncate leading-6 text-foreground-2">
+                {noValue}
+              </p>
             )}
           </div>
         </div>
@@ -178,7 +185,7 @@ export function CardReadout({
         <div className="grid min-w-0 content-start gap-1 text-[13px]">
           <p className="font-display text-[1.6rem] leading-none font-bold tabular-nums">
             {/* der Grund steht sichtbar darunter */}
-            {value ? formatValue(value.value, metric.decimals) : "–"}
+            {valueText}
             {value && unit && (
               <small className="ml-1.5 font-sans text-[13px] font-medium text-muted-foreground">
                 {unit}
@@ -186,23 +193,15 @@ export function CardReadout({
             )}
           </p>
           <p className="text-muted-foreground">
-            {value ? metric.label : `${metric.label}: ${reason ?? "ohne Wert"}`}
+            {value ? metric.label : `${metric.label}: ${noValue}`}
           </p>
           <p>{`${card.shots} Schuss${card.probeOnly ? ` (Probe als ${KIND_TEXT[card.kind]})` : ""}`}</p>
           {value ? (
             <div className="flex items-start justify-between gap-2">
               <p data-delta className="tabular-nums">
-                {delta
-                  ? deltaText(delta, metric.decimals, words)
-                  : `erste ${words.one}, kein Schnitt davor`}
+                {delta ? deltaText(delta, metric.decimals, words) : firstCard}
               </p>
-              {onHelp && explainsDelta(metric) && (
-                <HelpButton
-                  label="Abstand zum Schnitt davor"
-                  helpId="gegen-den-schnitt"
-                  onClick={() => onHelp("gegen-den-schnitt")}
-                />
-              )}
+              {deltaHelp}
             </div>
           ) : (
             <LinePlaceholder />

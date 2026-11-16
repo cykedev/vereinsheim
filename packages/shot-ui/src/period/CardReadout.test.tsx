@@ -157,36 +157,51 @@ describe("Kompakte Ablesung auf dem Telefon", () => {
     expect(compact({ delta: undefined })).toContain("erste Scheibe, kein Schnitt davor")
   })
 
-  it("„?“ am Abstand nur mit `onHelp`, nur mit Abstand und nur beim Ø je Schuss", () => {
+  it("„?“ am Abstand wie rechts: mit `onHelp` beim Ø je Schuss, auch bei der ersten Scheibe", () => {
     expect(compact({ onHelp: () => {} })).toMatch(
       /zum Schnitt davor[\s\S]*?<button type="button" aria-label="Erklärung: Abstand zum Schnitt davor" data-help="gegen-den-schnitt"/
     )
     expect(compact()).not.toContain("data-help")
-    expect(compact({ onHelp: () => {}, delta: undefined })).not.toContain("data-help")
+    expect(compact({ onHelp: () => {}, delta: undefined })).toContain(
+      'data-help="gegen-den-schnitt"'
+    )
     expect(compact({ onHelp: () => {}, metric: metricByKey("group.sigma")! })).not.toContain(
       "data-help"
     )
   })
 
-  it("gleich hoch für jede Scheibe: Wert- und Abstandszeile haben eine feste Höhe, auch ohne Wert", () => {
+  it("ohne Wert ein Strich, darunter die Kennzahl und in der festen Zeile der Grund", () => {
+    const html = compact({ value: null, reason: "Einschießen zählt nicht" })
+    expect(html).toMatch(/>–<\/span>/)
+    expect(html).toMatch(/<p class="truncate text-muted-foreground">Ø je Schuss<\/p>/)
+    expect(html).toMatch(
+      /<p data-no-value="true" title="Einschießen zählt nicht" class="[^"]*\bh-6\b[^"]*">Einschießen zählt nicht<\/p>/
+    )
+    expect(html).not.toContain("data-delta")
+    expect(compact({ value: null })).toContain(">ohne Wert</p>")
+  })
+
+  it("gleich hoch für jede Scheibe: dieselben Zeilen, jede einzeilig, Wert- und letzte Zeile fest hoch", () => {
     // Wechselt die Höhe mit der gewählten Scheibe, verschiebt der Browser die Seite, und ein Punkt im Verlauf rutscht
-    // unter dem Finger weg
+    // unter dem Finger weg; ein langer Grund ohne Wert bräche ohne `truncate` bei 360 px um
     const fixed = (html: string) => ({
       value: (html.match(/class="[^"]*\bh-7\b/g) ?? []).length,
-      delta: (html.match(/class="[^"]*\bh-6\b/g) ?? []).length,
+      last: (html.match(/class="[^"]*\bh-6\b/g) ?? []).length,
+      truncated: (html.match(/class="[^"]*\btruncate\b/g) ?? []).length,
       lines: (html.match(/<p\b/g) ?? []).length,
     })
     const full = fixed(compact({ onHelp: () => {} }))
-    expect(full).toEqual({ value: 1, delta: 1, lines: 4 })
-    for (const props of [{ value: null }, { delta: undefined }, { point: null }, { marks: null }]) {
+    expect(full).toEqual({ value: 1, last: 1, truncated: 2, lines: 4 })
+    for (const props of [
+      { value: null },
+      { value: null, reason: "zu wenige Schüsse mit Lage je Schuss für diese Kennzahl" },
+      { delta: undefined },
+      { point: null },
+      { marks: null },
+    ]) {
       const html = compact({ onHelp: () => {}, ...props })
-      expect(fixed(html), JSON.stringify(Object.keys(props))).toEqual(
-        "value" in props ? { ...full, lines: full.lines - 1 } : full
-      )
+      expect(fixed(html), JSON.stringify(props)).toEqual(full)
     }
-    expect(compact({ value: null })).toMatch(
-      /<span aria-hidden="true" data-readout-placeholder="true" class="block h-6">/
-    )
   })
 })
 

@@ -13,7 +13,7 @@ export interface PeriodPageProps {
   header: ReactNode
   /** Sprungleiste (`SectionNav` mit `PERIOD_SECTIONS`) */
   nav: ReactNode
-  /** der Verlauf mit Umschalter und Ablesezeile: Abschnitt „Verlauf“, ab 768 px fest im Bild */
+  /** der Verlauf mit Umschalter und, auf dem Telefon, der kompakten Ablesung: Abschnitt „Verlauf“, ab 768 px fest im Bild */
   chart: ReactNode
   /** unter dem Verlauf in seiner Spalte (Umfang je Woche) */
   under: ReactNode
