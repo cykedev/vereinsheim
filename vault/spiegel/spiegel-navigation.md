@@ -3,7 +3,7 @@ id: spiegel-navigation
 type: concept
 title: "Spiegel — Navigation, Einstieg und Auswahl"
 aliases: [navigation-spiegel, einstieg, scheiben-liste-konzept, app-rahmen]
-keywords: [art der scheibe, wettkampf, training, kindchoice, navigation, einstieg, startseite, start, scheiben-liste, übersicht, auswahl, auswahlmodus, abend, trainingsabend, einheit, mischabend, familie, blättern, vorige, nächste, zurück, adresse, url, query, deep link, routen, seitenleiste, untere leiste, bottom navigation, scan, scheibe holen, holen, qr, ausdruck an der scheibe, von der anlage, nicht mehr holen, offen, bestätigen, eingang, löschen, papierkorb, rückgängig, weiche sperre, löschsperre, grabstein, wiederherstellen, admin, profil, fortschritt, schnitt davor, wertung, zehntel, ganze ringe, wertung der scheibe, wertung der familie, wie am stand, amtliche wertung, liste aus meyton, rangliste, filter liste, zeitraum merken, gemerkter zeitraum, kalender blättern, früher, später, darstellung, cookie, teilen, link teilen, geteilte scheibe, share, uuid, ohne anmeldung, herkunft, gemessen, vom ausdruck, eingetragen, detailtiefe, serien-summen, gesamtergebnis, ohne werte, wartet auf die anlage, grund, ort, belege, beleg, ergebnisliste, foto anhängen, originalname]
+keywords: [art der scheibe, wettkampf, training, kindchoice, navigation, einstieg, startseite, start, scheiben-liste, übersicht, auswahl, auswahlmodus, abend, trainingsabend, einheit, mischabend, familie, blättern, vorige, nächste, zurück, adresse, url, query, deep link, routen, seitenleiste, untere leiste, bottom navigation, scan, scheibe holen, holen, qr, ausdruck an der scheibe, von der anlage, nicht mehr holen, offen, bestätigen, eingang, löschen, papierkorb, rückgängig, weiche sperre, löschsperre, grabstein, wiederherstellen, admin, profil, fortschritt, schnitt davor, wertung, zehntel, ganze ringe, wertung der scheibe, wertung der familie, wie am stand, amtliche wertung, liste aus meyton, rangliste, filter liste, zeitraum merken, gemerkter zeitraum, kalender blättern, früher, später, darstellung, cookie, teilen, link teilen, geteilte scheibe, share, uuid, ohne anmeldung, herkunft, gemessen, vom ausdruck, eingetragen, detailtiefe, serien-summen, gesamtergebnis, ohne werte, wartet auf die anlage, grund, ort, belege, beleg, ergebnisliste, foto anhängen, originalname, zählt nicht, nicht mitzählen, wieder mitzählen, ausnehmen, techniktraining, excludedat]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-030]]"]
 relates_to: ["[[spiegel-ui-design]]", "[[spiegel-langzeit]]", "[[spiegel-assignment]]", "[[spiegel-mobile]]", "[[spiegel-roadmap]]", "[[spiegel-privacy]]", "[[spiegel-edge-cases]]", "[[spiegel-durchsicht]]", "[[navigation-pattern]]"]
@@ -303,8 +303,8 @@ Die Liste markiert, wohin man kommt, wie der Fortschritt seine Wahl (`bg-accent-
     Darstellung ihres ersten Besuchs, ein Schreiben beim Öffnen überschriebe die zuletzt gewählte.
   - Eine Seite aus dem Cache übernimmt die gemerkte über `useSyncExternalStore` (beim Hydrieren gilt die vom Server).
 - **Kasten „Diese Scheibe“** am Ende (`CardActions`, nur für den Besitzer): Eintrag (eingetragene Scheiben), Ausdruck,
-  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Teilen und
-  Löschen als Zeilen, je mit Zustand links und Aktion rechts („Ändern“, „Teilen“, „Löschen“; für Screenreader „Disziplin ändern“,
+  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Zahlen (ob
+  die Scheibe zählt, siehe „Zählt nicht“), Teilen und Löschen als Zeilen, je mit Zustand links und Aktion rechts („Ändern“, „Teilen“, „Löschen“; für Screenreader „Disziplin ändern“,
   „Scheibe teilen“, „Scheibe löschen“). Darüber „Mit der Scheibe davor vergleichen“ als eigener Kasten. Nach
   conventions §2 stünden sie oben (`DetailActionBar`); der Kopf ist aber schon voll, und man braucht sie selten. Siehe
   „Ausdruck und Holen an der Scheibe“, „Disziplin einer Scheibe“, „Teilen per Link“ und „Löschen und Papierkorb“.
@@ -559,6 +559,35 @@ Neben einer Zahl stehen Art und Wertung als weiche Kreise, in einer Filterzeile 
   Wort in der Liste im Fortschritt und in der Metazeile der Kacheln auf Start.
 - **Eine Wahl je Seite:** Kopf am Telefon und Box zeigen denselben Zustand; ein Fehler steht im Platz `notice`, auf
   Start gleich unter der Zahl, in Liste und Fortschritt unter den Filtern.
+
+## Zählt nicht
+
+Entschieden mit dem User am 18. November 2026. Eine Scheibe, bei der es nicht auf das Ergebnis ankam (etwa ein
+Techniktraining), nimmt der Schütze aus allen Zahlen, ohne sie zu löschen. Sie heißt „zählt nicht“, nicht „ignoriert“:
+Ignorieren heißt in Spiegel, dass ein Admin eine Disziplin ausblendet und ihre Scheiben ganz verschwinden.
+
+- **Gespeichert** in `Card.excludedAt` (null: zählt). Beim Lesen setzt `toOverview` daraus `excluded` an der Scheibe,
+  wie `warmup` nie in der Projektion. Keine neue Projektion, keine Änderung an der Brücke.
+- **Bleibt:** die Scheibe in der Liste (Zahlen leise, statt „Probe“ oder „Einschießen“ das Wort „zählt nicht“, Abstand
+  „–“ mit „Zählt nicht“), ihre Seite mit allen Schüssen und der ganzen Analyse, der Eintrag im Tagebuch, Teilen, Export
+  und das Blättern im Kontext. „Zwei Scheiben“ auf der Seite Vergleichen bietet sie weiter an.
+- **Fällt weg:** der Fortschritt ganz, auch Umfang und Kalender (anders als das Einschießen, das dort mitzählt),
+  Vergleichen über Zeiträume und „Wettkampf und Training“, die Form auf Start, jeder Rekord, der Abstand zum Schnitt
+  davor (auch als eine der fünf Scheiben davor), die Ziele des Tagebuchs, ihre Vorgaben und die Auswertung des
+  Tagebuchs. „Mit der Scheibe davor vergleichen“ springt über sie (`previousInFamily`).
+- **Kein Schalter „auch mitzählen“:** Die Entscheidung trifft der Schütze an der Scheibe.
+- **Start:** Ein Abend nur aus solchen Scheiben steht wie jeder Abend da, mit „–“ und darunter leise „Zählt nicht“,
+  ohne Satz und ohne Rekorde, der kleine Verlauf ohne den Abend. Zählt nur ein Teil nicht, rechnet der Abend über die
+  übrigen, die Kachel der Scheibe trägt „zählt nicht“.
+- **Bedienung:** Zeile „Zahlen“ im Kasten „Diese Scheibe“ nach „Disziplin“ (`CardCounts`, `setCardCounts`), mit
+  Rückfrage (`cardExclude`, `cardInclude`): „Nicht mitzählen“ und „Wieder mitzählen“. Die Metazeile nennt „zählt
+  nicht“ direkt nach der Art; die geteilte Seite nennt es nie.
+- **Wie es durchgeht:** Der Fachkern lässt `excluded` in `projectedValues` und `recordsInView` immer weg (damit Ø,
+  Rekorde, Abstände und Start ohne eigene Regel), der Zeitraum ebenso (`itemValues`, `itemRecords`). Fortschritt und
+  Vergleichen über Zeiträume filtern an der Grenze der App (`counting` in `src/lib/pages.ts`), die Form auf Start in
+  `formOf`. Das Tagebuch liest `excluded` an `GoalCard` und `FormCard`.
+- Mehrere Scheiben auf einmal braucht die Auswahl (siehe „Was noch fehlt“). Ein Grund an der Scheibe gibt es nicht, das
+  Warum gehört ins Tagebuch.
 
 ## Was noch fehlt
 

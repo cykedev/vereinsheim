@@ -163,6 +163,8 @@ bleibt der eingebaute Vergleich.
   Platzhalter) ist weder Einschießen noch Wertung. Die Regel gilt beim Lesen: `overviewCards` markiert über `markWarmup` (`shot-ui`) mit
   den sichtbaren Scheiben; eine gelöschte Wertung macht kein Einschießen. Der Kopf nennt es („14 Scheiben, 2
   Einschießen nicht gezählt“, dahinter „?“ zur Hilfe „Einschießen“), Umfang, Wochen und Kalender zählen alle Scheiben.
+  Eine Scheibe, die der Schütze aus den Zahlen genommen hat, fehlt im Fortschritt ganz, auch in Umfang und Kalender
+  ([[spiegel-navigation]] „Zählt nicht“).
   Im Verlauf steht Einschießen mit Schalter hohl wie jede Scheibe nur aus Probe.
 - **Analyse über den Zeitraum** (SP-2.7, Konzept vom 21. Oktober 2026, mit dem User abgestimmt): siehe den
   folgenden Abschnitt.

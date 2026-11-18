@@ -3,7 +3,7 @@ id: spiegel-diary
 type: subsystem
 title: "Spiegel — Tagebuch: Einträge, Fragen, Auswertung und Stellen"
 aliases: [tagebuch, diary, treffsicher-2-0, trainingstagebuch-in-spiegel]
-keywords: [auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher]
+keywords: [auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher, zählt nicht, nicht mitzählen]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-033]]", "[[adr-030]]", "[[adr-029]]"]
 relates_to: ["[[spiegel-navigation]]", "[[spiegel-privacy]]", "[[spiegel-data-model]]", "[[spiegel-db-schema]]", "[[spiegel-roadmap]]", "[[spiegel-account-transfer]]", "[[spiegel-langzeit]]"]
@@ -143,7 +143,9 @@ gerechnet (`src/diary/analysis/`), ohne Schema. Die Scheiben einer Familie liest
   Eine Scheibe nur aus Probe vor einer Wertung ihres Abends in derselben Familie zählt nicht, jede andere Scheibe nur
   aus Probe zählt wie ein Training, auch Probe nach der letzten Wertung des Abends. `resultFormCards` liefert sie mit
   `warmup` aus `overviewCards` (Abend in der Anzeige-Zone); das Tagebuch hat keine eigene Regel. Gilt für Form, Wert
-  eines Eintrags und Ausführung, ebenso für die Ziele (`resultGoalCards`) und das Vorschau-Werkzeug.
+  eines Eintrags und Ausführung, ebenso für die Ziele (`resultGoalCards`) und das Vorschau-Werkzeug. Eine Scheibe,
+  die der Schütze aus den Zahlen genommen hat (`excluded` an `FormCard` und `GoalCard`, [[spiegel-navigation]] „Zählt
+  nicht“), zählt ebenso nicht, auch nicht in den Vorgaben der Ziele (`resultGoalDefaults`); der Eintrag zu ihr bleibt.
 - **Form und Abstand** (`form.ts`): Die Form vor einem Abend ist der Schnitt über die Schüsse der fünf letzten gezählten
   Scheiben derselben Familie vor diesem Abend (`DELTA_WINDOW`, `pooledValue`), auch vor dem Zeitraum und aus anderen
   Einträgen; Scheiben desselben Abends zählen nie. Der Wert eines Eintrags ist der Ø je Schuss über seine gezählten
