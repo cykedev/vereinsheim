@@ -46,7 +46,7 @@ export function FormStrip({ strip, band, dateLabel, className }: FormStripProps)
   const minText = formatValue(minValue, 2)
   const maxText = formatValue(maxValue, 2)
   const label = [
-    `${strip.length === 1 ? "Die letzte Scheibe" : `Die letzten ${strip.length} Scheiben in zeitlicher Folge`}, die des Abends (${dateLabel}) hervorgehoben`,
+    `${strip.length === 1 ? "Die letzte Scheibe" : `Die letzten ${strip.length} Scheiben in zeitlicher Folge`}${strip.some((s) => s.tonight) ? `, die des Abends (${dateLabel}) hervorgehoben` : ""}`,
     band ? `Formband zuletzt ${formatValue(band.low, 2)} bis ${formatValue(band.high, 2)}` : null,
   ]
     .filter(Boolean)

@@ -115,6 +115,28 @@ describe("Blättern im Kontext", () => {
     ])
   })
 
+  it("aus dem Fortschritt ohne Scheiben, die nicht zählen: er zeigt sie nicht, nur die geöffnete bleibt", () => {
+    const query = {
+      ...DEFAULT_PROGRESS,
+      family: "lg-freihand",
+      choice: { type: "free" as const, from: "2026-09-23", to: "2026-09-26" },
+    }
+    const { chosen: _chosen, scoring: _scoring, ...rest } = query
+    const origin = { from: "progress" as const, query: rest }
+    const cards = INPUT.map((c) =>
+      c.card.id === "t2" ? { ...c, card: { ...c.card, excluded: true as const } } : c
+    )
+    expect(contextCardIds(card("w2", origin), { ...context, cards })).toEqual(["w1", "w2", "w3"])
+    expect(contextCardIds(card("t2", origin), { ...context, cards })).toEqual([
+      "w1",
+      "t2",
+      "w2",
+      "w3",
+    ])
+    // aus der Liste bleibt sie, die Liste zeigt sie
+    expect(contextCardIds(card("w2", fromList({})), { ...context, cards })).toContain("t2")
+  })
+
   it("eine Familie ohne eigene Scheiben in der Herkunft gilt wie keine: die der Scheibe", () => {
     const pistol: ListInputCard[] = [
       ...INPUT,

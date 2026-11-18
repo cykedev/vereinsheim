@@ -350,6 +350,23 @@ describe("Start: Scheiben, die nicht zählen", () => {
     expect(block.strip.length).toBeGreaterThan(0)
   })
 
+  it("Einschießen vor einer Wertung, die nicht zählt: der Abend zählt nicht, mit Grund", () => {
+    const probe: ListInputCard = {
+      card: {
+        ...projected(periodCard("e", 0, [80, 80], { startedAtMs: at(29, 17), probe: true })),
+        warmup: true,
+      },
+      family: "lg-freihand",
+    }
+    const block = model([...before(12), probe, excluded("x", 18, [109, 109])]).blocks[0]
+    expect(block.rows.map((r) => r.id)).toEqual(["e", "x"])
+    expect(block.mean).toBeNull()
+    expect(block.excluded).toBe(true)
+    // nur Einschießen ist kein Abend, der nicht zählt
+    const onlyWarmup = model([...before(12), probe]).blocks[0]
+    expect(onlyWarmup.excluded).toBe(false)
+  })
+
   it("„Dein erster Abend“ zählt nur Scheiben, die zählen", () => {
     const block = model([
       excluded("x0", 18, [100], 28),

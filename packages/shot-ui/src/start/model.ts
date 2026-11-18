@@ -46,8 +46,8 @@ export interface EveningBlock {
   /** wie viele Scheiben des Abends im Ø zählen und warum die übrigen nicht; null, wenn alle zählen */
   basis: Basis | null
   /**
-   * jede Scheibe der Familie an diesem Abend zählt nicht (vom Schützen gesetzt): der Block steht da, ohne Ø, Satz und
-   * Rekorde
+   * keine Scheibe der Familie an diesem Abend zählt: mindestens eine nicht (vom Schützen gesetzt), die übrigen sind
+   * Einschießen; der Block steht da, ohne Ø, Satz und Rekorde
    */
   excluded: boolean
   /** Scheiben der Familie vor dem Abend, auch ohne Wert (für „Dein erster Abend“), ohne die, die nicht zählen */
@@ -140,7 +140,8 @@ export function startModel(input: StartInput): StartModel {
     // Schüsse wie am Ausdruck; der Ø über alle zusammen, nicht das Mittel der Mittel
     const shots = evening.reduce((sum, card) => sum + card.projection.printedShots, 0)
     const mean = pooledMean(evening, scoring)
-    // Werte je Scheibe in der Wertung, ohne Einschießen (wie im Fortschritt mit seiner Grundeinstellung)
+    // Werte je Scheibe in der Wertung, ohne Einschießen und ohne Scheiben, die nicht zählen (`projectedValues`, wie im
+    // Fortschritt mit seiner Grundeinstellung)
     const meanMetric = inScoring(metricByKey("result.decimalMean")!, scoring)
     const values = projectedValues(ofFamily, meanMetric, scoring)
     // die Grundlage nur über die Scheiben, die zählen: Einschießen und Scheiben, die nicht zählen, stehen in den
@@ -189,7 +190,10 @@ export function startModel(input: StartInput): StartModel {
       shots,
       mean,
       basis,
-      excluded: evening.every((card) => card.excluded === true),
+      // Einschießen allein macht keinen Abend, der zählt: Es steht vor einer Wertung, und die zählt hier nicht
+      excluded:
+        evening.some((card) => card.excluded === true) &&
+        evening.every((card) => card.excluded === true || card.warmup === true),
       cardsBefore: ofFamily.filter((c) => c.startedAtMs < firstMs && !c.excluded).length,
       average,
       band,

@@ -63,9 +63,10 @@ export function contextCardIds(card: CardRoute, input: ContextInput): string[] |
     if (back.page !== "progress") return null
     const fromRoute = periodStateFromRoute(back, own ?? "")
     const state = { ...fromRoute, family: familyOf(fromRoute.family) ?? fromRoute.family }
+    // wie der Fortschritt selbst: ohne Scheiben, die nicht zählen (die geöffnete bleibt über `self`)
     const model = periodModel({
       items: input.cards
-        .filter((c) => c.family === state.family)
+        .filter((c) => c.family === state.family && !c.card.excluded)
         .map((c) => fromProjection(c.card)),
       state: { ...state, chosen: null },
       nowMs: input.nowMs,

@@ -115,4 +115,10 @@ describe("Formband als kleiner Verlauf", () => {
     expect(cx(markup).map((d) => d.id)).toEqual(before.map((s) => s.id))
     expect(markup).not.toContain("data-tonight")
   })
+
+  it("ohne Scheibe des Abends nennt der Name keinen Abend", () => {
+    const markup = render({ strip: strip.map((s) => ({ ...s, tonight: false })) })
+    expect(markup).toContain('aria-label="Die letzten 7 Scheiben in zeitlicher Folge. Formband')
+    expect(markup).not.toContain("hervorgehoben")
+  })
 })
