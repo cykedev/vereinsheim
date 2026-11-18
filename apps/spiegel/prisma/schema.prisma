@@ -538,6 +538,9 @@ model Card {
   // Link zum Teilen (`/share/<uuid>`), vom Schützen erzeugt; null: nicht geteilt. Neu teilen gibt eine neue UUID
   shareId           String?         @unique @db.Uuid
   sharedAt          DateTime?       @db.Timestamptz(3)
+  // vom Schützen gesetzt: die Scheibe zählt in keiner Zahl (Fortschritt, Rekorde, Start, Ziele, Auswertung), bleibt
+  // aber in der Liste und auf ihrer Seite; null: zählt
+  excludedAt        DateTime?       @db.Timestamptz(3)
   // Ort als Freitext für Scheiben ohne Brücke; null: die Anlage (Brücke) oder ohne Angabe
   place             String?
   // Schlüssel der Übernahme (`treffsicher:<id>`): ein zweiter Lauf ersetzt statt zu verdoppeln
