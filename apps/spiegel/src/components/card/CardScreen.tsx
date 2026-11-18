@@ -428,6 +428,7 @@ export function CardScreen({
               provenance: card.provenance,
               place: card.place,
               timeUnknown: card.timeUnknown,
+              excluded: card.excluded,
             })}
             result={withShots ? result : summary}
             observations={headObservations}
@@ -578,6 +579,7 @@ export function CardScreen({
             fetch={own.fetch}
             entry={own.entry ?? null}
             evidence={own.evidence ?? []}
+            excluded={card.excluded}
             share={share}
             onShareChange={setShare}
             back={urlFromRoute(backRoute(route))}

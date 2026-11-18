@@ -12,6 +12,7 @@ vi.mock("@/lib/share-actions", () => ({
 }))
 vi.mock("@/lib/fetch-card/actions", () => ({ stopCardFetch: async () => ({ success: true }) }))
 vi.mock("@/lib/card-place-actions", () => ({ setCardPlace: async () => ({ success: true }) }))
+vi.mock("@/lib/card-count-actions", () => ({ setCardCounts: async () => ({ success: true }) }))
 vi.mock("@/lib/evidence/actions", () => ({
   attachEvidence: async () => ({ success: true }),
   removeEvidence: async () => ({ success: true }),
@@ -80,9 +81,12 @@ describe("Kasten „Diese Scheibe“", () => {
       /^<section data-card-actions="true" aria-labelledby="card-actions-title" class="[^"]*rounded-2xl[^"]*bg-card/
     )
     expect(html).toMatch(/<h2 id="card-actions-title"[^>]*>Diese Scheibe<\/h2>/)
-    const order = ["data-card-discipline", "data-share-card", "data-delete-card"].map((a) =>
-      html.indexOf(a)
-    )
+    const order = [
+      "data-card-discipline",
+      "data-card-counts",
+      "data-share-card",
+      "data-delete-card",
+    ].map((a) => html.indexOf(a))
     expect(order.every((i) => i > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(html).toContain("Danach liegt die Scheibe 30 Tage im Papierkorb im Profil.")
@@ -359,5 +363,41 @@ describe("Zeilen anderer Teile", () => {
     expect(html).toContain('data-part-line="diary"')
     expect(html).toMatch(/<a [^>]*href="\/diary\/e1"[^>]*>Eintrag öffnen<\/a>/)
     expect(html.indexOf("data-part-line")).toBeLessThan(html.indexOf("data-card-discipline"))
+  })
+
+  it("Zahlen: ob die Scheibe zählt, mit der Aktion, die das umstellt", () => {
+    const counts = (excluded: boolean) =>
+      renderToStaticMarkup(
+        createElement(CardActions, {
+          cardId: "c1",
+          when: "Di 13.10.2026 · 19:12",
+          timeZone: "Europe/Berlin",
+          discipline: {
+            current: "LP 40",
+            family: "Luftpistole",
+            scoring: "rings",
+            stand: null,
+            options: [],
+          },
+          fetch: null,
+          excluded,
+          share: null,
+          onShareChange: () => {},
+          back: "/cards",
+        })
+      )
+    const counted = counts(false)
+    // die Zeile „Teilen“ folgt (`data-share-card`): nur der Anfang zählt
+    expect(rowText(counted, "data-card-counts")).toMatch(
+      /^Zahlen Zählt im Fortschritt, für Rekorde und Ziele\. Nicht mitzählen Teilen/
+    )
+    expect(counted).toMatch(/<button[^>]*aria-label="Scheibe nicht mitzählen"/)
+    expect(counted).not.toContain("data-excluded")
+    const excluded = counts(true)
+    expect(rowText(excluded, "data-card-counts")).toMatch(
+      /^Zahlen Zählt nicht\. Die Scheibe bleibt in der Liste und im Tagebuch\. Wieder mitzählen Teilen/
+    )
+    expect(excluded).toMatch(/<button[^>]*aria-label="Scheibe wieder mitzählen"/)
+    expect(excluded).toContain('data-excluded="true"')
   })
 })

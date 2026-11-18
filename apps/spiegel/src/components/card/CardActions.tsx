@@ -6,6 +6,7 @@ import type { CardFetchInfo } from "@/lib/fetch-card/queries"
 import type { PartLine } from "@/lib/part-line"
 import type { Share } from "@/lib/share-actions"
 
+import { CardCounts } from "./CardCounts"
 import { CardDiscipline } from "./CardDiscipline"
 import { CardEntry } from "./CardEntry"
 import { CardEvidence } from "./CardEvidence"
@@ -19,8 +20,9 @@ import { ShareCard } from "./ShareCard"
 /**
  * Kasten „Diese Scheibe“ am Ende der Seite einer Scheibe, nur für den Besitzer: Eintrag (eingetragene Scheiben), Ausdruck
  * (mit ID oder PDF), der Auftrag an die Anlage (solange es etwas zu sagen gibt), Ort (jede Scheibe ohne Brücke), Belege
- * (jede Scheibe), Disziplin, Teilen und Löschen als Zeilen, fachlich vor destruktiv. Am Ende statt oben (Ausnahme zu
- * conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und jede Zeile zeigt, was gerade gilt.
+ * (jede Scheibe), Disziplin, Zahlen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv. Am
+ * Ende statt oben (Ausnahme zu conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und jede
+ * Zeile zeigt, was gerade gilt.
  */
 export function CardActions({
   cardId,
@@ -30,6 +32,7 @@ export function CardActions({
   fetch,
   entry,
   evidence = [],
+  excluded = false,
   share,
   onShareChange,
   back,
@@ -46,6 +49,8 @@ export function CardActions({
   entry?: CardEntryInfo | null
   /** die Belege in der Folge des Anhängens (`cardEvidenceList`) */
   evidence?: readonly CardEvidenceInfo[]
+  /** die Scheibe zählt nicht (vom Schützen gesetzt) */
+  excluded?: boolean
   share: Share | null
   onShareChange: (share: Share | null) => void
   /** der Rückweg nach dem Löschen */
@@ -76,6 +81,7 @@ export function CardActions({
         {entry && <CardPlace cardId={cardId} place={entry.place} places={entry.places} />}
         <CardEvidence cardId={cardId} when={when} evidence={evidence} timeZone={timeZone} />
         <CardDiscipline cardId={cardId} when={when} {...discipline} />
+        <CardCounts cardId={cardId} when={when} excluded={excluded} />
         <ShareCard
           cardId={cardId}
           when={when}
