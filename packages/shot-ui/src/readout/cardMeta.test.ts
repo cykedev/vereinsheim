@@ -75,4 +75,20 @@ describe("Metazeile im Kopf einer Scheibe", () => {
     ])
     expect(cardMeta(card, TZ, null)).toEqual(["Wettkampf", "Sa 26.09.2026", "10:30"])
   })
+
+  it("„zählt nicht“ direkt nach der Art, sonst nichts", () => {
+    const card = periodCard("w", 0, [100], { kind: "competition", startedAtMs: AT })
+    expect(cardMeta(card, TZ, { name: "RWK_LP" }, { excluded: true })).toEqual([
+      "Wettkampf",
+      "zählt nicht",
+      "Liste RWK_LP",
+      "Sa 26.09.2026",
+      "10:30",
+    ])
+    expect(cardMeta(card, TZ, null, { excluded: false })).toEqual([
+      "Wettkampf",
+      "Sa 26.09.2026",
+      "10:30",
+    ])
+  })
 })
