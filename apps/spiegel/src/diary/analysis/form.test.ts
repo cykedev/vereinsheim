@@ -29,6 +29,7 @@ function card(
     startedAtMs: START + i * DAY,
     kind: "training",
     warmup: false,
+    excluded: false,
     mean: mean === null ? null : { value: mean, n, sd },
     series: null,
     ...rest,

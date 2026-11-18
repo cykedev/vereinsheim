@@ -122,8 +122,8 @@ async function analysis(
   const { scoring, cards: formCards } = family
     ? await resultFormCards(db, { ownerId: userId, familyId: family.id, timeZone })
     : { scoring: "decimal" as const, cards: [] }
-  // Einschießen zählt nicht, jede andere Scheibe schon (die Regel der Übersichten, `markWarmup`)
-  const counted = formCards.filter((card) => !card.warmup)
+  // Einschießen und Scheiben, die nicht zählen, zählen nicht, jede andere Scheibe schon (die Regel der Übersichten)
+  const counted = formCards.filter((card) => !card.warmup && !card.excluded)
   const countedOf = new Map(counted.map((card) => [card.id, card]))
 
   const inputs: InfluenceInput[] = []

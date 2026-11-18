@@ -429,6 +429,31 @@ describe("Einschießen", () => {
     expect(warmupOf(goal)).toEqual(expected)
   })
 
+  it("Ziele und Auswertung lesen, ob eine Scheibe zählt", async () => {
+    await db.card.update({ where: { id: scored }, data: { excludedAt: new Date() } })
+    try {
+      const excludedOf = (cards: readonly { id: string; excluded: boolean }[]) =>
+        ids().map((id) => cards.find((c) => c.id === id)?.excluded)
+      const expected = [false, true, false, false]
+      const { cards: form } = await resultFormCards(db, {
+        ownerId: site.ownerId,
+        familyId: site.familyId,
+        timeZone: ZONE,
+      })
+      expect(excludedOf(form)).toEqual(expected)
+      const goal = await resultGoalCards(db, {
+        ownerId: site.ownerId,
+        familyId: site.familyId,
+        fromMs: AUGUST - 24 * HOUR,
+        toMs: AUGUST + 72 * HOUR,
+        timeZone: ZONE,
+      })
+      expect(excludedOf(goal)).toEqual(expected)
+    } finally {
+      await db.card.update({ where: { id: scored }, data: { excludedAt: null } })
+    }
+  })
+
   it("rechnet den Abend in der Zone des Aufrufers", async () => {
     // Probe am 8. August um 2:30 Uhr UTC, Wertung um 17 Uhr UTC: in Berlin 4:30 Uhr, also derselbe Abend wie die Wertung
     // (Einschießen); in UTC vor 4 Uhr, also der Abend davor (kein Einschießen)

@@ -61,7 +61,7 @@ export function measureGoal(rule: GoalRule, cards: readonly GoalCard[]): GoalSta
   const points: GoalPoint[] = []
   const inPeriod = cards
     .filter((card) => card.day >= rule.from && card.day <= rule.to)
-    .filter((card) => inKind(card, rule.cards) && !card.warmup)
+    .filter((card) => inKind(card, rule.cards) && !card.warmup && !card.excluded)
     .sort((a, b) => a.startedAtMs - b.startedAtMs)
   const point = (card: GoalCard, series: number | null, raw: number): GoalPoint => {
     const value = rounded(raw, rule.scoring)

@@ -194,6 +194,8 @@ export interface GoalCard {
   kind: OverviewCard["kind"]
   /** Einschießen (`markWarmup`): zählt für kein Ziel */
   warmup: boolean
+  /** zählt nicht (vom Schützen gesetzt): zählt für kein Ziel */
+  excluded: boolean
   /** Schüsse wie am Ausdruck */
   shots: number
   rings: number | null
@@ -232,6 +234,7 @@ export async function resultGoalCards(
     startedAtMs: card.startedAtMs,
     kind: card.kind,
     warmup: card.warmup === true,
+    excluded: card.excluded === true,
     shots: card.projection.printedShots,
     rings: card.projection.values["result.rings"]?.value ?? null,
     decimal: card.projection.values["result.decimal"]?.value ?? null,
@@ -248,6 +251,8 @@ export interface FormCard {
   kind: OverviewCard["kind"]
   /** Einschießen (`markWarmup`): zählt in der Auswertung nicht */
   warmup: boolean
+  /** zählt nicht (vom Schützen gesetzt): zählt in der Auswertung nicht */
+  excluded: boolean
   /** Ø je Schuss (`result.decimalMean` bzw. `result.ringsMean`) mit Schusszahl und Streuung der Schusswerte; null ohne */
   mean: { value: number; n: number; sd?: number | null } | null
   /** die Serien der Projektion mit Ø je Schuss in der Wertung der Familie; null vor Projektion 7 */
@@ -284,6 +289,7 @@ export async function resultFormCards(
         startedAtMs: card.startedAtMs,
         kind: card.kind,
         warmup: card.warmup === true,
+        excluded: card.excluded === true,
         mean,
         series:
           series[card.id]?.map((s) => {
@@ -320,14 +326,14 @@ export async function resultGoalDefaults(
   const { shown, scoringOf } = await overviewCards(db, ownerId, timeZone)
   const series = await seriesOfCards(db, {
     ownerId,
-    ids: shown.filter((card) => !card.warmup).map((card) => card.id),
+    ids: shown.filter((card) => !card.warmup && !card.excluded).map((card) => card.id),
   })
   const byFamily = new Map<number, OverviewCard[]>()
   for (const card of shown)
     if (card.familyId !== null && card.family)
       byFamily.set(card.familyId, [...(byFamily.get(card.familyId) ?? []), card])
   return [...byFamily].map(([familyId, cards]) => {
-    const counted = cards.filter((card) => !card.warmup)
+    const counted = cards.filter((card) => !card.warmup && !card.excluded)
     return {
       familyId,
       scoring: scoringOf(cards[0].family!.slug),
