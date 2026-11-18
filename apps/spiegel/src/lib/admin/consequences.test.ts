@@ -10,6 +10,8 @@ import {
   cardDelete,
   cardDiscipline,
   cardPurgeNow,
+  cardExclude,
+  cardInclude,
   cardShare,
   cardShareStop,
   consentConfirm,
@@ -462,6 +464,49 @@ describe("Teilen", () => {
   })
 })
 
+describe("Zählt nicht", () => {
+  const evening = "Di 13.10.2026 · 19:12"
+
+  it("nicht mitzählen: fehlt in den Zahlen, bleibt in Liste, Seite und Tagebuch", () => {
+    const d = cardExclude({ evening })
+    wellFormed(d)
+    expect(d).toEqual({
+      title: "Nicht mitzählen?",
+      about: "Du nimmst die Scheibe vom Di 13.10.2026 um 19:12 aus deinen Zahlen.",
+      check:
+        "Das passt für Scheiben, bei denen es nicht auf das Ergebnis ankam, etwa ein Techniktraining.",
+      happens: [
+        "Die Scheibe fehlt im Fortschritt, beim Vergleichen von Zeiträumen und in der Form auf Start.",
+        "Sie hält keinen Rekord und zählt für kein Ziel und nicht in der Auswertung des Tagebuchs.",
+      ],
+      notHappening: [
+        "Die Scheibe bleibt in der Liste, leise und mit „zählt nicht“.",
+        "Ihre Seite zeigt weiter alle Schüsse und die ganze Analyse.",
+        "Der Eintrag im Tagebuch bleibt.",
+      ],
+      undo: "Hier auf der Seite der Scheibe jederzeit „Wieder mitzählen“.",
+      confirmLabel: "Nicht mitzählen",
+      destructive: false,
+    })
+  })
+
+  it("wieder mitzählen: zählt wieder überall, an der Scheibe ändert sich nichts", () => {
+    const d = cardInclude({ evening })
+    wellFormed(d)
+    expect(d).toEqual({
+      title: "Wieder mitzählen?",
+      about: "Die Scheibe vom Di 13.10.2026 um 19:12 zählt gerade nicht.",
+      happens: [
+        "Die Scheibe zählt wieder im Fortschritt, beim Vergleichen, für Rekorde, Ziele und die Auswertung des Tagebuchs.",
+      ],
+      notHappening: ["An der Scheibe selbst ändert sich nichts."],
+      undo: "Hier auf der Seite der Scheibe jederzeit „Nicht mitzählen“.",
+      confirmLabel: "Wieder mitzählen",
+      destructive: false,
+    })
+  })
+})
+
 describe("Disziplin einer Scheibe", () => {
   const evening = "Di 13.10.2026 · 19:12"
 
@@ -673,6 +718,8 @@ describe("Schreibregeln", () => {
     ["endgültig löschen", cardPurgeNow({ evening })],
     ["teilen", cardShare({ evening })],
     ["teilen beenden", cardShareStop({ evening })],
+    ["nicht mitzählen", cardExclude({ evening })],
+    ["wieder mitzählen", cardInclude({ evening })],
     ["nicht mehr holen", cardFetchStop({ id: "ff914420", when: "Di 21.10.2026", card: true })],
     [
       "nicht mehr holen, älterer Auftrag",

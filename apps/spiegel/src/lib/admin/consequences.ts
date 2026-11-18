@@ -403,6 +403,43 @@ export function cardShare({ evening }: { evening: string }): Decision {
   }
 }
 
+/** eine Scheibe aus allen Zahlen nehmen: Sie bleibt in der Liste, auf ihrer Seite und im Tagebuch */
+export function cardExclude({ evening }: { evening: string }): Decision {
+  return {
+    title: "Nicht mitzählen?",
+    about: `Du nimmst die Scheibe vom ${spoken(evening)} aus deinen Zahlen.`,
+    check:
+      "Das passt für Scheiben, bei denen es nicht auf das Ergebnis ankam, etwa ein Techniktraining.",
+    happens: [
+      "Die Scheibe fehlt im Fortschritt, beim Vergleichen von Zeiträumen und in der Form auf Start.",
+      "Sie hält keinen Rekord und zählt für kein Ziel und nicht in der Auswertung des Tagebuchs.",
+    ],
+    notHappening: [
+      "Die Scheibe bleibt in der Liste, leise und mit „zählt nicht“.",
+      "Ihre Seite zeigt weiter alle Schüsse und die ganze Analyse.",
+      "Der Eintrag im Tagebuch bleibt.",
+    ],
+    undo: "Hier auf der Seite der Scheibe jederzeit „Wieder mitzählen“.",
+    confirmLabel: "Nicht mitzählen",
+    destructive: false,
+  }
+}
+
+/** eine Scheibe, die nicht zählt, wieder in die Zahlen nehmen */
+export function cardInclude({ evening }: { evening: string }): Decision {
+  return {
+    title: "Wieder mitzählen?",
+    about: `Die Scheibe vom ${spoken(evening)} zählt gerade nicht.`,
+    happens: [
+      "Die Scheibe zählt wieder im Fortschritt, beim Vergleichen, für Rekorde, Ziele und die Auswertung des Tagebuchs.",
+    ],
+    notHappening: ["An der Scheibe selbst ändert sich nichts."],
+    undo: "Hier auf der Seite der Scheibe jederzeit „Nicht mitzählen“.",
+    confirmLabel: "Wieder mitzählen",
+    destructive: false,
+  }
+}
+
 /** das Teilen einer Scheibe beenden: der Link geht sofort nicht mehr */
 export function cardShareStop({ evening }: { evening: string }): Decision {
   return {
