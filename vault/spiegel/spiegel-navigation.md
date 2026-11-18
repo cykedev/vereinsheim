@@ -586,6 +586,10 @@ Ignorieren heißt in Spiegel, dass ein Admin eine Disziplin ausblendet und ihre 
   Rekorde, Abstände und Start ohne eigene Regel), der Zeitraum ebenso (`itemValues`, `itemRecords`). Fortschritt und
   Vergleichen über Zeiträume filtern an der Grenze der App (`counting` in `src/lib/pages.ts`), die Form auf Start in
   `formOf`. Das Tagebuch liest `excluded` an `GoalCard` und `FormCard`.
+- **Blättern und die Scheibe davor:** Aus dem Fortschritt blättert die Seite einer Scheibe nur durch Scheiben, die er
+  zeigt (die geöffnete bleibt, `contextCardIds`), aus Liste und Start durch alle. „Zwei Scheiben“ ohne Wahl nimmt als B
+  dieselbe Scheibe davor wie „Mit der Scheibe davor vergleichen“. Ein Abend aus Einschießen vor einer Wertung, die nicht
+  zählt, zählt auf Start ebenfalls nicht („Zählt nicht“).
 - Mehrere Scheiben auf einmal braucht die Auswahl (siehe „Was noch fehlt“). Ein Grund an der Scheibe gibt es nicht, das
   Warum gehört ins Tagebuch.
 
