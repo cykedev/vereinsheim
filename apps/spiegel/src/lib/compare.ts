@@ -145,9 +145,10 @@ export async function comparePageData(
     const newest = ofFamily(wanted).sort((a, b) => byStart(b, a))
     const aId = query.a ?? newest[0]?.id ?? null
     const first = shown.find((card) => card.id === aId)
+    // B ist die Scheibe davor wie bei „Mit der Scheibe davor vergleichen“: ohne Scheiben, die nicht zählen
     const before = first
       ? ofFamily(first.family?.slug ?? "")
-          .filter((card) => byStart(card, first) < 0)
+          .filter((card) => byStart(card, first) < 0 && !card.excluded)
           .sort((a, b) => byStart(b, a))[0]
       : undefined
     const bId = query.b ?? before?.id ?? null

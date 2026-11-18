@@ -283,8 +283,7 @@ export async function ownerCards(
 /**
  * Die eigene Scheibe direkt vor einer anderen in derselben Familie (Beginn, bei Gleichstand die Id wie `byStart`), für
  * „Mit der Scheibe davor vergleichen“; nur sichtbare mit Scheibenbild wie die Übersichten, ohne Scheiben, die nicht
- * zählen. Eine Abfrage über den Index
- * (Besitzer, Familie, Beginn) statt aller Scheiben; null ohne
+ * zählen. Eine Abfrage über den Index (Besitzer, Familie, Beginn) statt aller Scheiben; null ohne
  */
 export async function previousInFamily(
   db: Db,

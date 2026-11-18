@@ -207,6 +207,17 @@ describe("comparePageData: zwei Scheiben", () => {
     expect(page?.problem).toBeNull()
   })
 
+  it("ohne Ids springt B über eine Scheibe, die nicht zählt, wie „Mit der Scheibe davor vergleichen“", async () => {
+    await db.card.update({ where: { id: ids.lp[10] }, data: { excludedAt: new Date() } })
+    try {
+      const page = await data({ type: "cards", family: null, a: null, b: null })
+      expect(page?.query).toMatchObject({ a: ids.lp[11], b: ids.lp[9] })
+      expect(page?.choices.map((c) => c.id)).toContain(ids.lp[10])
+    } finally {
+      await db.card.update({ where: { id: ids.lp[10] }, data: { excludedAt: null } })
+    }
+  })
+
   it("eine andere Familie ohne Ids: deren neueste Scheibe, ihr Blatt", async () => {
     const page = await data({ type: "cards", family: lgFamily.slug, a: null, b: null })
     expect(page?.query).toMatchObject({ family: lgFamily.slug, a: ids.lg })
