@@ -50,6 +50,8 @@ export interface ResultCard {
   probeOnly: boolean
   /** Einschießen: nur Probe vor einer Wertung ihres Abends in ihrer Familie (`markWarmup`); zählt nicht */
   warmup: boolean
+  /** zählt nicht (vom Schützen gesetzt): die Seite eines Eintrags zeigt sie, die Auswertung zählt sie nicht */
+  excluded: boolean
   provenance: CardProvenance
   /** das Ergebnis wie vorn in der Liste der Scheiben; null ohne Wert */
   result: ResultValue | null
@@ -136,6 +138,7 @@ export async function resultCards(
       kind: card.kind,
       probeOnly: card.projection.probeOnly,
       warmup: card.warmup === true,
+      excluded: card.excluded === true,
       provenance: card.provenance,
       result:
         listed && listed.row.result !== null

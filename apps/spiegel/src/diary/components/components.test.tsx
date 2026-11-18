@@ -29,6 +29,7 @@ const card = (id: string, over: Partial<ResultCard> = {}): ResultCard => ({
   kind: "training",
   probeOnly: false,
   warmup: false,
+  excluded: false,
   provenance: "printout",
   result: { value: 374.3, scoring: "decimal", digits: 1 },
   shots: 40,

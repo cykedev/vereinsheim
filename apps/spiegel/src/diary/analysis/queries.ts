@@ -183,7 +183,8 @@ async function analysis(
         id: row.id,
         day: row.day,
         expectedScore: row.expectedScore === null ? null : Number(row.expectedScore),
-        cards: ownResults(row.id),
+        // eine Scheibe, die nicht zählt, gibt kein Ergebnis für erwartet und geschossen
+        cards: ownResults(row.id).filter((card) => !card.excluded),
       }))
     ),
     beforeAfter: beforeAfter(

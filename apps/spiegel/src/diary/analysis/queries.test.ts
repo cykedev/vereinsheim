@@ -13,6 +13,8 @@ let disciplineId: number
 let familySlug: string
 let otherFamily: { id: number; slug: string }
 let sixth: string
+/** die Scheibe des sechsten Abends, an der der Eintrag `sixth` hängt */
+let sixthCard: string
 
 const ten = (series: number, ring: number) =>
   Array.from({ length: 10 }, () => ({ series, ring, decimalTenths: null }))
@@ -102,6 +104,7 @@ beforeAll(async () => {
   for (const day of DAYS.slice(0, 5)) cards.push(await card(day, [9, 9]))
   cards.push(await card(DAYS[5], [10, 9]))
   cards.push(await card(DAYS[6], [9, 9]))
+  sixthCard = cards[5]
 
   sixth = await entry(DAYS[5], { energy: 70, expected: 185 })
   await db.diarySeriesExecution.createMany({
@@ -189,6 +192,18 @@ describe("analysisView", () => {
     expect(view.expected.rows).toHaveLength(1)
     expect(view.expected.rows[0]).toMatchObject({ entryId: sixth, expected: 185, delta: 5 })
     expect(view.beforeAfter.n).toBe(0)
+  })
+
+  it("eine Scheibe, die nicht zählt, zählt weder für erwartet und geschossen noch für die Ausführung", async () => {
+    await db.card.update({ where: { id: sixthCard }, data: { excludedAt: new Date() } })
+    try {
+      const view = await analysisView(db, site.ownerId, { family: familySlug, season: null }, ZONE)
+      expect(view.expected.rows).toEqual([])
+      expect(view.expected.left).toBe(1)
+      expect(view.execution).toMatchObject({ series: 0, evenings: 0 })
+    } finally {
+      await db.card.update({ where: { id: sixthCard }, data: { excludedAt: null } })
+    }
   })
 
   it("lässt Einträge im Papierkorb und fremde Konten aus", async () => {
