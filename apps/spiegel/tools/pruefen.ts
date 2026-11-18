@@ -920,6 +920,85 @@ async function cardDiscipline(page: Page, href: string) {
   )
 }
 
+/**
+ * Zählt nicht: auf der Seite einer Scheibe „Nicht mitzählen“ mit Rückfrage, dann nennt die Metazeile es, die Liste zeigt
+ * die Zeile leise mit „zählt nicht“ und Grund am Abstand, der Fortschritt hat eine Scheibe weniger. Am Ende immer
+ * „Wieder mitzählen“, damit die Daten bleiben, wie sie waren.
+ */
+async function cardCounts(page: Page, href: string) {
+  await page.viewport(1280, 900)
+  const id = href.split("?")[0].split("/").pop() ?? ""
+  await page.goto(`${BASE}${href}`)
+  // die Familie der Scheibe aus einem ihrer Links in den Fortschritt (σ, Vergleichen)
+  const family = await page.ev<string | null>(`(() => {
+    const a = $$("a[href]").find((l) => /[?&]family=/.test(l.getAttribute("href")))
+    return a ? new URL(a.href).searchParams.get("family") : null
+  })()`)
+  const query = family ? `family=${encodeURIComponent(family)}` : ""
+  const meta = () => page.ev<string>(`txt($("[data-card-header] p"))`)
+  const progressCount = async () => {
+    await page.goto(`${BASE}/progress?range=all${query ? `&${query}` : ""}`)
+    return Number((await page.ev<string>(`txt($("[data-period-count]"))`)).match(/\d+/)?.[0] ?? NaN)
+  }
+  const before = await progressCount()
+  const dialog = `$('[role="alertdialog"]')`
+  const setCounts = async (from: string, to: string) => {
+    await page.goto(`${BASE}${href}`)
+    if (!(await page.ev<boolean>(`!!button(${JSON.stringify(from)})`))) return ""
+    await page.click(`button(${JSON.stringify(from)})`)
+    await page.waitFor(`!!${dialog}`)
+    const text = await page.ev<string>(`txt(${dialog})`)
+    await page.click(`button(${JSON.stringify(from)}, ${dialog})`)
+    await page.waitFor(`!${dialog} && !!button(${JSON.stringify(to)})`, 10_000)
+    return text
+  }
+  try {
+    const asked = await setCounts("Nicht mitzählen", "Wieder mitzählen")
+    const shown = await meta()
+    check(
+      "Zählt nicht: Rückfrage mit Folgen, danach nennt die Metazeile es und die Zeile „Zahlen“ den Zustand",
+      asked.includes("Die Scheibe bleibt in der Liste") &&
+        shown.includes("zählt nicht") &&
+        (await page.ev<boolean>(`!!$("[data-card-counts][data-excluded]")`)),
+      `${asked.slice(0, 80)} → ${shown}`
+    )
+    await page.goto(`${BASE}/cards${query ? `?${query}` : ""}`)
+    const row = await page.ev<{
+      found: boolean
+      word: boolean
+      quiet: boolean
+      reason: string
+    }>(`(() => {
+      const row = $('[data-card-row="${id}"]')
+      const cells = row ? ["[data-rings]", "[data-decimal]", "[data-mean]"].map((c) => $(c, row)) : []
+      return { found: !!row, word: !!(row && $("[data-excluded-word]", row)),
+        quiet: cells.length === 3 && cells.every((c) => c && c.classList.contains("text-muted-foreground")),
+        reason: row ? ($("[data-delta] [title]", row)?.getAttribute("title") ?? "") : "" }
+    })()`)
+    check(
+      "Zählt nicht: die Liste zeigt die Scheibe leise mit „zählt nicht“, der Abstand sagt den Grund",
+      row.found && row.word && row.quiet && row.reason === "Zählt nicht",
+      row
+    )
+    const after = await progressCount()
+    check(
+      "Zählt nicht: der Fortschritt hat eine Scheibe weniger",
+      Number.isFinite(before) && after === before - 1,
+      { before, after, family }
+    )
+  } finally {
+    const undone = await setCounts("Wieder mitzählen", "Nicht mitzählen")
+    const shown = await meta()
+    check(
+      "Wieder mitzählen: Rückfrage, danach ohne „zählt nicht“, der Fortschritt wie vorher",
+      undone.includes("zählt gerade nicht") &&
+        !shown.includes("zählt nicht") &&
+        (await progressCount()) === before,
+      shown
+    )
+  }
+}
+
 /** erfundene IDs der Prüfung: über den Link (und dann hochgeladen), getippt, mit der Sperre aus `seed:own --demo` */
 const PROBE_LINK = "7fff0a01"
 const PROBE_TYPED = "7fff0a02"
@@ -3172,6 +3251,7 @@ async function main() {
     await section("Papierkorb", () => trash(page))
     await section("Admin ohne Rolle", () => adminWithoutRole(page))
     await section("Disziplin einer Scheibe", () => cardDiscipline(page, href))
+    await section("Zählt nicht", () => cardCounts(page, href))
     await section("Scheibe holen", () => fetchCards(page))
     await section("Von Hand eintragen", () => handEntry(page))
     await section("Geteilte Scheibe", () => sharing(chrome, page, href))
