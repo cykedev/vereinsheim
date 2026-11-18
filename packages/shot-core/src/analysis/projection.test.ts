@@ -242,6 +242,38 @@ describe("Projektion je Scheibe (ADR-031)", () => {
     expect(recordsInView(view, { kind: "training", includeWarmup: true })).toBe(false)
   })
 
+  it("eine Scheibe, die nicht zählt, fehlt in Werten, Rekorden und Ø, auch mit `includeWarmup`", () => {
+    // zehn Zehner: hielte jeden Rekord der Ergebnisse, wenn sie zählte
+    const best = card(
+      "best",
+      108,
+      Array.from({ length: 10 }, () => 109)
+    )
+    const cards = [...CARDS, best]
+    const projected = cards.map(projectCard)
+    const excluded = projected.map((c) => (c.id === "best" ? { ...c, excluded: true as const } : c))
+    const holders = (records: ReturnType<typeof projectedRecords>) =>
+      Object.values(records.bestCard).map((ref) => ref.cardId)
+    const mean = metricByKey("result.decimalMean")!
+    for (const scoring of ["decimal", "rings"] as const) {
+      expect(holders(projectedRecords(projected, scoring))).toContain("best")
+      for (const includeWarmup of [false, true]) {
+        const ids = projectedValues(excluded, mean, scoring, { includeWarmup }).map((v) => v.id)
+        expect(ids).not.toContain("best")
+        expect(ids.length).toBeGreaterThan(0)
+        const records = projectedRecords(excluded, scoring, { includeWarmup })
+        expect(holders(records)).not.toContain("best")
+        expect(records).toEqual(
+          projectedRecords(CARDS.map(projectCard), scoring, { includeWarmup })
+        )
+      }
+      expect(pooledMean(excluded, scoring)).toBe(pooledMean(CARDS.map(projectCard), scoring))
+    }
+    expect(recordsInView({ kind: "training", excluded: true }, {})).toBe(false)
+    expect(recordsInView({ kind: "training", excluded: true }, { includeWarmup: true })).toBe(false)
+    expect(recordsInView({ kind: "training", excluded: false }, {})).toBe(true)
+  })
+
   it("die Version ändert sich mit jeder Kennzahl-Version", () => {
     const base = projectionVersion(METRICS)
     expect(base).toMatch(/^p\d+-[0-9a-f]{8}$/)

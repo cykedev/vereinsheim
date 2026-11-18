@@ -117,6 +117,11 @@ export interface ProjectedCard {
   projection: CardProjection
   /** Einschießen (`warmupIds`): beim Lesen gesetzt (`markWarmup`), nie in der Projektion gespeichert */
   warmup?: true
+  /**
+   * zählt nicht (vom Schützen gesetzt, in Spiegel `Card.excludedAt`): beim Lesen gesetzt, nie in der Projektion
+   * gespeichert; zählt in keinem Wert und keinem Rekord, auch nicht mit `includeWarmup`
+   */
+  excluded?: true
 }
 
 /** FNV-1a über 32 Bit, als acht Hex-Ziffern: kurz, stabil und ohne Abhängigkeit (Browser und Server) */
@@ -297,8 +302,8 @@ export function projectedVolume(
 
 /**
  * Ø je Schuss über alle Schüsse mehrerer Scheiben zusammen, nicht das Mittel der Mittel: wie `computeMetric` mit dem
- * Ø je Schuss über ihre Schüsse wie am Ausdruck (nur Probe zählt, Einschießen nicht), gerechnet wie jeder Wert eines
- * Zeitraums (`pooledValue`, auf dem Raster der Wertung). null ohne Schuss mit Wert.
+ * Ø je Schuss über ihre Schüsse wie am Ausdruck (nur Probe zählt, Einschießen und Scheiben, die nicht zählen, nicht),
+ * gerechnet wie jeder Wert eines Zeitraums (`pooledValue`, auf dem Raster der Wertung). null ohne Schuss mit Wert.
  */
 export function pooledMean(cards: readonly ProjectedCard[], scoring: Scoring): number | null {
   const metric = inScoring(metricByKey("result.decimalMean") as MetricDefinition, scoring)
@@ -307,7 +312,7 @@ export function pooledMean(cards: readonly ProjectedCard[], scoring: Scoring): n
 
 /**
  * wie `cardValues` mit `includeProbeOnly` (die Projektion rechnet nur Probe wie Wertung), aus den Projektionen;
- * Einschießen (`warmup`) nur mit `includeWarmup`
+ * Einschießen (`warmup`) nur mit `includeWarmup`, eine Scheibe, die nicht zählt (`excluded`), nie
  */
 export function projectedValues(
   cards: readonly ProjectedCard[],
@@ -319,6 +324,7 @@ export function projectedValues(
     throw new RangeError(`${metric.key}: keine Kennzahl der Ebene Scheibe, nicht in der Projektion`)
   const key = inScoring(metric, scoring).key
   return byStart(cards).flatMap((card) => {
+    if (card.excluded) return []
     if (card.warmup && !options.includeWarmup) return []
     const entry = card.projection.values[key]
     if (!entry) return []
@@ -339,18 +345,22 @@ export function projectedEligible(card: ProjectedCard): boolean {
 }
 
 /**
- * zählt eine Scheibe, die für Rekorde zählt, unter den Filtern der Seite (Art, Einschießen)? Eine Regel für
- * `projectedRecords` und jede andere Eingabe aus gespeicherten Kandidaten
+ * zählt eine Scheibe, die für Rekorde zählt, unter den Filtern der Seite (Art, Einschießen)? Eine Scheibe, die nicht
+ * zählt (`excluded`), nie. Eine Regel für `projectedRecords` und jede andere Eingabe aus gespeicherten Kandidaten
  */
 export function recordsInView(
-  card: { kind: PeriodCard["kind"]; warmup?: boolean },
+  card: { kind: PeriodCard["kind"]; warmup?: boolean; excluded?: boolean },
   options: { kind?: PeriodCard["kind"]; includeWarmup?: boolean }
 ): boolean {
+  if (card.excluded) return false
   if (options.kind !== undefined && card.kind !== options.kind) return false
   return !card.warmup || Boolean(options.includeWarmup)
 }
 
-/** wie `periodRecords` mit `includeProbeOnly`, aus den Projektionen; Einschießen nur mit `includeWarmup` */
+/**
+ * wie `periodRecords` mit `includeProbeOnly`, aus den Projektionen; Einschießen nur mit `includeWarmup`, eine Scheibe,
+ * die nicht zählt, nie (`recordsInView`)
+ */
 export function projectedRecords(
   cards: readonly ProjectedCard[],
   scoring: Scoring,
