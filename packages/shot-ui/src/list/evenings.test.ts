@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import { listOnEvening } from "../nav/navigate"
 import { DEFAULT_LIST, type ListQuery } from "../nav/routes"
 import { NOW, periodCard, projected, TZ } from "../period/testSeason"
+import { EXCLUDED_REASON } from "../period/excluded"
 import { WARMUP_REASON } from "../period/warmup"
 import {
   cardListModel,
@@ -536,5 +537,54 @@ describe("Einschießen in der Liste", () => {
     expect(row("e").reasons).toEqual({ delta: WARMUP_REASON })
     expect(row("e").mean).toBeCloseTo(8, 9)
     expect("warmup" in row("w2")).toBe(false)
+  })
+})
+
+describe("Scheiben, die nicht zählen, in der Liste", () => {
+  // ein Abend: Wertung Ø 9,5, eine Scheibe Ø 10,5, die nicht zählt, Wertung Ø 10,0
+  const evening: ListInputCard[] = [
+    lg(periodCard("w1", 1, [95, 95], { startedAtMs: at(16) })),
+    {
+      card: {
+        ...projected(periodCard("x", 1, [105, 105], { startedAtMs: at(17) })),
+        excluded: true,
+      },
+      family: "lg-freihand",
+    },
+    lg(periodCard("w2", 1, [100, 100], { startedAtMs: at(18) })),
+  ]
+  const rows = cardListModel(evening, query(), context).evenings.flatMap((e) => e.rows)
+  const row = (id: string) => rows.find((r) => r.id === id)!
+
+  it("der Abstand rechnet ohne sie: 10,0 gegen 9,5, nicht gegen 10,0", () => {
+    expect(row("w2").delta?.n).toBe(1)
+    expect(row("w2").delta?.delta).toBeCloseTo(0.5, 9)
+  })
+
+  it("die Zeile steht in der Liste, mit Werten, ohne Abstand, mit Grund", () => {
+    expect(rows.map((r) => r.id)).toEqual(["w2", "x", "w1"])
+    expect(row("x").excluded).toBe(true)
+    expect(row("x").delta).toBeNull()
+    expect(row("x").reasons).toEqual({ delta: EXCLUDED_REASON })
+    expect(row("x").mean).toBeCloseTo(10.5, 9)
+    expect("excluded" in row("w2")).toBe(false)
+  })
+
+  it("zählt sie nicht und ist zugleich Einschießen, gilt der Grund „Zählt nicht“", () => {
+    const both: ListInputCard[] = [
+      {
+        card: {
+          ...projected(periodCard("p", 1, [80], { startedAtMs: at(15), probe: true })),
+          warmup: true,
+          excluded: true,
+        },
+        family: "lg-freihand",
+      },
+      ...evening,
+    ]
+    const probe = cardListModel(both, query(), context)
+      .evenings.flatMap((e) => e.rows)
+      .find((r) => r.id === "p")!
+    expect(probe.reasons?.delta).toBe(EXCLUDED_REASON)
   })
 })

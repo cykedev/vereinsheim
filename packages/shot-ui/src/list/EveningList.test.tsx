@@ -24,6 +24,7 @@ type RawInput = {
   family: string
   scoring?: "decimal" | "rings"
   warmup?: true
+  excluded?: true
 }[]
 const INPUT: RawInput = [
   { card: periodCard("a", 1, [100, 102, 98], { startedAtMs: at(16, 30) }), family: "lg-freihand" },
@@ -47,6 +48,7 @@ const render = (
         ...projected(c.card),
         ...(c.scoring ? { scoring: c.scoring } : {}),
         ...(c.warmup ? { warmup: c.warmup } : {}),
+        ...(c.excluded ? { excluded: c.excluded } : {}),
       },
     })),
     { ...DEFAULT_LIST, family: "lg-freihand" },
@@ -421,5 +423,38 @@ describe("Einschießen in der Scheiben-Liste", () => {
       /aria-label="[^"]*Training nur Probe, Einschießen, zählt nicht, [^"]*"/
     )
     expect(rowOf("t")).not.toMatch(/aria-label="[^"]*Einschießen/)
+  })
+})
+
+describe("Scheiben, die nicht zählen, in der Scheiben-Liste", () => {
+  const html = render("decimal", [
+    {
+      card: periodCard("x", 1, [104, 105, 106], { startedAtMs: at(16) }),
+      family: "lg-freihand",
+      excluded: true,
+    },
+    { card: periodCard("w", 1, [100, 101, 99], { startedAtMs: at(17) }), family: "lg-freihand" },
+  ])
+  const rowOf = (id: string) => {
+    const start = html.indexOf(`data-card-row="${id}"`)
+    return html.slice(start, html.indexOf("</tr>", start))
+  }
+  const cell = (row: string, attribute: string) =>
+    row.match(new RegExp(`<td ${attribute}[^>]*>`))?.[0] ?? ""
+
+  it("die Zeile trägt „zählt nicht“, ihre Zahlen stehen leise, der Abstand „–“ mit Grund", () => {
+    expect(rowOf("x")).toContain("data-excluded-word")
+    expect(rowOf("w")).not.toContain("data-excluded-word")
+    for (const attribute of ["data-rings", "data-decimal", "data-mean"]) {
+      expect(cell(rowOf("x"), attribute), attribute).toContain("text-muted-foreground")
+      expect(cell(rowOf("x"), attribute), attribute).not.toContain("font-semibold")
+      expect(cell(rowOf("w"), attribute), attribute).not.toContain("text-muted-foreground")
+    }
+    expect(rowOf("x")).toContain('title="Zählt nicht"')
+  })
+
+  it("der Name des Links nennt es", () => {
+    expect(rowOf("x")).toMatch(/aria-label="[^"]*Training, zählt nicht, [^"]*"/)
+    expect(rowOf("w")).not.toMatch(/aria-label="[^"]*zählt nicht/)
   })
 })

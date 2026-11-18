@@ -60,4 +60,21 @@ describe("Art in den Listen", () => {
     expect(competition).toContain("lucide-trophy")
     expect(visible(competition)).toBe("Ein\u00adschie\u00adßen")
   })
+
+  it("zählt nicht: statt „Probe“ oder „Einschießen“ die Worte, auch beim Training", () => {
+    const training = renderToStaticMarkup(h(KindMark, { kind: "training", excluded: true }))
+    expect(visible(training)).toBe("zählt nicht")
+    expect(training).toContain('<span data-excluded-word="true">zählt nicht</span>')
+    expect(training).toContain('title="Training, zählt nicht"')
+    expect(training).toContain('<span class="sr-only">Training, zählt nicht</span>')
+    const warmup = renderToStaticMarkup(
+      h(KindMark, { kind: "probe", warmup: true, excluded: true })
+    )
+    expect(visible(warmup)).toBe("zählt nicht")
+    expect(warmup).not.toContain("Einschießen")
+    const competition = renderToStaticMarkup(h(KindMark, { kind: "competition", excluded: true }))
+    expect(competition).toContain("lucide-trophy")
+    expect(visible(competition)).toBe("zählt nicht")
+    expect(competition).toContain('<span class="sr-only">Wettkampf, zählt nicht</span>')
+  })
 })

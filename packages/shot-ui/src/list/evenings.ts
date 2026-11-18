@@ -29,6 +29,7 @@ import {
   isProbeOnly,
   type CardKind,
 } from "../period/model"
+import { EXCLUDED_REASON } from "../period/excluded"
 import { WARMUP_REASON } from "../period/warmup"
 
 /** eine Liste aus Meyton (`Rangliste`): Kennung für die Adresse, Name wie Meyton ihn schreibt */
@@ -85,6 +86,8 @@ export interface ListRow {
   timeUnknown?: true
   /** Einschießen (`warmupIds`): steht in der Liste, zählt im Abstand nicht; nur dann gesetzt */
   warmup?: true
+  /** zählt nicht (vom Schützen gesetzt): steht leise in der Liste, ohne Abstand, zählt nirgends; nur dann gesetzt */
+  excluded?: true
   /** warum eine Zahl fehlt; nur, wenn eine fehlt */
   reasons?: RowReasons
 }
@@ -213,8 +216,8 @@ export function cardListModel(
   const resultMetric = (scoring: Scoring) => inScoring(metricByKey("result.decimal")!, scoring)
   const other = (scoring: Scoring): Scoring => (scoring === "rings" ? "decimal" : "rings")
   const meanMetric = inScoring(metricByKey("result.decimalMean")!, context.scoring)
-  // der Abstand rechnet über die Familie in der Art, auch vor dem Zeitraum, ohne Einschießen (wie die Seite eines
-  // Zeitraums)
+  // der Abstand rechnet über die Familie in der Art, auch vor dem Zeitraum, ohne Einschießen und ohne Scheiben, die
+  // nicht zählen (wie die Seite eines Zeitraums)
   const deltas = deltasBefore(
     projectedValues(ofKind, metricByKey("result.decimalMean")!, context.scoring),
     new Set(shown.map((c) => c.id)),
@@ -255,11 +258,13 @@ export function cardListModel(
       ...(mean === null ? { mean: reasonFor(meanMetric) } : {}),
       ...(delta === null
         ? {
-            delta: card.warmup
-              ? WARMUP_REASON
-              : mean === null
-                ? reasonFor(meanMetric)
-                : "keine Scheibe davor",
+            delta: card.excluded
+              ? EXCLUDED_REASON
+              : card.warmup
+                ? WARMUP_REASON
+                : mean === null
+                  ? reasonFor(meanMetric)
+                  : "keine Scheibe davor",
           }
         : {}),
       ...(card.projection.printedShots === 0 ? { shots: reasonFor(resultMetric("rings")) } : {}),
@@ -278,6 +283,7 @@ export function cardListModel(
       ...(provenance !== "measured" ? { provenance } : {}),
       ...(timeUnknown.has(card.id) ? { timeUnknown: true as const } : {}),
       ...(card.warmup ? { warmup: true as const } : {}),
+      ...(card.excluded ? { excluded: true as const } : {}),
       ...(Object.keys(reasons).length ? { reasons } : {}),
     }
     const evening = days.get(day) ?? { day, rows: [], shots: 0, others: [] }

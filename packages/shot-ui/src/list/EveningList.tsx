@@ -15,6 +15,7 @@ import { Dash } from "../Dash"
 import { cardTime, TIME_UNKNOWN } from "../readout/cardMeta"
 import { quietProvenance } from "../detail"
 import { formatSigned, formatValue } from "../format"
+import { EXCLUDED_WORD } from "../period/excluded"
 import { JUMP_BAR } from "@vereinsheim/ui/design2/bar"
 import { RouteLink, shouldIntercept, useRouteNavigate } from "../nav/RouteLink"
 import type { CardRoute, ListRoute } from "../nav/routes"
@@ -122,7 +123,7 @@ export function EveningList({
       formatWeekdayDate(noonOf(day, timeZone), timeZone),
       time,
       KIND_TEXT[row.kind],
-      row.warmup ? "Einschießen, zählt nicht" : null,
+      row.excluded ? EXCLUDED_WORD : row.warmup ? "Einschießen, zählt nicht" : null,
       quietProvenance(row.provenance),
       row.result === null
         ? `ohne Ergebnis${resultReason(row) ? ` (${resultReason(row)})` : ""}`
@@ -271,7 +272,11 @@ export function EveningList({
                               {time ?? <Dash reason={TIME_UNKNOWN} />}
                             </td>
                             <td className={cn(CELL, "text-muted-foreground")}>
-                              <KindMark kind={row.kind} warmup={row.warmup} />
+                              <KindMark
+                                kind={row.kind}
+                                warmup={row.warmup}
+                                excluded={row.excluded}
+                              />
                               {row.provenance && (
                                 <span
                                   data-provenance-word
@@ -297,7 +302,7 @@ export function EveningList({
                                   className={cn(
                                     CELL,
                                     "text-right whitespace-nowrap",
-                                    row.warmup
+                                    row.warmup || row.excluded
                                       ? "text-muted-foreground"
                                       : ofCard
                                         ? "font-semibold"
@@ -317,7 +322,7 @@ export function EveningList({
                               className={cn(
                                 CELL,
                                 "text-right",
-                                row.warmup && "text-muted-foreground"
+                                (row.warmup || row.excluded) && "text-muted-foreground"
                               )}
                             >
                               {row.mean === null ? (
