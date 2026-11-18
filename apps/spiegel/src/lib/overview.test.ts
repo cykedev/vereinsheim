@@ -177,6 +177,48 @@ describe("progressPageData", () => {
   })
 })
 
+describe("Scheiben, die nicht zählen", () => {
+  const all = { ...DEFAULT_PROGRESS, choice: { type: "all" as const } }
+
+  it("stehen in der Liste, fehlen im Fortschritt und beim Vergleichen über die Art; zwei Scheiben gehen weiter", async () => {
+    const lp = (await startPageData(db, site.ownerId, context)).families[1].value
+    // eine Scheibe, die sonst zählt: mit Ø und kein Einschießen
+    const initial = await listPageData(db, site.ownerId, { ...DEFAULT_LIST, family: lp }, context)
+    const excluded = initial
+      .list!.model.evenings.flatMap((e) => e.rows)
+      .find((r) => !r.warmup && r.mean !== null)!.id
+    const kind = { type: "kind", family: lp, range: { type: "all" }, includeWarmup: false } as const
+    const counted = (data: Awaited<ReturnType<typeof comparePageData>>) =>
+      (data?.model?.a.cards ?? 0) + (data?.model?.b.cards ?? 0)
+    const before = counted(await comparePageData(db, site.ownerId, kind, context))
+    expect(before).toBeGreaterThan(1)
+    await db.card.update({ where: { id: excluded }, data: { excludedAt: new Date() } })
+    try {
+      const { list } = await listPageData(
+        db,
+        site.ownerId,
+        { ...DEFAULT_LIST, family: lp },
+        context
+      )
+      const rows = list!.model.evenings.flatMap((e) => e.rows)
+      expect(rows.map((r) => r.id).sort()).toEqual([...ids.lp].sort())
+      expect(rows.find((r) => r.id === excluded)?.excluded).toBe(true)
+      expect(rows.filter((r) => r.excluded)).toHaveLength(1)
+
+      const { progress } = await progressPageData(db, site.ownerId, { ...all, family: lp }, context)
+      const shown = progress!.model.cards.map((c) => c.id)
+      expect(shown).not.toContain(excluded)
+      expect(shown).toHaveLength(ids.lp.length - 1)
+
+      const compared = await comparePageData(db, site.ownerId, kind, context)
+      expect(counted(compared)).toBe(before - 1)
+      expect(compared?.choices.map((c) => c.id)).toContain(excluded)
+    } finally {
+      await db.card.update({ where: { id: excluded }, data: { excludedAt: null } })
+    }
+  })
+})
+
 describe("Wertung je Familie", () => {
   const all = { ...DEFAULT_PROGRESS, choice: { type: "all" as const } }
   const scorings = async () => {

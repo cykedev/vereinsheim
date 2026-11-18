@@ -44,6 +44,7 @@ const card: PageCard = {
   list: null,
   provenance: "measured",
   place: null,
+  excluded: false,
   shots,
 }
 const route = routeFromUrl(`/cards/${card.id}`, "?from=cards", "") as CardRoute

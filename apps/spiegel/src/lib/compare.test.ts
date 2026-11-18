@@ -255,4 +255,14 @@ describe("previousInFamily", () => {
     expect(await previous(ids.lp[1])).toBe(ids.lp[0])
     expect(await previous(ids.lp[0])).toBeNull()
   })
+
+  it("springt über eine Scheibe, die nicht zählt", async () => {
+    await db.card.update({ where: { id: ids.lp[2] }, data: { excludedAt: new Date() } })
+    try {
+      expect(await previous(ids.lp[3])).toBe(ids.lp[1])
+    } finally {
+      await db.card.update({ where: { id: ids.lp[2] }, data: { excludedAt: null } })
+    }
+    expect(await previous(ids.lp[3])).toBe(ids.lp[2])
+  })
 })

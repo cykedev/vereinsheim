@@ -40,7 +40,7 @@ import type { Db } from "@/lib/db"
 import { cardWithShots, patternCardsOf, type OverviewCard, type PageCard } from "@/lib/db/reads"
 import { overviewCards } from "@/lib/overview"
 import type { PageContext } from "@/lib/page-context"
-import { familiesOf, type FamilyOption } from "@/lib/pages"
+import { counting, familiesOf, type FamilyOption } from "@/lib/pages"
 
 // Seite Vergleichen (`vault/spiegel/spiegel-vergleichen.md`): was der Server für A gegen B rechnet. Zeiträume und Arten
 // aus den Projektionen der eigenen Scheiben (wie der Fortschritt) und den gespeicherten Lagen, zwei Scheiben aus ihren
@@ -211,7 +211,8 @@ export async function comparePageData(
   const family = option.value
   const scoring = scoringOf(family)
   const cards = ofFamily(family)
-  const items = cards.map(fromProjection).sort(byStart)
+  // Zeiträume und Art ohne Scheiben, die nicht zählen; zwei Scheiben wählt man auch unter ihnen (`choicesOf`)
+  const items = counting(cards).map(fromProjection).sort(byStart)
   const firstMs = items.length ? items[0].startedAtMs : null
   const ctx = { nowMs: context.nowMs, timeZone: context.timeZone, named: context.named, firstMs }
   const within = (range: DateRange, keep: (item: PeriodItem) => boolean) =>

@@ -30,6 +30,7 @@ const CARD_SELECT = {
   sportpassId: true,
   deletedAt: true,
   sharedAt: true,
+  excludedAt: true,
   importKey: true,
   discipline: { select: { name: true, meytonId: true } },
   family: { select: { slug: true, name: true } },

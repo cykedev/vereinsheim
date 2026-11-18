@@ -107,6 +107,7 @@ const OVERVIEW_SELECT = {
   id: true,
   origin: true,
   importKey: true,
+  excludedAt: true,
   timeUnknown: true,
   _count: { select: { printouts: true } },
   startedAt: true,
@@ -173,6 +174,7 @@ function toOverview(rows: readonly OverviewRow[]): OverviewCard[] {
         provenance: provenanceOf(row.origin),
         ...timeUnknownOf(row),
         importKey: row.importKey,
+        ...(row.excludedAt ? { excluded: true as const } : {}),
         projection,
       },
     ]
@@ -280,7 +282,8 @@ export async function ownerCards(
 
 /**
  * Die eigene Scheibe direkt vor einer anderen in derselben Familie (Beginn, bei Gleichstand die Id wie `byStart`), für
- * „Mit der Scheibe davor vergleichen“; nur sichtbare mit Scheibenbild wie die Übersichten. Eine Abfrage über den Index
+ * „Mit der Scheibe davor vergleichen“; nur sichtbare mit Scheibenbild wie die Übersichten, ohne Scheiben, die nicht
+ * zählen. Eine Abfrage über den Index
  * (Besitzer, Familie, Beginn) statt aller Scheiben; null ohne
  */
 export async function previousInFamily(
@@ -292,6 +295,7 @@ export async function previousInFamily(
     where: {
       ownerId: query.ownerId,
       ...VISIBLE_CARD,
+      excludedAt: null,
       discipline: { ignoredAt: null, targetId: { not: null } },
       family: { slug: query.family },
       OR: [{ startedAt: { lt: at } }, { startedAt: at, id: { lt: query.id } }],
@@ -318,6 +322,7 @@ const PAGE_CARD_SELECT = {
   timeUnknown: true,
   _count: { select: { printouts: true } },
   place: true,
+  excludedAt: true,
   startedAt: true,
   kind: true,
   kindChoice: true,
@@ -368,6 +373,8 @@ export interface PageCard extends PeriodCard {
   provenance: CardProvenance
   /** Ort, wie eingetragen; null ohne (Scheiben der Brücke tragen ihn über die Anlage) */
   place: string | null
+  /** zählt nicht (`Card.excludedAt`, vom Schützen gesetzt); die geteilte Seite nennt es nie */
+  excluded: boolean
   /** vom Ausdruck: `false`, wenn Spiegel die Werte nicht mehr von der Anlage holt; fehlt: wartet */
   waiting?: false
   /** die Uhrzeit ist nicht bekannt (`timeKnown`); nur dann gesetzt */
@@ -408,6 +415,7 @@ function toPageCard(row: PageCardRow): PageCard | null {
     provenance: provenanceOf(row.origin),
     ...timeUnknownOf(row),
     place: row.place,
+    excluded: row.excludedAt !== null,
     shots: row.currentRevision.shots.map(shotFromRow).map(toMetricShot),
     ...(sums ? { sums } : {}),
   }
@@ -444,7 +452,14 @@ export async function sharedCard(db: Db, shareId: string): Promise<PageCard | nu
   })
   const card = row ? toPageCard(row) : null
   // derselbe Grund wie auf der eigenen Seite
-  return card && { ...(await withWaiting(db, [card]))[0], standDiscipline: null, place: null }
+  return (
+    card && {
+      ...(await withWaiting(db, [card]))[0],
+      standDiscipline: null,
+      place: null,
+      excluded: false,
+    }
+  )
 }
 
 /**

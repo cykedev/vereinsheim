@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import {
@@ -28,6 +30,7 @@ import {
   ownerCards,
   pendingCount,
   pendingFirstCards,
+  sharedCard,
   trashCards,
   waitingForDiscipline,
 } from "./reads"
@@ -530,6 +533,31 @@ describe("Art der Scheibe", () => {
       await db.card.update({
         where: { id: training.id },
         data: { kindChoice: null, scoringChoice: null },
+      })
+    }
+  })
+})
+
+describe("Scheiben, die nicht zählen", () => {
+  it("Übersicht und Seite lesen es aus `excludedAt`, die geteilte Seite nennt es nie", async () => {
+    const ownerId = site.ownerId
+    const [card] = await familyCards(db, { ownerId, familyId: site.familyId })
+    const overview = async () => (await ownerCards(db, { ownerId })).find((c) => c.id === card.id)!
+    expect("excluded" in (await overview())).toBe(false)
+    expect((await cardWithShots(db, { cardId: card.id, ownerId }))?.excluded).toBe(false)
+    const shareId = randomUUID()
+    await db.card.update({
+      where: { id: card.id },
+      data: { excludedAt: new Date(), shareId, sharedAt: new Date() },
+    })
+    try {
+      expect((await overview()).excluded).toBe(true)
+      expect((await cardWithShots(db, { cardId: card.id, ownerId }))?.excluded).toBe(true)
+      expect((await sharedCard(db, shareId))?.excluded).toBe(false)
+    } finally {
+      await db.card.update({
+        where: { id: card.id },
+        data: { excludedAt: null, shareId: null, sharedAt: null },
       })
     }
   })

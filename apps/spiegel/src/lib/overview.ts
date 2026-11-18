@@ -13,7 +13,7 @@ import type { Scoring } from "@vereinsheim/shot-core/metrics"
 import type { Db } from "@/lib/db"
 import { familyScorings, marksOfCards, ownerCards, type OverviewCard } from "@/lib/db/reads"
 import type { PageContext } from "@/lib/page-context"
-import { familiesOf, listable, withFamily, type FamilyOption } from "@/lib/pages"
+import { counting, familiesOf, listable, withFamily, type FamilyOption } from "@/lib/pages"
 import { familyScoringOf } from "@/lib/scoring"
 
 // Was Start, Liste und Fortschritt auf dem Server rechnen (ADR-031): die eigenen Scheiben mit Projektion lesen, das
@@ -103,8 +103,8 @@ export async function listPageData(
 /**
  * Fortschritt: die Seite eines Zeitraums über die eigenen Scheiben einer Familie, in der Wertung der Familie (ein
  * `scoring` in der Adresse gilt nicht); ohne Familie in der Adresse, oder einer ohne eigene Scheiben, die der neuesten
- * Scheibe. Das Modell leicht für den Browser (`lightPeriodModel`), dazu die Lagen der Scheibe, die die Ablesung zeigt.
- * `progress` ist null ohne Scheiben.
+ * Scheibe. Scheiben, die nicht zählen, fehlen ganz (`counting`). Das Modell leicht für den Browser
+ * (`lightPeriodModel`), dazu die Lagen der Scheibe, die die Ablesung zeigt. `progress` ist null ohne Scheiben.
  */
 export async function progressPageData(
   db: Db,
@@ -126,7 +126,9 @@ export async function progressPageData(
   }
   const model = lightPeriodModel(
     periodModel({
-      items: shown.filter((card) => card.family?.slug === option.value).map(fromProjection),
+      items: counting(shown)
+        .filter((card) => card.family?.slug === option.value)
+        .map(fromProjection),
       state,
       nowMs: context.nowMs,
       timeZone: context.timeZone,

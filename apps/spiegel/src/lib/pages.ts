@@ -30,6 +30,13 @@ export function familiesOf(cards: readonly OverviewCard[]): FamilyOption[] {
 export const listable = (cards: readonly OverviewCard[]) =>
   cards.filter((card) => card.family && card.targetId)
 
+/**
+ * die Scheiben, die zählen: Fortschritt und Vergleichen über Zeiträume zeigen eine Scheibe, die nicht zählt
+ * (`excluded`, vom Schützen gesetzt), gar nicht; Liste, Start und die Seite der Scheibe zeigen sie leise
+ */
+export const counting = <T extends { excluded?: true }>(cards: readonly T[]): T[] =>
+  cards.filter((card) => !card.excluded)
+
 /** die Scheiben der Übersichten mit Familie und Liste, wie die Modelle in `shot-ui` sie nehmen (nur aus `listable`) */
 export const withFamily = (cards: readonly OverviewCard[]) =>
   cards.map((card) => ({
