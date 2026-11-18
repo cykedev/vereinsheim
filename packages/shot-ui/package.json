@@ -73,6 +73,7 @@
     "./compare/words": "./src/compare/words.ts",
     "./period/calendar": "./src/period/calendar.ts",
     "./period/warmup": "./src/period/warmup.ts",
+    "./period/excluded": "./src/period/excluded.ts",
     "./period/state": "./src/period/state.ts",
     "./period/model": "./src/period/model.ts",
     "./period/basis": "./src/period/basis.ts",

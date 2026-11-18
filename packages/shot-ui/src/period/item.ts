@@ -23,6 +23,8 @@ export interface PeriodItem {
   probeOnly: boolean
   /** Einschießen: zählt nur mit `includeWarmup` */
   warmup?: true
+  /** zählt nicht (vom Schützen gesetzt): kein Wert und kein Rekord, auch nicht mit `includeWarmup` */
+  excluded?: true
   /** Schüsse wie am Ausdruck (Umfang, Ablesung) */
   shots: number
   /**
@@ -50,7 +52,10 @@ export const byStart = (
 
 const inOrder = (items: readonly PeriodItem[]) => [...items].sort(byStart)
 
-/** wie `projectedValues`, aus den Einträgen: ohne Wert kein Punkt, Einschießen nur mit dem Schalter */
+/**
+ * wie `projectedValues`, aus den Einträgen: ohne Wert kein Punkt, Einschießen nur mit dem Schalter, ein Eintrag, der
+ * nicht zählt, nie
+ */
 export function itemValues(
   items: readonly PeriodItem[],
   metric: Readonly<MetricDefinition>,
@@ -61,6 +66,7 @@ export function itemValues(
     throw new RangeError(`${metric.key}: keine Kennzahl der Ebene Scheibe`)
   const key = inScoring(metric, scoring).key
   return inOrder(items).flatMap((item) => {
+    if (item.excluded) return []
     if (item.warmup && !options.includeWarmup) return []
     const entry = item.metrics[key]
     if (!entry) return []
