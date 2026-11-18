@@ -459,8 +459,8 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
   `src/diary/paths.ts` und `components/styles.ts`. **Auswertung** (`src/diary/analysis/`, `/diary/analysis`): Einflüsse
   gegen die Form (Abstand des Ø je Schuss zum Schnitt der fünf gezählten Scheiben vor dem Abend) und Selbstbild, alles
   beim Lesen gerechnet aus `resultFormCards`; es zählt jede Scheibe außer dem Einschießen (`warmup` aus
-  `overviewCards`, dieselbe Regel wie im Fortschritt, auch für Ziele über `resultGoalCards`; keine eigene Regel im
-  Tagebuch). Die Reiter sind `TabBar` in der Client-Hülle `DiaryTabs` (wie `AdminTabs`:
+  `overviewCards`) und den Scheiben, die nicht zählen (`excluded`, `Card.excludedAt`), dieselbe Regel wie im
+  Fortschritt, auch für Ziele über `resultGoalCards`; keine eigene Regel im Tagebuch. Die Reiter sind `TabBar` in der Client-Hülle `DiaryTabs` (wie `AdminTabs`:
   `renderLink` geht nicht von der Server-Komponente aus). Der zweite Reiter „Scheiben“ führt zur zuletzt besuchten
   Liste (`useCardsLink` aus `src/components/shell/cards-link.tsx`, gesetzt in `AppShell`); auf `/cards` setzt die Seite
   dieselbe Reiterzeile über die Nahtstelle `cardsDiaryTabs` (`src/parts/diary-tabs.tsx`) als `tabs` in `ListScreen`, nur
