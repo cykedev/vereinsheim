@@ -12,7 +12,7 @@ import { startModel } from "./model"
 
 const at = (day: number, hour: number) => Date.UTC(2026, 8, day, hour - 2)
 /** Scheiben mit Schüssen: das Modell bekommt ihre Projektion, die kleinen Scheiben ihre Lagen */
-type Raw = { card: PeriodCard; family: string; warmup?: true }
+type Raw = { card: PeriodCard; family: string; warmup?: true; excluded?: true }
 const lp = (card: PeriodCard): Raw => ({ card, family: "lp-freihand" })
 const render = (
   cards: Raw[],
@@ -25,9 +25,13 @@ const render = (
   } = {}
 ) => {
   const model = startModel({
-    cards: cards.map(({ warmup, ...c }) => ({
+    cards: cards.map(({ warmup, excluded, ...c }) => ({
       ...c,
-      card: { ...projected(c.card), ...(warmup ? { warmup } : {}) },
+      card: {
+        ...projected(c.card),
+        ...(warmup ? { warmup } : {}),
+        ...(excluded ? { excluded } : {}),
+      },
     })),
     timeZone: TZ,
     nowMs: NOW,
@@ -418,5 +422,36 @@ describe("Zeile eines anderen Teils", () => {
       /data-evening-list-link[^>]*>Abend in Scheiben ›<\/a><a href="\/diary\/e1" data-part="true">/
     )
     expect(render(cards)).not.toContain("data-part")
+  })
+})
+
+describe("Start: ein Abend, der nicht zählt", () => {
+  const earlier = [94, 95, 93, 96, 94].map((v, i) =>
+    lp(periodCard(`b${i}`, 0, [v, v], { startedAtMs: at(20 + i, 18) }))
+  )
+
+  it("steht da mit „–“ und „Zählt nicht“, ohne Satz, Bezug und Rekorde", () => {
+    const html = render([
+      ...earlier,
+      { ...lp(periodCard("x", 0, [104, 105], { startedAtMs: at(29, 18) })), excluded: true },
+    ])
+    expect(html).toMatch(/data-evening-mean[^>]*>–</)
+    expect(html).toMatch(/<p data-evening-excluded="true"[^>]*>Zählt nicht<\/p>/)
+    expect(html).not.toContain("data-evening-sentence")
+    expect(html).not.toContain("data-evening-reference")
+    expect(html).toContain('data-start-card="x"')
+    expect(html).toMatch(/aria-label="[^"]*Training, zählt nicht, [^"]*"/)
+    expect(html).toMatch(/data-start-meta[^>]*>[^<]*Training · zählt nicht/)
+  })
+
+  it("zählt nur ein Teil nicht, steht der Abend wie sonst, die Kachel trägt es", () => {
+    const html = render([
+      ...earlier,
+      { ...lp(periodCard("x", 0, [104, 105], { startedAtMs: at(29, 18) })), excluded: true },
+      lp(periodCard("w", 0, [95, 95], { startedAtMs: at(29, 19) })),
+    ])
+    expect(html).not.toContain("data-evening-excluded")
+    expect(html).toContain("data-evening-sentence")
+    expect(html).toMatch(/data-evening-mean[^>]*>9,50</)
   })
 })

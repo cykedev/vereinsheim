@@ -108,4 +108,11 @@ describe("Formband als kleiner Verlauf", () => {
   it("nur Tokens, keine Palette-Klassen", () => {
     expect(html).not.toMatch(/\b(text|bg|fill|stroke)-(red|green|blue|amber|slate|gray)-\d/)
   })
+
+  it("ohne Scheibe des Abends (alle zählen nicht) zeichnet er nur die Scheiben davor", () => {
+    const before = strip.map((s) => ({ ...s, tonight: false }))
+    const markup = render({ strip: before })
+    expect(cx(markup).map((d) => d.id)).toEqual(before.map((s) => s.id))
+    expect(markup).not.toContain("data-tonight")
+  })
 })

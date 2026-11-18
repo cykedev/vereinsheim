@@ -311,3 +311,58 @@ describe("Start: Einschießen", () => {
     expect(block.strip.map((p) => p.id)).toContain("t")
   })
 })
+
+describe("Start: Scheiben, die nicht zählen", () => {
+  /** eine Scheibe, die nicht zählt, am 29. September oder an `day` */
+  const excluded = (id: string, hour: number, values: number[], day = 29): ListInputCard => ({
+    card: {
+      ...projected(periodCard(id, 0, values, { startedAtMs: at(day, hour) })),
+      excluded: true,
+    },
+    family: "lg-freihand",
+  })
+
+  it("ein halber Abend rechnet über die übrigen: Kachel da, Ø, Streifen und Rekorde ohne sie", () => {
+    const block = model([
+      ...before(5),
+      excluded("x", 18, [109, 109]),
+      lg(periodCard("w", 0, [95, 95], { startedAtMs: at(29, 19) })),
+    ]).blocks[0]
+    expect(block.rows.map((r) => r.id)).toEqual(["x", "w"])
+    expect(block.rows[0].excluded).toBe(true)
+    expect(block.excluded).toBe(false)
+    expect(block.mean).not.toBeNull()
+    expect(block.mean).toBeCloseTo(9.5, 9)
+    expect(block.strip.map((p) => p.id)).not.toContain("x")
+    expect(block.records.map((r) => r.record.cardId)).not.toContain("x")
+  })
+
+  it("ein Abend nur aus ihnen steht da, ohne Ø, Urteil, Rekorde und ohne Abend im Streifen", () => {
+    const block = model([...before(12), excluded("x", 18, [109, 109])]).blocks[0]
+    expect(block.day).toBe("2026-09-29")
+    expect(block.rows.map((r) => r.id)).toEqual(["x"])
+    expect(block.excluded).toBe(true)
+    expect(block.mean).toBeNull()
+    expect(block.verdict).toBeNull()
+    expect(block.records).toEqual([])
+    expect(block.basis).toBeNull()
+    expect(block.strip.some((p) => p.tonight)).toBe(false)
+    expect(block.strip.length).toBeGreaterThan(0)
+  })
+
+  it("„Dein erster Abend“ zählt nur Scheiben, die zählen", () => {
+    const block = model([
+      excluded("x0", 18, [100], 28),
+      lg(periodCard("w", 0, [95], { startedAtMs: at(29, 19) })),
+    ]).blocks[0]
+    expect(block.cardsBefore).toBe(0)
+  })
+
+  it("die Form der letzten 90 Tage ohne sie", () => {
+    const counted = [...before(5), lg(periodCard("w", 0, [95, 95], { startedAtMs: at(29, 19) }))]
+    const plain = model(counted).form
+    const withExcluded = model([...counted, excluded("x", 18, [109, 109])]).form
+    expect(withExcluded?.cards).toBe(plain?.cards)
+    expect(withExcluded?.mean).toBe(plain?.mean)
+  })
+})

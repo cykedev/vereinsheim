@@ -45,7 +45,12 @@ export interface EveningBlock {
   mean: number | null
   /** wie viele Scheiben des Abends im Ø zählen und warum die übrigen nicht; null, wenn alle zählen */
   basis: Basis | null
-  /** Scheiben der Familie vor dem Abend, auch ohne Wert (für „Dein erster Abend“) */
+  /**
+   * jede Scheibe der Familie an diesem Abend zählt nicht (vom Schützen gesetzt): der Block steht da, ohne Ø, Satz und
+   * Rekorde
+   */
+  excluded: boolean
+  /** Scheiben der Familie vor dem Abend, auch ohne Wert (für „Dein erster Abend“), ohne die, die nicht zählen */
   cardsBefore: number
   /** Schnitt der bis zu fünf Scheiben vor dem Abend; null ohne Werte davor */
   average: { value: number; n: number } | null
@@ -138,10 +143,11 @@ export function startModel(input: StartInput): StartModel {
     // Werte je Scheibe in der Wertung, ohne Einschießen (wie im Fortschritt mit seiner Grundeinstellung)
     const meanMetric = inScoring(metricByKey("result.decimalMean")!, scoring)
     const values = projectedValues(ofFamily, meanMetric, scoring)
-    // die Grundlage nur über die Scheiben, die zählen: Einschießen steht in den Kacheln, zählt aber nicht
+    // die Grundlage nur über die Scheiben, die zählen: Einschießen und Scheiben, die nicht zählen, stehen in den
+    // Kacheln, zählen aber nicht
     const basis = periodBasis(
       tonight
-        .filter((c) => c.family === family && !c.card.warmup)
+        .filter((c) => c.family === family && !c.card.warmup && !c.card.excluded)
         .map((c) => fromProjection({ ...c.card, provenance: c.provenance, waiting: c.waiting })),
       new Set(values.filter((v) => ids.has(v.id)).map((v) => v.id)),
       meanMetric
@@ -183,7 +189,8 @@ export function startModel(input: StartInput): StartModel {
       shots,
       mean,
       basis,
-      cardsBefore: ofFamily.filter((c) => c.startedAtMs < firstMs).length,
+      excluded: evening.every((card) => card.excluded === true),
+      cardsBefore: ofFamily.filter((c) => c.startedAtMs < firstMs && !c.excluded).length,
       average,
       band,
       verdict,
@@ -201,14 +208,19 @@ export function startModel(input: StartInput): StartModel {
   return { day, blocks, form: family ? formOf(all, family, input) : null }
 }
 
-/** Form der letzten 90 Tage gegen die 90 Tage davor, wie der Fortschritt mit diesem Vergleich, in der Wertung der Familie */
+/**
+ * Form der letzten 90 Tage gegen die 90 Tage davor, wie der Fortschritt mit diesem Vergleich, in der Wertung der
+ * Familie; Scheiben, die nicht zählen, fehlen wie im Fortschritt ganz
+ */
 function formOf(all: readonly ListInputCard[], family: string, input: StartInput): StartForm {
   const state = {
     ...initialPeriodState({ family, scoring: input.scoringOf(family) }),
     compare: { type: "previous" as const },
   }
   const model = periodModel({
-    items: all.filter((c) => c.family === family).map((c) => fromProjection(c.card)),
+    items: all
+      .filter((c) => c.family === family && !c.card.excluded)
+      .map((c) => fromProjection(c.card)),
     state,
     nowMs: input.nowMs,
     timeZone: input.timeZone,
