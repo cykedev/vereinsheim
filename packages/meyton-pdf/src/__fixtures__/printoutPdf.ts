@@ -117,6 +117,8 @@ export interface TestPrintout {
   shooter?: string | null
   result?: string
   seriesLine?: string
+  /** bricht „Serien:“ nach so vielen Werten um, wie Ghostscript nach sechs; Folgezeilen 14 pt tiefer */
+  seriesLineWrap?: number
   counts?: string
   innerTens?: string
   widest?: string
@@ -173,11 +175,23 @@ export async function printoutPdf(spec: TestPrintout): Promise<Uint8Array> {
   if (qt) head.push(text("02.10.2026 19:52", 436, 766, 13))
   const shooter = spec.shooter === undefined ? "Muster, Max" : spec.shooter
   if (shooter !== null) head.push(text(shooter, 58, 749, 13), text("#12345678", 153, 749, 9))
-  for (const [key, label, y, size] of HEAD_LINES) {
+  let shift = 0
+  for (const [key, label, at, size] of HEAD_LINES) {
     const value = spec[key]
     if (value === undefined) continue
+    const y = at - shift
     head.push(text(label, 57, y, size))
-    if (value !== "") head.push(text(value, 157, y - (qt ? 1 : 0), size))
+    if (value === "") continue
+    const wrap = key === "seriesLine" ? spec.seriesLineWrap : undefined
+    const parts = value.split(" ")
+    const lines =
+      wrap === undefined
+        ? [value]
+        : Array.from({ length: Math.ceil(parts.length / wrap) }, (_, i) =>
+            parts.slice(i * wrap, (i + 1) * wrap).join(" ")
+          )
+    lines.forEach((line, i) => head.push(text(line, 157, y - (qt ? 1 : 0) - i * 14, size)))
+    shift += (lines.length - 1) * 14
   }
 
   // Serien: Kopf, Werte zu fünft je Zeile, dann die eigenen Zeilen; daneben das Bild der Serie

@@ -221,6 +221,45 @@ function seriesValues(
   }
 }
 
+/** Listen im Kopf, die Ghostscript umbricht: „Serien:“ nach sechs Werten, die Fortsetzung ohne Beschriftung darunter */
+const WRAPPING: ReadonlySet<Label> = new Set(["Serien:", "Zähler:"])
+/** so weit links vom ersten Wert darf eine Folgezeile beginnen, in Punkt */
+const WRAP_INDENT_PT = 2
+
+/**
+ * Die Folgezeilen einer umbrochenen Liste: Zeilen unter der Beschriftung bis vor die nächste Beschriftung (oder den
+ * ersten Serienkopf), deren Stücke in der Spalte der Werte beginnen und links der Bilder liegen. Eine Zeile mit einem
+ * Stück auf „:“ beendet die Liste.
+ */
+function continuation(
+  pieces: readonly TextPiece[],
+  label: TextPiece,
+  left: number,
+  firstHead: number
+): string {
+  const values = pieces.filter(
+    (p) => p !== label && sameLine(p, label) && p.x > label.x && p.x < left
+  )
+  if (values.length === 0) return ""
+  const column = Math.min(...values.map((p) => p.x)) - WRAP_INDENT_PT
+  const below = pieces.filter((p) => p.y < label.y && !sameLine(p, label))
+  const stops = below.filter((p) => p.str.trim().endsWith(":")).map((p) => p.y)
+  const bound = Math.max(firstHead, ...stops)
+  const lines: TextPiece[][] = []
+  for (const piece of below.filter((p) => p.y > bound && p.x < left).sort(readingOrder)) {
+    const line = lines.find((l) => sameLine(l[0], piece))
+    if (line) line.push(piece)
+    else lines.push([piece])
+  }
+  const kept: string[] = []
+  for (const line of lines) {
+    if (line.some((p) => sameLine(p, { ...p, y: bound }))) break
+    if (line.some((p) => p.x < column || p.str.trim().endsWith(":"))) break
+    kept.push(...line.map((p) => p.str.trim()))
+  }
+  return kept.join(" ").trim()
+}
+
 /** liest Kopf, Zeilen und Serien aus den Textstücken einer Seite; Stücke in Bildern zählen nicht */
 export function readText(pieces: readonly TextPiece[], frames: readonly BoxPt[] = []): TextValues {
   const text = pieces.filter((p) => p.str.trim() !== "")
@@ -272,7 +311,9 @@ export function readText(pieces: readonly TextPiece[], frames: readonly BoxPt[] 
   for (const piece of [...outside].sort((a, b) => b.y - a.y)) {
     const label = LABELS.find((l) => piece.str.trim() === l)
     if (!label || piece.y <= firstHead || head[label] !== undefined) continue
-    head[label] = lineText(outside, piece, left)
+    const line = lineText(outside, piece, left)
+    const more = WRAPPING.has(label) ? continuation(outside, piece, left, firstHead) : ""
+    head[label] = more === "" ? line : `${line} ${more}`
     layout.push(label)
   }
 

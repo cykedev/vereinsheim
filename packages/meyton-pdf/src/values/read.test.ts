@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { circle, printoutPdf, type TestPrintout } from "../__fixtures__/printoutPdf"
+import { circle, printoutPdf, text, type TestPrintout } from "../__fixtures__/printoutPdf"
 import { MeytonPdfError } from "../errors"
 import {
   parseCenter,
@@ -333,5 +333,55 @@ describe("readPrintoutValues", () => {
     await expect(
       readPrintoutValues(pdf, { limits: { maxParseMs: 5 }, now: () => (clock += 10) })
     ).rejects.toMatchObject({ code: "timeout" })
+  })
+})
+
+describe("umbrochene Listen im Kopf", () => {
+  const wrapped: TestPrintout = {
+    layout: "ghostscript",
+    stand: "8",
+    mode: "Vorbereitung/Probe",
+    result: "716 (748.5)",
+    seriesLine: "91 89 85 87 92 91 90 91",
+    seriesLineWrap: 6,
+    counts: "26 32 15 6 1 0 0 0 0 0 0",
+    innerTens: "6",
+    pictures: [{ holes: [[0, 0]] }],
+  }
+  const whole = (n: number) => ({ tenths: n * 10, decimals: 0 })
+
+  it("setzt „Serien:“ in der Zeile darunter fort", async () => {
+    const values = await readSpec(wrapped)
+    expect(values.seriesList).toEqual([91, 89, 85, 87, 92, 91, 90, 91].map(whole))
+    expect(values.counts).toEqual([26, 32, 15, 6, 1, 0, 0, 0, 0, 0, 0])
+    expect(values.innerTens).toBe(6)
+  })
+
+  it("Nummern im Bild rechts der Liste zählen nicht", async () => {
+    // eine Schussnummer im Rahmen der ganzen Scheibe, auf der Höhe der Zeile und der Folgezeile
+    const values = await readSpec({
+      ...wrapped,
+      extra: [text("37", 470, 686), text("52", 470, 672)],
+    })
+    expect(values.seriesList).toEqual([91, 89, 85, 87, 92, 91, 90, 91].map(whole))
+  })
+
+  it("ohne Umbruch bleibt die Liste eine Zeile", async () => {
+    const values = await readSpec({ ...wrapped, seriesLineWrap: undefined })
+    expect(values.seriesList).toEqual([91, 89, 85, 87, 92, 91, 90, 91].map(whole))
+    expect(values.counts).toEqual([26, 32, 15, 6, 1, 0, 0, 0, 0, 0, 0])
+  })
+
+  it("eine Zeile mit einem Stück links der Werte beendet die Liste", async () => {
+    // nie gemischt: Steht in der Folgezeile etwas links der Spalte, gehört die Zeile nicht zur Liste
+    const values = await readSpec({ ...wrapped, extra: [text("x", 100, 672)] })
+    expect(values.seriesList).toEqual([91, 89, 85, 87, 92, 91].map(whole))
+    const only = await readSpec({
+      ...wrapped,
+      seriesLine: "91 89 85 87 92 91",
+      seriesLineWrap: undefined,
+      extra: [text("90 91", 100, 672)],
+    })
+    expect(only.seriesList).toEqual([91, 89, 85, 87, 92, 91].map(whole))
   })
 })
