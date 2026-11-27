@@ -490,3 +490,17 @@ describe("printoutReading: Auflage, Zehntel zuerst", () => {
     expect(problemOf(await reading(spec))).toBe("notation")
   })
 })
+
+describe("printoutReading: Ringe zuerst, „Serien:“ in Zehnteln", () => {
+  it("die Zeile bestätigt die Zehntel der Serien, kein Widerspruch", async () => {
+    const spec = valued("qt", "Wertung", [SERIES_A, SERIES_B])
+    spec.seriesLine = [SERIES_A, SERIES_B]
+      .map((values) => (values.map(tenths).reduce((a, b) => a + b, 0) / 10).toFixed(1))
+      .join(" ")
+    const result = await reading(spec)
+    expect(problemOf(result)).toBe("ok")
+    if (result.kind !== "ok") return
+    expect(result.reading.notation).toBe("ringsFirst")
+    expect(result.reading.checks).toContainEqual({ id: "seriesList", outcome: "pass" })
+  })
+})

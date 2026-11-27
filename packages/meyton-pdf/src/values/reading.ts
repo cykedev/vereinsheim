@@ -121,6 +121,11 @@ export interface PrintoutReading {
   widestTeiler: TeilerRef[] | null
   /** `pictures[0]` die ganze Scheibe, danach je Serie aus `series` eins; leer ohne Trefferbild */
   pictures: ReadingPicture[]
+  /**
+   * Ringe des Bilds der ganzen Scheibe, auch wenn die Bilder wegfielen: Sie zeigen das Scheibenbild, gegen das Spiegel
+   * die Disziplin prüft. Null ohne Trefferbild
+   */
+  targetRingsPt: number[] | null
   /** Seiten des Ausdrucks */
   pages: number
   /** Schreibweise der Summen (`notation.ts`) */
@@ -230,6 +235,7 @@ export function printoutReading(
         ringDiametersPt: [...picture.ringDiametersPt],
         holesPt: picture.holes.map((hole) => ({ x: hole.x, y: hole.y })),
       })),
+      targetRingsPt: values.pictures[0] ? [...values.pictures[0].ringDiametersPt] : null,
       pages: values.pages,
       notation: interpret.notation,
       dropped,

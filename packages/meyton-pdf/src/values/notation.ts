@@ -21,7 +21,10 @@ export type ListParts = { rings: number[] } | { tenths: number[] }
 const isWhole = (n: PrintedNumber | null) => n !== null && n.decimals === 0
 const isDecimal = (n: PrintedNumber | null) => n !== null && n.decimals === 1
 
-/** die Schreibweise aus allen eindeutigen Stellen: Ergebnis, Köpfe der Serien, Zeile „Serien:“ */
+/**
+ * die Schreibweise aus den eindeutigen Summen (Ergebnis, Köpfe der Serien); nur wenn sie nichts sagen, aus der Zeile
+ * „Serien:“ (Kommazahlen dort: Zehntel zuerst)
+ */
 export function sumNotation(
   values: Pick<PrintoutValues, "result" | "seriesList"> & { series: Pick<SeriesValues, "sum">[] }
 ): SumNotation {
@@ -32,11 +35,10 @@ export function sumNotation(
     if (isWhole(sum.first) && isDecimal(sum.second)) ringsFirst = true
     if (isDecimal(sum.first) && isWhole(sum.second)) tenthsFirst = true
   }
-  if (values.seriesList?.some(isDecimal)) tenthsFirst = true
   if (ringsFirst && tenthsFirst) return "mixed"
   if (ringsFirst) return "ringsFirst"
   if (tenthsFirst) return "tenthsFirst"
-  return "unknown"
+  return values.seriesList?.some(isDecimal) ? "tenthsFirst" : "unknown"
 }
 
 const ringsOf = (n: PrintedNumber) => n.tenths / 10
@@ -71,13 +73,16 @@ export function interpretSum(
   return tenthsFirst ? "invalid" : { rings: null, tenths: second!.tenths }
 }
 
-/** die Zeile „Serien:“ in dieser Schreibweise: ganze Zahlen sind Ringe, Kommazahlen Zehntel (nur bei Zehntel zuerst) */
+/**
+ * die Zeile „Serien:“: Kommazahlen sind immer Zehntel, ganze Zahlen Ringe (bei Zehntel zuerst wären sie Zehntel ohne
+ * Stelle, also mehrdeutig); gemischt nicht lesbar
+ */
 export function interpretList(
   list: readonly PrintedNumber[] | null,
   notation: SumNotation
 ): ListParts | "invalid" | null {
   if (list === null) return null
-  if (notation === "tenthsFirst")
-    return list.every(isDecimal) ? { tenths: list.map((n) => n.tenths) } : "invalid"
-  return list.every(isWhole) ? { rings: list.map(ringsOf) } : "invalid"
+  if (list.every(isDecimal)) return { tenths: list.map((n) => n.tenths) }
+  if (list.every(isWhole) && notation !== "tenthsFirst") return { rings: list.map(ringsOf) }
+  return "invalid"
 }

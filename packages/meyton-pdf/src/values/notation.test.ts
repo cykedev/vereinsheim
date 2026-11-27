@@ -42,7 +42,8 @@ describe("sumNotation", () => {
 
   it("Belege für beide: gemischt", () => {
     expect(of([sum(whole(88), dec(927)), sum(dec(999), whole(97))])).toBe("mixed")
-    expect(of([sum(whole(88), dec(927))], [dec(1000)])).toBe("mixed")
+    // die Zeile „Serien:“ entscheidet nur, wenn die Summen nichts sagen
+    expect(of([sum(whole(88), dec(927))], [dec(1000)])).toBe("ringsFirst")
   })
 })
 
@@ -103,10 +104,11 @@ describe("interpretList", () => {
     expect(interpretList([whole(91), whole(89)], "tenthsFirst")).toBe("invalid")
   })
 
-  it("Kommazahlen sind Zehntel, nur bei Zehntel zuerst", () => {
+  it("Kommazahlen sind immer Zehntel, gemischt nicht lesbar", () => {
     expect(interpretList([dec(1000), dec(964)], "tenthsFirst")).toEqual({ tenths: [1000, 964] })
-    expect(interpretList([dec(1000), dec(964)], "ringsFirst")).toBe("invalid")
+    expect(interpretList([dec(1000), dec(964)], "ringsFirst")).toEqual({ tenths: [1000, 964] })
     expect(interpretList([whole(91), dec(964)], "tenthsFirst")).toBe("invalid")
+    expect(interpretList([whole(91), dec(964)], "ringsFirst")).toBe("invalid")
   })
 
   it("nicht gedruckt", () => {
