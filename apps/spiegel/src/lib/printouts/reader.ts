@@ -57,6 +57,8 @@ export type IsolatedRead =
       createdAt: (PdfDate & { source: "info" | "xmp" }) | null
       /** Erzeuger im Info-Dict, gekürzt */
       producer: string | null
+      /** Zeichen ohne Leerraum über alle Seiten; 0 bei einem PDF ohne Text */
+      textChars: number
       /** Werte und Lesung; scheitern sie, gelten ID und Druckzeit trotzdem */
       values: ValuesRead
       maxRssKb: number
@@ -270,6 +272,7 @@ function parseResult(
     id: result.id,
     createdAt: result.createdAt,
     producer: result.producer,
+    textChars: result.textChars,
     maxRssKb: result.maxRssKb,
   }
 }

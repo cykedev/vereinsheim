@@ -157,6 +157,7 @@ export const childResultSchema = z.discriminatedUnion("ok", [
     id: idSchema,
     createdAt: createdAtSchema,
     producer: z.string().max(PRODUCER_MAX).nullable(),
+    textChars: z.number().int().min(0),
     maxRssKb: z.number(),
   }),
   z.object({ ok: z.literal(false), code: z.enum(MEYTON_PDF_ERROR_CODES), maxRssKb: z.number() }),

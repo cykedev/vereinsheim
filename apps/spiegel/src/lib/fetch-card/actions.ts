@@ -150,7 +150,8 @@ export async function fetchCardByUpload(form: FormData): Promise<ActionResult<Fe
   const choice = form.has("disciplineId") || form.has("kind") ? { disciplineId, kind } : null
   return fetchFrom(async (timeZone) => {
     const file = form.get("file")
-    if (!(file instanceof File) || file.size === 0) return problem("notPdf")
+    if (!(file instanceof File)) return problem("notPdf")
+    if (file.size === 0) return problem("empty")
     // die Größe vor dem Lesen: Ein zu großes PDF kommt gar nicht erst in den Speicher
     if (file.size > DEFAULT_LIMITS.maxBytes) return problem("tooLarge")
     const bytes = new Uint8Array(await file.arrayBuffer())

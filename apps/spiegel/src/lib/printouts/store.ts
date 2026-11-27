@@ -11,7 +11,7 @@
 import { createHash } from "node:crypto"
 
 import { zonedWallTimeMs } from "@vereinsheim/lib/format"
-import { hasPdfHeader } from "@vereinsheim/meyton-pdf/header"
+import { fileKind } from "@vereinsheim/meyton-pdf/header"
 import { DEFAULT_LIMITS } from "@vereinsheim/meyton-pdf/limits"
 import {
   READER_VERSION,
@@ -84,7 +84,10 @@ export interface StoredPrintout {
 
 export type StoreRejection =
   | "tooLarge"
+  | "empty"
+  | "image"
   | "notPdf"
+  | "scanned"
   | "unreadable"
   | "noId"
   | "idConflict"
@@ -121,15 +124,18 @@ export async function storePrintout(
   } = {}
 ): Promise<StoreResult> {
   const { bytes } = input
-  if (bytes.length === 0) return rejected("notPdf")
+  const kind = fileKind(bytes)
+  if (kind === "empty") return rejected("empty")
   if (bytes.length > DEFAULT_LIMITS.maxBytes) return rejected("tooLarge")
-  if (!hasPdfHeader(bytes)) return rejected("notPdf")
+  if (kind === "image") return rejected("image")
+  if (kind !== "pdf") return rejected("notPdf")
 
   const sha256 = createHash("sha256").update(bytes).digest("hex")
   const { write = true, ...readOptions } = options
   const read = await readPrintoutIsolated(bytes, readOptions)
   if (read.kind === "failed") return rejected(rejectionOf(read.reason))
-  if (read.id.kind === "missing") return rejected("noId")
+  // ohne Text ist es ein Scan oder Foto als PDF: Darin steht keine lesbare ID
+  if (read.id.kind === "missing") return rejected(read.textChars === 0 ? "scanned" : "noId")
   if (read.id.kind === "conflict") return rejected("idConflict")
 
   // ohne Zeitzone im PDF gilt die Wanduhr in der Zone der Anlage

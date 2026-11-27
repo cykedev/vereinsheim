@@ -94,6 +94,7 @@ async function main() {
       id: printout.id,
       createdAt: printout.createdAt,
       producer,
+      textChars: printout.textChars,
       maxRssKb: process.resourceUsage().maxRSS,
     })
     const values = await readValues(bytes, producer, maxParseMs - (performance.now() - startedAt))

@@ -136,7 +136,7 @@ describe("Scheibe holen (Actions)", () => {
     expect(await stopCardFetch(request.id)).toEqual({ success: true })
   })
 
-  it("Upload: zu groß, kein PDF", async () => {
+  it("Upload: zu groß, kein PDF, leer, Foto", async () => {
     if (!hasSite) return
     signIn()
     const upload = (bytes: Uint8Array, name = "ausdruck.pdf") => {
@@ -148,7 +148,15 @@ describe("Scheibe holen (Actions)", () => {
       error: "Die Datei ist größer als 1 MB. Ein Ausdruck hat rund 40 KB.",
     })
     expect(await upload(new TextEncoder().encode("<html>kein PDF</html>"))).toEqual({
-      error: "Das ist kein PDF.",
+      error: "Das ist kein PDF. Wähle das PDF vom Ausdruck, etwa über den Link aus dem QR-Code.",
+    })
+    expect(await upload(new Uint8Array(0))).toEqual({
+      error:
+        "Die Datei ist leer. Liegt sie in iCloud, öffne sie einmal in der App Dateien und wähle sie dann noch einmal.",
+    })
+    expect(await upload(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]), "foto.jpg")).toEqual({
+      error:
+        "Das ist ein Foto, kein PDF. Tippe die ID unten vom Ausdruck ein. Oder trage die Scheibe von Hand ein und hänge das Foto als Beleg an.",
     })
   })
 

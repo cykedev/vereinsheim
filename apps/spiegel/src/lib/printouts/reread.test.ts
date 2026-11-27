@@ -57,6 +57,7 @@ const stub = (calls: { n: number }, result?: IsolatedRead) => async (): Promise<
       id: { kind: "found", hex: "ff914420", value: -7257056, pages: [1] },
       createdAt: null,
       producer: "Qt 5.12.8",
+      textChars: 120,
       values,
       maxRssKb: 1,
     }
@@ -179,6 +180,7 @@ describe("rereadOutdatedPrintouts", () => {
           id: { kind: "found", hex: "ff914420", value: -7257056, pages: [1] },
           createdAt: null,
           producer: "Qt 5.12.8",
+          textChars: 120,
           values: { kind: "failed", code: "timeout" },
           maxRssKb: 1,
         }

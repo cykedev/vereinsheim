@@ -10,6 +10,7 @@ const result = {
     source: "info",
   },
   producer: "Qt 5.12.8",
+  textChars: 120,
   maxRssKb: 1,
 }
 process.stdout.write('{"ready":true}\n')

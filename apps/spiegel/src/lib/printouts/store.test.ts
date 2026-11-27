@@ -139,8 +139,15 @@ describe("storePrintout: abgelehnt, ohne Datei", () => {
     ["noId", () => buildPdf({ pages: [[{ str: "Serie 1", x: 40, y: 400 }]], info })],
     ["idConflict", () => buildPdf({ pages: [footer("ff914420", 1), footer("46a13c20", 2)], info })],
     ["noTime", () => buildPdf({ pages: [footer("ff914420")], info: null })],
+    ["scanned", () => buildPdf({ pages: [[]], info })],
     ["notPdf", async () => new TextEncoder().encode("<html>kein PDF</html>")],
-    ["notPdf", async () => new Uint8Array(0)],
+    ["empty", async () => new Uint8Array(0)],
+    ["image", async () => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70])],
+    [
+      "image",
+      async () =>
+        Uint8Array.from([0, 0, 0, 24, ..."ftypheic".split("").map((c) => c.charCodeAt(0))]),
+    ],
     [
       "tooLarge",
       async () => {

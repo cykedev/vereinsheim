@@ -27,10 +27,16 @@ const ERROR_TEXT: Readonly<Record<FetchProblem, string>> = {
     "Der Ausdruck ließ sich nicht laden. Ist der Link älter als eine Woche, hat Meyton ihn gelöscht.",
   timeout: "Der Ausdruck kam nicht rechtzeitig. Versuche es noch einmal.",
   tooLarge: "Die Datei ist größer als 1 MB. Ein Ausdruck hat rund 40 KB.",
-  notPdf: "Das ist kein PDF.",
+  empty:
+    "Die Datei ist leer. Liegt sie in iCloud, öffne sie einmal in der App Dateien und wähle sie dann noch einmal.",
+  image:
+    "Das ist ein Foto, kein PDF. Tippe die ID unten vom Ausdruck ein. Oder trage die Scheibe von Hand ein und hänge das Foto als Beleg an.",
+  notPdf: "Das ist kein PDF. Wähle das PDF vom Ausdruck, etwa über den Link aus dem QR-Code.",
+  scanned:
+    "Das PDF ist ein Scan ohne Text. Darin findet Spiegel keine ID. Tippe die ID unten vom Ausdruck ein.",
   unreadable: "Spiegel kann dieses PDF nicht lesen.",
-  noId: "Auf dem Ausdruck steht keine ID. Ohne sie findet Spiegel die Scheibe nicht.",
-  idConflict: "Auf dem Ausdruck stehen verschiedene IDs.",
+  noId: "In diesem PDF steht keine ID. Ohne sie findet Spiegel die Scheibe nicht. Tippe die ID ein oder trage die Scheibe von Hand ein.",
+  idConflict: "In der Datei stehen mehrere Ausdrucke. Lade jeden Ausdruck einzeln hoch.",
   noTime: "Im PDF fehlt die Druckzeit.",
   busy: "Spiegel liest gerade andere Ausdrucke. Versuche es gleich noch einmal.",
   nodeVersion: "Dieser Server kann keine Ausdrucke lesen. Er braucht eine neuere Version von Node.",
