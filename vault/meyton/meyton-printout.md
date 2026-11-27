@@ -3,7 +3,7 @@ id: meyton-printout
 type: concept
 title: "Meyton-Ergebnisausdruck und QR-Code"
 aliases: [meyton-ausdruck, meyton-qr, print-pdf, qrcode-meyton]
-keywords: [ausdruck, werte lesen, meyton-values, reader_version, printoutreading, selbstprüfung, valuesstatus, werte nicht lesbar, neu lesen, printout-import, alte ausdrucke, ergebnisausdruck, pdf, qr-code, meyton-pdf, readprintout, creationdate, erstellzeit, druckzeit, xmp, pdf.js, unpdf, identity-h, ghostscript, qrcode.meyton.eu, 195.201.88.185, http, lighttpd, uuid, id im fuß, scheibenid, hex, vorzeichenbehaftet, qt 5.12.8, trefferkreis, trefferlage, streuwert, trefferbild, gegenprobe, printout-check, readprintoutvalues, zähler, innenzehner, beste teiler, weiteste, startnr, standnr]
+keywords: [ausdruck, werte lesen, prüfkatalog, plausibilität, mehrseitig, schreibweise, zehntel zuerst, auflage, printout-corpus, korpus, scheibenbild erkennen, ohne lagen, meyton-values, reader_version, printoutreading, selbstprüfung, valuesstatus, werte nicht lesbar, neu lesen, printout-import, alte ausdrucke, ergebnisausdruck, pdf, qr-code, meyton-pdf, readprintout, creationdate, erstellzeit, druckzeit, xmp, pdf.js, unpdf, identity-h, ghostscript, qrcode.meyton.eu, 195.201.88.185, http, lighttpd, uuid, id im fuß, scheibenid, hex, vorzeichenbehaftet, qt 5.12.8, trefferkreis, trefferlage, streuwert, trefferbild, gegenprobe, printout-check, readprintoutvalues, zähler, innenzehner, beste teiler, weiteste, startnr, standnr]
 part_of: ["[[meyton]]"]
 relates_to: ["[[treffsicher-meyton-import]]", "[[meyton-pdf-format-change]]", "[[spiegel-assignment]]", "[[spiegel-account-transfer]]"]
 ---
@@ -101,33 +101,54 @@ Seit 1c (27. Oktober 2026) liest Spiegel aus jedem Ausdruck nach ID und Druckzei
 gelten ID und Druckzeit trotzdem. Dafür schreibt der Kindprozess ID und Druckzeit als eigene Zeile vor den Werten: pdf.js
 baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass eine Prüfung der Zeit dazwischenkommt.
 
+- **Leitlinie** (27. November 2026): großzügig beim Lesen, streng beim Übernehmen. Jede Angabe gilt, wenn sie sich gegen
+  eine andere bestätigt; was nicht passt, fällt einzeln weg, mit Grund. Geraten wird nie.
 - **Leser:** `readPrintoutValues` und die reine Lesung `printoutReading` (`@vereinsheim/meyton-pdf/reading`), Version
-  `meyton-values@2` (`READER_VERSION`; v2 nimmt gleiche Ringdurchmesser des Scheibenbilds als einen Kreis, beim
-  Luftgewehr Ring 10 und Innenzehn mit je 0,5 mm). Die Lesung enthält keinen Namen, keine Nummer, keine ID und kein
-  Datum.
+  `meyton-values@3` (`READER_VERSION`; v2 nahm gleiche Ringdurchmesser des Scheibenbilds als einen Kreis, beim
+  Luftgewehr Ring 10 und Innenzehn mit je 0,5 mm; v3 liest alle Seiten, beide Schreibweisen der Summen und urteilt über
+  den Prüfkatalog). Die Lesung enthält keinen Namen, keine Nummer, keine ID und kein Datum.
+- **Alle Seiten** (SF-81): Kopf von Seite 1, Serien und Bilder von allen Seiten (`valuesOfPages`); Grenzen für Zeit und
+  Text über alle Seiten zusammen. Steht auf einer späteren Seite ein Kopf, ist es ein zweiter Ausdruck (`pages`).
+  Umbrochene Listen im Kopf („Serien:“ nach sechs Werten bei Ghostscript, auch „Zähler:“) setzt der Leser in der Spalte
+  der Werte fort; eine Folgezeile mit einem Stück links davon beendet die Liste.
+- **Schreibweise der Summen** (SF-82, `notation.ts`): Zahlen bleiben roh mit ihrer Schreibweise (`PrintedSum`). Eine
+  Zahl mit Nachkommastelle ist Zehntel. Freihand druckt Ringe zuerst („88 (92.7)“), Auflage Zehntel zuerst
+  („294.0 (279)“); die Schreibweise eines Ausdrucks folgt aus seinen eindeutigen Summen. Zwei ganze Zahlen („0 (469)“)
+  deutet nur sie; ohne sie bleibt die Summe ungelesen. Im Modus Probe gilt eine gedruckte 0 als nicht gedruckt. Beide
+  Schreibweisen auf einem Ausdruck: `notation`.
 - **Layout** nur nach dem Erzeuger: `GPL Ghostscript …` → `ghostscript`, `Qt …` → `qt`, sonst `unknown`. Ein
-  unbekanntes liest der Leser trotzdem, die Selbstprüfung entscheidet.
-- **Modus:** „Probe“ und „Vorbereitung/Probe“ geben Probeschüsse (ohne Summen), „Wertung“ Wertungsschüsse mit Serien
-  und Ergebnis; jeder andere (etwa „Training“, nicht belegt) gibt keine Werte.
-- **Selbstprüfung** (Gründe in dieser Folge): `empty` keine Schüsse, `mode`, `shotValue` (Wert über 10,9 oder
-  Innenzehner unter 10), `series` (Serien nicht 1 … n), `sums` (Summe je Serie, Zeile „Serien“, Ergebnis; Ring je Schuss
-  wie Meyton min(10, ⌊Wert⌋)), `innerTens`, `counts` (genau 11 Felder von 10 bis 0; die Trainingsscheibe druckt 12),
-  `marks` (Marken im Bild der Scheibe = Schüsse, je Serie ein Bild mit ihren Schüssen), `teilerRefs` (Schussnummer der
-  Teiler außerhalb). Was nicht gedruckt ist, prüft sie nicht.
-- **Gegen das Scheibenbild der Disziplin** (`detailsFromReading` in Spiegel): Maßstab und Mitte jedes Bilds aus seinen
-  Ringen (gleiche Durchmesser des Scheibenbilds als ein Kreis, `drawnRingDiametersMm`; die gezeichneten müssen genau
-  passen) (jedes Verhältnis höchstens 0,5 % neben dem Median, sonst `rings`, auch ohne Scheibenbild), Lage je Schuss aus
-  dem Bild seiner Serie auf 10 µm, gegengeprüft am Bild der ganzen Scheibe (0,05 mm, sonst `marks`). Dann Trefferlage
-  (Schwerpunkt, je Achse 0,02 mm), Trefferkreis (kleinster Kreis plus Kaliber, 0,02 mm), Streuwert (σ mit n − 1,
-  0,02 mm) und Teiler (beste 1,5, weiteste 2,0 · 1/100 mm) gegen die Lagen, gesamt und je Serie. Zuletzt muss jede
-  Marke den gedruckten Wert ihres Schusses tragen (dieselbe Gegenprobe wie beim Einlesen, `verifyShots`), sonst
-  gehören die Marken anderen Schüssen (`marks`). An den eigenen Ausdrucken: 0 von 1.950 Schüssen verdächtig.
+  unbekanntes liest der Leser trotzdem, der Prüfkatalog entscheidet.
+- **Modus:** „Probe“ und „Vorbereitung/Probe“ geben Probeschüsse (ohne Summen in der Lesung), „Wertung“
+  Wertungsschüsse mit Serien und Ergebnis; jeder andere (etwa „Training“ der Trainingsscheibe) gibt keine Werte.
+- **Prüfkatalog** (`checks.ts`, in dieser Folge, je `pass`, `fail` oder `absent`): Kern `shots`, `mode`, `shotValue`
+  (Wert über 10,9 oder Innenzehner unter 10), `pages`, `series` (Serien 1 … n über alle Seiten, auch im Modus Probe),
+  `notation`, `seriesSums`, `seriesList`, `result` (Ring je Schuss wie Meyton min(10, ⌊Wert⌋)), `counts` (11 Felder von
+  10 bis 0; andere Längen wie die 12 der Trainingsscheibe prüft er nicht), `innerTens`; Lagen `marks` (Marken im Bild
+  der Scheibe = Schüsse, je Serie ein Bild mit ihren Schüssen) und `teilerRefs` (Schussnummern der Teiler). Ein `fail`
+  im Kern verwirft die Lesung mit Grund (`sums` für die drei Summen); bestätigt keine Prüfung (`seriesSums`,
+  `seriesList`, `result`, `counts`, `marks`) die Werte, ebenso (`unconfirmed`). Fällt nur eine Prüfung der Lagen, gilt
+  die Lesung ohne Bilder (und ohne Teiler bei `teilerRefs`), `dropped` nennt sie. Jede Lesung trägt alle Ergebnisse
+  (`checks`), dazu `notation` und `pages`. Alle 13 Prüfungen sind per Mutation gegengeprüft.
+- **Gegen die Disziplin** (`apps/spiegel/src/lib/printouts/plausibility.ts`): Spiegel erkennt das Scheibenbild an den
+  gezeichneten Ringen (`recognizeTarget`: jeder Ring der Scheibe im gemeinsamen Maßstab, je Verhältnis höchstens 0,5 %
+  daneben; bis zu zwei zusätzliche Kreise, etwa eine zweite Innenzehn, zählen nicht). Ein anderes Scheibenbild als das
+  der Disziplin gibt keine Werte (`target`), auch bei einer Disziplin ohne Scheibenbild der Bibliothek, wenn das Bild LP
+  oder LG zeigt. Schusszahl über dem Soll, ungleiche Serien und eine Schreibweise gegen die Wertung der Disziplin sind
+  nur Hinweise (`notes`): Meyton kennt Schüsse über dem Soll (SF-08), Zwischenausdrucke weniger, und übernommene
+  Scheiben werten Probe als Training.
+- **Lagen** (`detailsFromReading` in Spiegel): Maßstab und Mitte jedes Bilds aus seinen Ringen
+  (`drawnRingDiametersMm`, `matchRings`), Lage je Schuss aus dem Bild seiner Serie auf 10 µm, gegengeprüft am Bild der
+  ganzen Scheibe (0,05 mm). Dann Trefferlage (Schwerpunkt, je Achse 0,02 mm), Trefferkreis (kleinster Kreis plus
+  Kaliber, 0,02 mm), Streuwert (σ mit n − 1, 0,02 mm) und Teiler (beste 1,5, weiteste 2,0 · 1/100 mm) gegen die Lagen,
+  gesamt und je Serie, zuletzt jede Marke gegen den gedruckten Wert ihres Schusses (`verifyShots`). Passt etwas davon
+  nicht, gelten die Werte ohne Lagen (`dropped`: `rings`, `marks`, `center`, `circle`, `spread`, `teiler`). An den
+  eigenen Ausdrucken: 0 von 1.950 Schüssen verdächtig.
 - **Teiler aus der Lage:** Spiegel speichert keinen Teiler je Schuss vom Ausdruck, sondern rechnet ihn aus der Lage,
   eine Regel für jeden Schuss. Folge: Der beste Teiler auf der Seite kann in der letzten Stelle vom Papier abweichen
   (höchstens 0,01 mm; Meyton schneidet ab, die Marken liegen bis 0,01 mm daneben).
 - **Status je Ausdruck** (`Printout.valuesStatus`): `ok` (Lesung gespeichert, passt), `empty` (keine Werte darauf),
   `inconsistent` (Widerspruch), `unreadable` (Leser scheiterte). Ein Widerspruch in sich verwirft die Lesung. Passt
-  eine stimmige Lesung nur nicht zur Disziplin der Scheibe (Scheibenbild, Schusszahl), bleibt sie gespeichert
+  eine stimmige Lesung nur nicht zur Disziplin der Scheibe (Scheibenbild), bleibt sie gespeichert
   (Grundsatz „Immer das Maximum an Daten speichern“, entschieden mit dem User am 27. Oktober 2026). Die Seite einer
   Scheibe vom Ausdruck ohne Brücke sagt es leise an der Zeile des Ausdrucks. Der Admin zählt nur Ausdrucke ohne
   Lesung, als Zustand an der Anlage.
@@ -149,6 +170,17 @@ baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass ei
 `packages/meyton-pdf/src/__fixtures__/private/printouts/` (ADR-029, Nachtrag). `private.test.ts` vergleicht jede Lesung
 mit einem Schnappschuss daneben und verlangt mindestens 90 % mit Werten; ohne Ordner läuft nichts. Stand 27. Oktober
 2026: 67 eigene Ausdrucke, 65 mit Werten, 2 `mode` (Trainingsscheibe).
+
+**Korpus** (`pnpm --filter spiegel printout-corpus <ordner…> --out <datei.json> [--compare <alt.json>] [--truth]`):
+liest jedes PDF der Ordner im Prozess und schreibt je Datei unter ihrem sha256 Seiten, Layout, Ergebnis, Schüsse,
+weggelassene Teile und Prüfungen; `--compare` zählt Übergänge gegen einen früheren Lauf, `--truth` gleicht die Werte
+mit den Scheiben der Brücke derselben ID am Abend der Druckzeit ab (alle Konten der lokalen Dev-Datenbank: `same`,
+`prefix`, `differs`, `other`, `none`). Ausgabe nur Zahlen und sha-Präfixe, Berichte nach `reports/printout-corpus/`.
+Stand 27. November 2026 (v3 gegen v2, 140 verschiedene Ausdrucke: eigene, eine Sammlung, Sicherungen von Spiegel und
+Treffsicher vom 16. November): 3 `sums → ok` (zwei Probe-Ausdrucke über zwei Seiten, eine Auflage-Probe, diese von der
+Brücke Schuss für Schuss bestätigt), sonst unverändert; alle 133 Lesungen mit `seriesSums: pass`, auch Auflage; gegen die
+Brücke 86 gleich, keiner `differs`. Neulesen auf der Sicherung (Datenbank und Dateien): kein Ausdruck verliert Werte,
+vier Scheiben bekommen welche.
 
 ## Alte Ausdrucke einlesen
 

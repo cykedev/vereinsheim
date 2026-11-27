@@ -17,16 +17,19 @@ Fachwissen: `vault/meyton/meyton-printout.md`, Sonderfälle SF-41 bis SF-48 in
 | `@vereinsheim/meyton-pdf/printout-id`   | `src/printoutId.ts`               | `findPrintoutId`, `decodePrintoutId` (rein, auch im Browser)                                                 |
 | `@vereinsheim/meyton-pdf/pdf-date`      | `src/pdfDate.ts`                  | `parsePdfDate`, `parseXmpDate` (rein, auch im Browser)                                                       |
 | `@vereinsheim/meyton-pdf/errors`        | `src/errors.ts`                   | `MeytonPdfError` mit festem `code`, `MEYTON_PDF_ERROR_CODES`                                                 |
-| `@vereinsheim/meyton-pdf/header`        | `src/header.ts`                   | `hasPdfHeader` (rein, ohne pdf.js)                                                                           |
-| `@vereinsheim/meyton-pdf/values`        | `src/values/read.ts`              | `readPrintoutValues`: Werte und Trefferbild (braucht pdf.js)                                                 |
-| `@vereinsheim/meyton-pdf/reading`       | `src/values/reading.ts`           | `printoutReading` (Selbstprüfung, rein), `READER_VERSION`, `layoutOf`                                        |
+| `@vereinsheim/meyton-pdf/header`        | `src/header.ts`                   | `hasPdfHeader`, `fileKind` (leer, PDF, Foto, anderes; rein, ohne pdf.js)                                     |
+| `@vereinsheim/meyton-pdf/values`        | `src/values/read.ts`              | `readPrintoutValues` (alle Seiten, braucht pdf.js), `valuesOfPages`; Summen roh als `PrintedSum`             |
+| `@vereinsheim/meyton-pdf/reading`       | `src/values/reading.ts`           | `printoutReading` (Prüfkatalog, rein), `READER_VERSION`, `layoutOf`, `CHECK_IDS`, Deutung der Summen         |
 | `@vereinsheim/meyton-pdf/test-pdf`      | `src/__fixtures__/buildPdf.ts`    | `buildPdf`, `bombContent`; nur für Tests und Werkzeuge                                                       |
 | `@vereinsheim/meyton-pdf/test-printout` | `src/__fixtures__/printoutPdf.ts` | `printoutPdf`: erfundene Ausdrucke mit Werten und Trefferbild in beiden Layouts; nur für Tests und Werkzeuge |
 
-`./values` liest das Layout (Beschriftungen, Serien, Kreise und Kreuze des Trefferbilds); `./reading` prüft die Werte in
-sich und baut die Lesung ohne Name, Nummer, ID und Datum ([[meyton-printout]] „Werte lesen“). Spiegel liest beides nur
+`./values` liest das Layout aller Seiten (Beschriftungen, Serien, Kreise und Kreuze des Trefferbilds) und hält Summen roh
+mit ihrer Schreibweise; `./reading` deutet sie (`notation.ts`: Ringe oder Zehntel zuerst), prüft die Werte am
+Prüfkatalog (`checks.ts`: Kern und Lagen, je `pass`, `fail`, `absent`) und baut die Lesung ohne Name, Nummer, ID und
+Datum ([[meyton-printout]] „Werte lesen“, SF-81, SF-82). Großzügig beim Lesen, streng beim Übernehmen: Ein `fail` im Kern
+oder Werte ohne Bestätigung geben keine Lesung, ein `fail` der Lagen nur keine Bilder (`dropped`). Spiegel liest beides nur
 im Kindprozess. Die Regel „Kein Layout-Wissen“ unten gilt für ID und Erstellzeit; die Werte lesen das Layout mit
-Selbstprüfung, bei jedem Widerspruch gibt es keine. Ändert sich das Verhalten des Lesers, steigt `READER_VERSION`
+Selbstprüfung, bei einem Widerspruch im Kern gibt es keine. Ändert sich das Verhalten des Lesers, steigt `READER_VERSION`
 (Spiegel liest gespeicherte Ausdrucke dann neu).
 
 ## Regeln
@@ -35,7 +38,11 @@ Selbstprüfung, bei jedem Widerspruch gibt es keine. Ändert sich das Verhalten 
   die Zeit kommt aus `CreationDate` im Info-Dict, sonst aus `xmp:CreateDate`. Keine Positionen,
   Spalten oder Beschriftungen auswerten (SF-46).
 - **Nie raten.** Mehrere verschiedene IDs ergeben `conflict`, keine ID `missing`, ein Datum ohne
-  Zeitzone keinen absoluten Zeitpunkt. Fehlende Angaben sind kein Fehler.
+  Zeitzone keinen absoluten Zeitpunkt. Fehlende Angaben sind kein Fehler. Eine Summe aus zwei ganzen Zahlen deutet nur
+  die Schreibweise, die derselbe Ausdruck an eindeutigen Stellen zeigt; sonst bleibt sie ungelesen.
+- **Jede Prüfung gegenprüfen:** Eine neue Prüfung im Katalog bekommt je `pass`, `fail` und `absent` einen Fall in
+  `checks.test.ts` und eine Mutationsprobe (Prüfung auf `pass` setzen, ein Test muss rot werden). Eine Änderung am
+  Leser misst `pnpm --filter spiegel printout-corpus … --compare` vorher und nachher.
 - **Grenzen zwischen den Schritten** (`limits.ts`, SF-48): Größe, Seiten, Textstücke, Zeichen, Zeit.
   Text gestreamt, Zeit gegen eine monotone Uhr geprüft, am Ende `loadingTask.destroy()`. pdf.js
   bekommt eine **Kopie** des Puffers, es leert ihn sonst.
