@@ -81,7 +81,7 @@ describe("layoutOf", () => {
     expect(layoutOf({ producer: "Microsoft: Print To PDF" })).toBe("unknown")
     expect(layoutOf({ producer: "GPL Ghostscriptx" })).toBe("unknown")
     expect(layoutOf({ producer: null })).toBe("unknown")
-    expect(READER_VERSION).toBe("meyton-values@2")
+    expect(READER_VERSION).toBe("meyton-values@3")
   })
 })
 
@@ -420,5 +420,73 @@ describe("printoutReading: Ausdruck über zwei Seiten", () => {
     await expect(readPrintoutValues(two, { limits: { maxTextItems: low } })).rejects.toMatchObject({
       code: "tooMuchText",
     })
+  })
+})
+
+describe("printoutReading: Auflage, Zehntel zuerst", () => {
+  /** „97.1 (93)“: Zehntel, Ringe in Klammern, wie Meyton bei Auflage druckt */
+  const tenthsFirst = (values: readonly string[]) => {
+    const v = values.map(tenths)
+    const rings = v.reduce((total, x) => total + ringOf(x), 0)
+    const all = v.reduce((total, x) => total + x, 0)
+    return `${(all / 10).toFixed(1)} (${rings})`
+  }
+
+  function auflage(mode: string): TestPrintout {
+    const spec = valued("qt", mode, [SERIES_A, SERIES_B])
+    return {
+      ...spec,
+      discipline: "LP Auflage 30",
+      result: tenthsFirst([...SERIES_A, ...SERIES_B]),
+      seriesLine: [SERIES_A, SERIES_B].map((s) => tenthsFirst(s).split(" ")[0]).join(" "),
+      series: spec.series!.map((s) => ({ ...s, sum: tenthsFirst(s.values) })),
+    }
+  }
+
+  const outcome = (result: ReadingResult, id: string) =>
+    (result.kind === "ok" ? result.reading.checks : result.checks).find((c) => c.id === id)?.outcome
+
+  it("Wertung „193.7 (185)“: Summen werden geprüft", async () => {
+    const result = await reading(auflage("Wertung"))
+    expect(problemOf(result)).toBe("ok")
+    if (result.kind !== "ok") return
+    expect(result.reading.notation).toBe("tenthsFirst")
+    expect(outcome(result, "seriesSums")).toBe("pass")
+    expect(outcome(result, "seriesList")).toBe("pass")
+    expect(outcome(result, "result")).toBe("pass")
+  })
+
+  it("Wertung mit falscher Summe einer Serie: sums", async () => {
+    const spec = auflage("Wertung")
+    spec.series![1].sum = "97.2 (93)"
+    expect(problemOf(await reading(spec))).toBe("sums")
+    const rings = auflage("Wertung")
+    rings.series![1].sum = "97.1 (94)"
+    expect(problemOf(await reading(rings))).toBe("sums")
+  })
+
+  it("Probe „0 (185)“: die 0 ist Platzhalter, die Ringe passen", async () => {
+    const spec = { ...auflage("Probe"), result: "0 (185)" }
+    const result = await reading(spec)
+    expect(problemOf(result)).toBe("ok")
+    expect(outcome(result, "result")).toBe("pass")
+  })
+
+  it("„0 (185)“ im Modus Wertung: sums", async () => {
+    expect(problemOf(await reading({ ...auflage("Wertung"), result: "0 (185)" }))).toBe("sums")
+  })
+
+  it("„0 (185)“ ohne andere Belege bleibt ungelesen, nie geraten", async () => {
+    const spec = { ...auflage("Probe"), result: "0 (185)" }
+    spec.series = spec.series!.map(({ sum: _sum, ...rest }) => rest)
+    delete spec.seriesLine
+    const result = await reading(spec)
+    expect(outcome(result, "result")).toBe("absent")
+  })
+
+  it("beide Schreibweisen auf einem Ausdruck: notation", async () => {
+    const spec = auflage("Wertung")
+    spec.series![0].sum = sumText(SERIES_A)
+    expect(problemOf(await reading(spec))).toBe("notation")
   })
 })

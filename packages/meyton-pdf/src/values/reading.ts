@@ -18,26 +18,19 @@ import {
   type CheckResult,
   type SumInterpreter,
 } from "./checks"
-import type { SumNotation } from "./notation"
-import type {
-  CenterMm,
-  PointPt,
-  PrintedNumber,
-  PrintedSum,
-  PrintoutValues,
-  SpreadValue,
-  TeilerRef,
-} from "./types"
+import { interpretList, interpretSum, sumNotation, type SumNotation } from "./notation"
+import type { CenterMm, PointPt, PrintoutValues, SpreadValue, TeilerRef } from "./types"
 
 export { CHECK_IDS, ringOf } from "./checks"
 export type { CheckId, CheckOutcome } from "./checks"
-export type { SumNotation } from "./notation"
+export { interpretList, interpretSum, sumNotation, type SumNotation } from "./notation"
 
 /**
  * Version des Lesers der Werte; steigt sie, liest Spiegel gespeicherte Ausdrucke neu. Sie steigt auch, wenn Spiegel
- * eine Lesung anders annimmt (v2: gleiche Ringdurchmesser des Scheibenbilds als ein Kreis, Luftgewehr)
+ * eine Lesung anders annimmt (v2: gleiche Ringdurchmesser des Scheibenbilds als ein Kreis, Luftgewehr; v3: alle Seiten,
+ * beide Schreibweisen der Summen, Prüfkatalog mit Lagen, die einzeln wegfallen)
  */
-export const READER_VERSION = "meyton-values@2"
+export const READER_VERSION = "meyton-values@3"
 
 export type PrintoutLayout = "ghostscript" | "qt" | "unknown"
 
@@ -148,23 +141,14 @@ export type ReadingResult =
       checks: ReadingCheck[]
     }
 
-/** Ringe zuerst, Zehntel in Klammern; eine Summe mit Komma vorn gilt als nicht gedruckt */
-function legacySum(sum: PrintedSum | null): { rings: number | null; tenths: number | null } | null {
-  if (sum === null || sum.first?.decimals === 1) return null
+/** Summen in der Schreibweise des Ausdrucks deuten (`notation.ts`) */
+function interpreterOf(values: PrintoutValues): SumInterpreter {
+  const notation = sumNotation(values)
   return {
-    rings: sum.first === null ? null : sum.first.tenths / 10,
-    tenths: sum.second?.tenths ?? null,
+    notation,
+    sum: (sum) => interpretSum(sum, notation),
+    list: (list) => interpretList(list, notation),
   }
-}
-
-/** die Deutung bis v2: Ringe zuerst, Zeile „Serien:“ nur in ganzen Ringen */
-const LEGACY: SumInterpreter = {
-  notation: "unknown",
-  sum: legacySum,
-  list: (list: readonly PrintedNumber[] | null) =>
-    list !== null && list.every((n) => n.decimals === 0)
-      ? { rings: list.map((n) => n.tenths / 10) }
-      : null,
 }
 
 /**
@@ -176,7 +160,7 @@ export function printoutReading(
   meta: { producer: string | null }
 ): ReadingResult {
   const layout = layoutOf(meta)
-  const interpret = LEGACY
+  const interpret = interpreterOf(values)
   const results: CheckResult[] = runChecks(values, interpret)
   const checks = results.map(({ id, outcome }) => ({ id, outcome }))
   const reject = (problem: ReadingProblem): ReadingResult => ({
