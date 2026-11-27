@@ -1,7 +1,8 @@
 // Angaben einer Scheibe aus der Lesung eines Ausdrucks ([[meyton-printout]] „Werte lesen“). Rein: Maßstab und Mitte
 // jedes Trefferbilds aus seinen Ringen gegen das Scheibenbild der Disziplin, die Lage je Schuss in µm, dann prüfen, ob
 // Trefferlage, Trefferkreis, Streuwert und Teiler des Ausdrucks zu diesen Lagen passen. Nur, was gedruckt ist, wird
-// geprüft; jeder Widerspruch gibt einen festen Grund und keine Werte (nie raten).
+// geprüft. Ein anderes Scheibenbild gibt keine Werte; passen nur die Lagen nicht, gelten die Werte ohne Lagen (nie
+// geraten, nichts Belegtes verworfen).
 //
 // Der Teiler je Schuss wird nicht gespeichert: Spiegel rechnet ihn aus der Lage (`shotDistanceUm`), eine Regel für
 // jeden Schuss; die gedruckten Teiler (abgeschnitten) dienen nur der Prüfung.
@@ -13,21 +14,39 @@ import {
   smallestEnclosingCircle,
   standardDeviation,
 } from "@vereinsheim/shot-core/geometry"
-import { TARGETS, type TargetId, type TargetImage } from "@vereinsheim/shot-core/targets"
+import { TARGETS, type TargetImage } from "@vereinsheim/shot-core/targets"
 
 import { checkDetails, type DetailsInput, type EnteredShot } from "../entered/details"
 import { verifyShots } from "../ingest/card-checks"
-import { drawnRingDiametersMm, SCALE_TOLERANCE, scaleFromRings } from "./plausibility"
+import {
+  disciplineFit,
+  drawnRingDiametersMm,
+  SCALE_TOLERANCE,
+  scaleFromRings,
+  type DisciplineFacts,
+  type FitNote,
+} from "./plausibility"
 
 const MM = 1000
 
 export { drawnRingDiametersMm, ringDiametersMm, scaleFromRings } from "./plausibility"
 
-export type ValuesProblem =
-  "rings" | "marks" | "center" | "circle" | "spread" | "teiler" | "details"
+/** warum die Lagen wegfielen: Ringe, Marken, Trefferlage, Trefferkreis, Streuwert oder Teiler passen nicht */
+export type PositionsProblem = "rings" | "marks" | "center" | "circle" | "spread" | "teiler"
+
+/** warum eine Lesung keine Werte gibt: anderes Scheibenbild oder Angaben, die nicht gehen */
+export type ValuesProblem = "target" | "details"
 
 export type DetailsFromReading =
-  { ok: true; details: DetailsInput; stand: string | null } | { ok: false; problem: ValuesProblem }
+  | {
+      ok: true
+      details: DetailsInput
+      stand: string | null
+      /** die Lagen fehlen, weil sie nicht passten; die Werte gelten */
+      dropped: PositionsProblem | null
+      notes: FitNote[]
+    }
+  | { ok: false; problem: ValuesProblem }
 
 /** Bild der ganzen Scheibe gegen Bild der Serie, je Schuss in mm */
 const PICTURE_TOLERANCE_MM = 0.05
@@ -70,7 +89,7 @@ const toUm = (mm: number) => Math.round(mm * 100) * 10
 function positionsOf(
   reading: PrintoutReading,
   target: TargetImage | null
-): { ok: true; positions: Placed[] | null } | { ok: false; problem: ValuesProblem } {
+): { ok: true; positions: Placed[] | null } | { ok: false; problem: PositionsProblem } {
   if (reading.pictures.length === 0) return { ok: true, positions: null }
   if (target === null) return { ok: false, problem: "rings" }
   const ringMm = drawnRingDiametersMm(target)
@@ -112,7 +131,7 @@ function groupProblem(
   printed: Pick<PrintoutReading, "centerMm" | "hitCircleMm" | "spread">,
   group: readonly Placed[],
   caliberMm: number
-): ValuesProblem | null {
+): PositionsProblem | null {
   if (group.length === 0) return null
   const points = group.map((p) => ({ xUm: p.xUm / MM, yUm: p.yUm / MM }))
   if (printed.centerMm !== null) {
@@ -158,48 +177,82 @@ function teilerFits(
   })
 }
 
+/** Lagen aus den Bildern und ihre Prüfung gegen Trefferlage, Trefferkreis, Streuwert und Teiler */
+function checkedPositions(
+  reading: PrintoutReading,
+  target: TargetImage | null
+): { positions: Placed[] | null; dropped: PositionsProblem | null } {
+  const placed = positionsOf(reading, target)
+  if (!placed.ok) return { positions: null, dropped: placed.problem }
+  const { positions } = placed
+  if (positions === null || target === null) return { positions, dropped: null }
+  const whole = groupProblem(reading, positions, target.caliberMm)
+  if (whole) return { positions: null, dropped: whole }
+  let at = 0
+  for (const series of reading.series) {
+    const group = positions.slice(at, at + series.shots)
+    at += series.shots
+    const problem = groupProblem(series, group, target.caliberMm)
+    if (problem) return { positions: null, dropped: problem }
+  }
+  const best = [reading.bestTeiler, ...reading.series.map((s) => s.bestTeiler)]
+  if (
+    !best.every((refs) => teilerFits(refs, positions, BEST_TEILER_TOLERANCE)) ||
+    !teilerFits(reading.widestTeiler, positions, WIDEST_TEILER_TOLERANCE)
+  )
+    return { positions: null, dropped: "teiler" }
+  return { positions, dropped: null }
+}
+
 /**
  * Die Angaben einer Scheibe aus einer Lesung, für `writeEnteredCardIn`: Schüsse mit Wert, Innenzehner und Lage, in
- * Wertung dazu Serien und Gesamtergebnis wie gedruckt, im Modus Probe ohne Summen. Ohne Scheibenbild (eigene Scheibe
- * der Disziplin) gehen Bilder nicht: `rings`.
+ * Wertung dazu Serien und Gesamtergebnis wie gedruckt, im Modus Probe ohne Summen. Gestuft: Zeigt das Bild ein anderes
+ * Scheibenbild als die Disziplin (`disciplineFit`), gibt es keine Werte. Passen nur die Lagen nicht (Ringe, Marken,
+ * Trefferlage, Trefferkreis, Streuwert, Teiler, Marke gegen Wert), gelten die Werte ohne Lagen (`dropped`).
  */
 export function detailsFromReading(
   reading: PrintoutReading,
-  targetId: TargetId | null
+  discipline: DisciplineFacts
 ): DetailsFromReading {
-  const target = targetId !== null && Object.hasOwn(TARGETS, targetId) ? TARGETS[targetId] : null
-  const placed = positionsOf(reading, target)
-  if (!placed.ok) return placed
-  const { positions } = placed
+  const fit = disciplineFit(reading, discipline)
+  if (fit.problem) return { ok: false, problem: fit.problem }
+  const targetId = discipline.targetId
+  const target = targetId !== null ? TARGETS[targetId] : null
+  let { positions, dropped } = checkedPositions(reading, target)
 
-  if (positions !== null && target !== null) {
-    const whole = groupProblem(reading, positions, target.caliberMm)
-    if (whole) return { ok: false, problem: whole }
-    let at = 0
-    for (const series of reading.series) {
-      const group = positions.slice(at, at + series.shots)
-      at += series.shots
-      const problem = groupProblem(series, group, target.caliberMm)
-      if (problem) return { ok: false, problem }
-    }
-    const best = [reading.bestTeiler, ...reading.series.map((s) => s.bestTeiler)]
-    if (
-      !best.every((refs) => teilerFits(refs, positions, BEST_TEILER_TOLERANCE)) ||
-      !teilerFits(reading.widestTeiler, positions, WIDEST_TEILER_TOLERANCE)
+  const shotsWith = (placed: readonly Placed[] | null): EnteredShot[] =>
+    reading.shots.map((shot, i) => ({
+      series: reading.probe ? null : shot.series,
+      ring: Math.min(10, Math.floor(shot.decimalTenths / 10)),
+      decimalTenths: shot.decimalTenths,
+      innerTen: shot.innerTen,
+      xUm: placed?.[i].xUm ?? null,
+      yUm: placed?.[i].yUm ?? null,
+      distanceTenthsUm: null,
+      probe: reading.probe,
+    }))
+  // jede Marke muss den gedruckten Wert ihres Schusses tragen (Gegenprobe wie beim Einlesen): sonst gehören die Marken
+  // anderen Schüssen, etwa in einer anderen Folge gezeichnet
+  if (positions !== null && targetId !== null) {
+    const { suspicious } = verifyShots(
+      targetId,
+      shotsWith(positions).map((shot) => ({
+        xUm: shot.xUm ?? null,
+        yUm: shot.yUm ?? null,
+        distanceTenthsUm: null,
+        decimalTenths: shot.decimalTenths,
+        ring: shot.ring,
+        innerTen: shot.innerTen ?? null,
+        flags: [],
+      }))
     )
-      return { ok: false, problem: "teiler" }
+    if (suspicious.some(Boolean)) {
+      positions = null
+      dropped = "marks"
+    }
   }
 
-  const shots: EnteredShot[] = reading.shots.map((shot, i) => ({
-    series: reading.probe ? null : shot.series,
-    ring: Math.min(10, Math.floor(shot.decimalTenths / 10)),
-    decimalTenths: shot.decimalTenths,
-    innerTen: shot.innerTen,
-    xUm: positions?.[i].xUm ?? null,
-    yUm: positions?.[i].yUm ?? null,
-    distanceTenthsUm: null,
-    probe: reading.probe,
-  }))
+  const shots = shotsWith(positions)
   const details: DetailsInput = reading.probe
     ? { shots }
     : {
@@ -221,24 +274,7 @@ export function detailsFromReading(
       }
   if (!checkDetails(details, { plannedShots: null, seriesShots: null }).ok)
     return { ok: false, problem: "details" }
-  // jede Marke muss den gedruckten Wert ihres Schusses tragen (Gegenprobe wie beim Einlesen): sonst gehören die Marken
-  // anderen Schüssen, etwa in einer anderen Folge gezeichnet
-  if (positions !== null && targetId !== null) {
-    const { suspicious } = verifyShots(
-      targetId,
-      shots.map((shot) => ({
-        xUm: shot.xUm ?? null,
-        yUm: shot.yUm ?? null,
-        distanceTenthsUm: null,
-        decimalTenths: shot.decimalTenths,
-        ring: shot.ring,
-        innerTen: shot.innerTen ?? null,
-        flags: [],
-      }))
-    )
-    if (suspicious.some(Boolean)) return { ok: false, problem: "marks" }
-  }
-  return { ok: true, details, stand: reading.stand }
+  return { ok: true, details, stand: reading.stand, dropped, notes: fit.notes }
 }
 
 /**

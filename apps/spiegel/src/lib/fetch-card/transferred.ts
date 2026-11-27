@@ -14,6 +14,7 @@ import { lockCard } from "../db/purge"
 import { attachPrintout, markPrintoutValues } from "../printouts/queries"
 import type { PrintoutValuesRead, StoredPrintout } from "../printouts/store"
 import { scoringReading } from "../printouts/values"
+import { DISCIPLINE_FACTS_SELECT, disciplineFacts } from "../printouts/plausibility"
 import { newCardValues } from "./card-values"
 
 type Tx = Prisma.TransactionClient
@@ -66,7 +67,7 @@ export async function adoptPrintoutValues(
       disciplineId: true,
       startedAt: true,
       kind: true,
-      discipline: { select: { targetId: true } },
+      discipline: { select: DISCIPLINE_FACTS_SELECT },
     },
   })
   const reading = input.file.values.reading
@@ -74,7 +75,7 @@ export async function adoptPrintoutValues(
     reading === null
       ? input.file
       : { ...input.file, values: { ...input.file.values, reading: scoringReading(reading) } }
-  const values = newCardValues(file, card.discipline.targetId)
+  const values = newCardValues(file, disciplineFacts(card.discipline))
   if (!Object.keys(values.details).length) {
     if (values.inconsistent) await markPrintoutValues(tx, input.printoutId, "inconsistent")
     return "noValues"

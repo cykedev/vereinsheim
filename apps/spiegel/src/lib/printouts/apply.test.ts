@@ -9,6 +9,7 @@ import { Prisma } from "@/generated/prisma/client"
 import { createPrismaClient } from "@/lib/db"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 import {
+  KK_50M_MM,
   shotsAround,
   valuedHits,
   valuedSpec,
@@ -125,8 +126,10 @@ describe("applyPrintoutValues", () => {
     const bad = await stored(
       {
         shotsMm: shotsAround(40, 12),
-        // die Trefferlage passt nicht zu den Marken
-        tamper: (printout) => (printout.center = "9.99 mm links, 9.99 mm tief"),
+        // die Ringe einer KK-Scheibe (50 m): ein anderes Scheibenbild als das der Disziplin
+        tamper: (printout) => {
+          for (const picture of printout.pictures!) picture.ringsMm = KK_50M_MM
+        },
       },
       later
     )
@@ -137,6 +140,20 @@ describe("applyPrintoutValues", () => {
     expect(rejected.valuesStatus).toBe("inconsistent")
     // die Lesung bleibt: Sie widerspricht sich nicht selbst, nur der Disziplin
     expect(rejected.reading).not.toBeNull()
+  })
+
+  it("passt nur die Trefferlage nicht: die Werte gelten ohne Lagen, der Ausdruck ist ok", async () => {
+    const cardId = await pdfCard()
+    const file = await stored({
+      tamper: (printout) => (printout.center = "9.99 mm links, 9.99 mm tief"),
+    })
+    const printoutId = await attachPrintout(db, file, cardId)
+    expect(await apply(cardId)).toBe("taken")
+    const shots = (await cardOf(cardId)).currentRevision!.shots
+    expect(shots).toHaveLength(40)
+    expect(shots.every((shot) => shot.xUm === null && shot.yUm === null)).toBe(true)
+    const printout = await db.printout.findUniqueOrThrow({ where: { id: printoutId } })
+    expect(printout.valuesStatus).toBe("ok")
   })
 
   it("derselbe Ausdruck zweimal: keine neue Revision", async () => {

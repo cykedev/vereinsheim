@@ -1,7 +1,7 @@
 import { printoutPdf } from "@vereinsheim/meyton-pdf/test-printout"
 import { printoutReading, type PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
 import { readPrintoutValues } from "@vereinsheim/meyton-pdf/values"
-import { LG_10M, LP_10M } from "@vereinsheim/shot-core/targets"
+import { LG_10M, LP_10M, type TargetId } from "@vereinsheim/shot-core/targets"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -19,6 +19,7 @@ import {
   scaleFromRings,
   scoringReading,
 } from "./values"
+import type { DisciplineFacts } from "./plausibility"
 
 // Erfundene, stimmige Ausdrucke aus `valuedPrintout`, gelesen wie im Kindprozess (hier im Testprozess).
 
@@ -32,8 +33,26 @@ async function readingOf(spec: ValuedPrintoutSpec): Promise<PrintoutReading> {
   return result.reading
 }
 
+/** eine Disziplin nur mit Scheibenbild, ohne Schusszahl und Wertung */
+const facts = (targetId: TargetId | null): DisciplineFacts => ({
+  targetId,
+  meytonId: null,
+  plannedShots: null,
+  seriesShots: null,
+  officialScoring: null,
+})
+
+/** „ok“, „ohne Lagen: Grund“ oder der Grund, warum es keine Werte gibt */
 const problemOf = (result: ReturnType<typeof detailsFromReading>) =>
-  result.ok ? "ok" : result.problem
+  result.ok ? (result.dropped === null ? "ok" : `ohne Lagen: ${result.dropped}`) : result.problem
+
+/** die Werte bleiben, nur die Lagen fehlen */
+function expectValuesWithoutPositions(result: ReturnType<typeof detailsFromReading>) {
+  if (!result.ok) throw new Error(result.problem)
+  expect(result.details.shots).toHaveLength(40)
+  expect(result.details.shots!.every((s) => s.xUm === null && s.yUm === null)).toBe(true)
+  expect(result.details.shots!.every((s) => s.decimalTenths !== null)).toBe(true)
+}
 
 describe("Ringe und Maßstab", () => {
   it("liest den Maßstab aus den Ringen der Luftpistole", () => {
@@ -62,14 +81,14 @@ describe("Luftgewehr: Ring 10 und Innenzehn gleich groß", () => {
   })
 
   it("als ein Kreis gezeichnet: Werte mit Lagen", async () => {
-    const result = detailsFromReading(await readingOf(lg), "lg-10m")
+    const result = detailsFromReading(await readingOf(lg), facts("lg-10m"))
     if (!result.ok) throw new Error(result.problem)
     const hits = valuedHits(lg)
     expect(result.details.shots).toHaveLength(40)
     expect(Math.abs(result.details.shots![7].xUm! - hits[7].xMm * 1000)).toBeLessThanOrEqual(10)
   })
 
-  it("mit einem eigenen, abweichenden Kreis für die Innenzehn: rings", async () => {
+  it("mit einem eigenen, abweichenden Kreis für die Innenzehn: anderes Scheibenbild", async () => {
     const reading = await readingOf({
       ...lg,
       tamper: (printout) => {
@@ -77,7 +96,7 @@ describe("Luftgewehr: Ring 10 und Innenzehn gleich groß", () => {
           picture.ringsMm = [...drawnRingDiametersMm(LG_10M), 0.3]
       },
     })
-    expect(problemOf(detailsFromReading(reading, "lg-10m"))).toBe("rings")
+    expect(problemOf(detailsFromReading(reading, facts("lg-10m")))).toBe("target")
   })
 })
 
@@ -91,7 +110,7 @@ describe("detailsFromReading: stimmig", () => {
     "%s, %s, Kreuze %s: Lagen höchstens 10 µm neben den erzeugten",
     async (layout, mode, cross) => {
       const spec: ValuedPrintoutSpec = { layout, mode, cross }
-      const result = detailsFromReading(await readingOf(spec), "lp-10m")
+      const result = detailsFromReading(await readingOf(spec), facts("lp-10m"))
       if (!result.ok) throw new Error(result.problem)
       const hits = valuedHits(spec)
       const shots = result.details.shots!
@@ -111,7 +130,7 @@ describe("detailsFromReading: stimmig", () => {
   )
 
   it("Wertung: Serien und Ergebnis wie gedruckt", async () => {
-    const result = detailsFromReading(await readingOf({}), "lp-10m")
+    const result = detailsFromReading(await readingOf({}), facts("lp-10m"))
     if (!result.ok) throw new Error(result.problem)
     const hits = valuedHits()
     const rings = hits.reduce((s, h) => s + h.ring, 0)
@@ -127,7 +146,7 @@ describe("detailsFromReading: stimmig", () => {
   })
 
   it("Probe: ohne Serien und Ergebnis", async () => {
-    const result = detailsFromReading(await readingOf({ mode: "Probe" }), "lp-10m")
+    const result = detailsFromReading(await readingOf({ mode: "Probe" }), facts("lp-10m"))
     if (!result.ok) throw new Error(result.problem)
     expect(result.details.series).toBeUndefined()
     expect(result.details.total).toBeUndefined()
@@ -135,14 +154,17 @@ describe("detailsFromReading: stimmig", () => {
   })
 
   it("Zwischenausdruck: die letzte Serie halb", async () => {
-    const result = detailsFromReading(await readingOf({ shotsMm: shotsAround(35) }), "lp-10m")
+    const result = detailsFromReading(
+      await readingOf({ shotsMm: shotsAround(35) }),
+      facts("lp-10m")
+    )
     if (!result.ok) throw new Error(result.problem)
     expect(result.details.series?.map((s) => s.shots)).toEqual([10, 10, 10, 5])
     expect(result.details.total?.shots).toBe(35)
   })
 
   it("nur das Bild der ganzen Scheibe: Lagen aus ihm", async () => {
-    const result = detailsFromReading(await readingOf({ wholeOnly: true }), "lp-10m")
+    const result = detailsFromReading(await readingOf({ wholeOnly: true }), facts("lp-10m"))
     if (!result.ok) throw new Error(result.problem)
     const hits = valuedHits()
     expect(Math.abs(result.details.shots![5].xUm! - hits[5].xMm * 1000)).toBeLessThanOrEqual(10)
@@ -151,38 +173,44 @@ describe("detailsFromReading: stimmig", () => {
   it("ohne Trefferbild: Werte ohne Lage, auch ohne Scheibenbild", async () => {
     const reading = await readingOf({ omit: ["pictures"] })
     for (const targetId of ["lp-10m", null] as const) {
-      const result = detailsFromReading(reading, targetId)
+      const result = detailsFromReading(reading, facts(targetId))
       if (!result.ok) throw new Error(result.problem)
       expect(result.details.shots?.every((s) => s.xUm === null && s.yUm === null)).toBe(true)
     }
   })
 })
 
-describe("detailsFromReading: Widerspruch, keine Werte", () => {
-  it("Luftpistole gegen das Scheibenbild des Luftgewehrs, oder ohne Scheibenbild: rings", async () => {
+describe("detailsFromReading: anderes Scheibenbild, keine Werte", () => {
+  it("Luftpistole gegen das Scheibenbild des Luftgewehrs, oder ohne Scheibenbild: target", async () => {
     const reading = await readingOf({})
-    expect(problemOf(detailsFromReading(reading, "lg-10m"))).toBe("rings")
-    expect(problemOf(detailsFromReading(reading, null))).toBe("rings")
+    expect(problemOf(detailsFromReading(reading, facts("lg-10m")))).toBe("target")
+    expect(problemOf(detailsFromReading(reading, facts(null)))).toBe("target")
   })
+})
 
-  it("verzerrte Ringe in einem Bild: rings", async () => {
+describe("detailsFromReading: Lagen passen nicht, Werte bleiben", () => {
+  it("verzerrte Ringe im Bild einer Serie: ohne Lagen", async () => {
     const reading = await readingOf({})
     const rings = reading.pictures[2].ringDiametersPt
     rings[3] *= 1.01
-    expect(problemOf(detailsFromReading(reading, "lp-10m"))).toBe("rings")
+    const result = detailsFromReading(reading, facts("lp-10m"))
+    expect(problemOf(result)).toBe("ohne Lagen: rings")
+    expectValuesWithoutPositions(result)
   })
 
-  it("verschobenes Bild einer Serie gegen das Bild der Scheibe: marks", async () => {
+  it("verschobenes Bild einer Serie gegen das Bild der Scheibe: ohne Lagen", async () => {
     const reading = await readingOf({
       tamper: (spec) => {
         const picture = spec.pictures![2]
         picture.holes = picture.holes.map(([x, y]) => [x + 0.1, y])
       },
     })
-    expect(problemOf(detailsFromReading(reading, "lp-10m"))).toBe("marks")
+    const result = detailsFromReading(reading, facts("lp-10m"))
+    expect(problemOf(result)).toBe("ohne Lagen: marks")
+    expectValuesWithoutPositions(result)
   })
 
-  it("nur das Bild der Scheibe, Marken zweier Schüsse vertauscht: marks", async () => {
+  it("nur das Bild der Scheibe, Marken zweier Schüsse vertauscht: ohne Lagen", async () => {
     const hits = valuedHits()
     // zwei Schüsse mit verschiedenem Wert, deren Marken die Zeichnung vertauscht
     const a = hits.findIndex((h) => h.decimalTenths >= 100)
@@ -200,7 +228,9 @@ describe("detailsFromReading: Widerspruch, keine Werte", () => {
         }
       },
     })
-    expect(problemOf(detailsFromReading(reading, "lp-10m"))).toBe("marks")
+    const result = detailsFromReading(reading, facts("lp-10m"))
+    expect(problemOf(result)).toBe("ohne Lagen: marks")
+    expectValuesWithoutPositions(result)
   })
 
   it.each([
@@ -214,9 +244,11 @@ describe("detailsFromReading: Widerspruch, keine Werte", () => {
     ],
     ["bester Teiler", "teiler", (s: ValuedPrintoutSpec) => tamperLine(s, "best")],
     ["weitester Teiler", "teiler", (s: ValuedPrintoutSpec) => tamperLine(s, "widest")],
-  ] as const)("%s: %s", async (_, problem, tampered) => {
+  ] as const)("%s: ohne Lagen, %s", async (_, problem, tampered) => {
     const reading = await readingOf(tampered({}))
-    expect(problemOf(detailsFromReading(reading, "lp-10m"))).toBe(problem)
+    const result = detailsFromReading(reading, facts("lp-10m"))
+    expect(problemOf(result)).toBe(`ohne Lagen: ${problem}`)
+    expectValuesWithoutPositions(result)
   })
 })
 
@@ -292,7 +324,7 @@ describe("scoringReading", () => {
     const tenths = hits.reduce((sum, hit) => sum + hit.decimalTenths, 0)
     const scored = scoringReading(probe)
     expect(scored.total).toEqual({ rings, decimalTenths: tenths })
-    const result = detailsFromReading(scored, "lp-10m")
+    const result = detailsFromReading(scored, facts("lp-10m"))
     if (!result.ok) throw new Error(result.problem)
     expect(result.details.shots!.every((shot) => !shot.probe && shot.series !== null)).toBe(true)
     expect(result.details.total).toEqual({ shots: 40, rings, decimalTenths: tenths })

@@ -14,6 +14,7 @@ import { lockCard } from "../db/purge"
 import { applyPrintoutValues } from "../printouts/apply"
 import { attachPrintout, markPrintoutValues } from "../printouts/queries"
 import type { StoredPrintout } from "../printouts/store"
+import { DISCIPLINE_FACTS_SELECT, disciplineFacts } from "../printouts/plausibility"
 import { newCardValues } from "./card-values"
 import { headerDisciplineId, ownCardOfEvening } from "./queries"
 import { adoptIntoTransferred, transferredCardsFitting } from "./transferred"
@@ -145,9 +146,9 @@ export async function importPrintoutIn(
   if (disciplineId === null) return { kind: "noDiscipline" }
   const discipline = await tx.discipline.findUniqueOrThrow({
     where: { id: disciplineId },
-    select: { targetId: true },
+    select: DISCIPLINE_FACTS_SELECT,
   })
-  const values = newCardValues(file, discipline.targetId)
+  const values = newCardValues(file, disciplineFacts(discipline))
   const write = (withValues: boolean) =>
     writeEnteredCardIn(tx, {
       ownerId: userId,

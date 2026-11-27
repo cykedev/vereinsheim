@@ -2,6 +2,8 @@ import type { PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
 import { LG_10M, LP_10M } from "@vereinsheim/shot-core/targets"
 import { describe, expect, it } from "vitest"
 
+import { KK_50M_MM } from "../../../test/printout"
+
 import {
   disciplineFit,
   drawnRingDiametersMm,
@@ -13,9 +15,6 @@ import {
 
 /** Ringe eines Bilds in Punkt bei einem Maßstab, absteigend */
 const drawn = (mm: readonly number[], ptPerMm = 1.7) => mm.map((d) => d * ptPerMm)
-
-/** KK 50 m Auflage nach der Sportordnung: Zehn 10,4 mm, Ringabstand 8 mm, als Zahlen ohne Scheibenbild der Bibliothek */
-const KK_50M_MM = Array.from({ length: 10 }, (_, i) => 10.4 + 16 * (9 - i)).concat(5)
 
 function reading(over: Partial<PrintoutReading> = {}): PrintoutReading {
   const shots = Array.from({ length: 40 }, (_, i) => ({
@@ -97,11 +96,18 @@ describe("disciplineFit", () => {
     expect(disciplineFit(kk, LP_40).problem).toBe("target")
   })
 
-  it("ohne Bild oder ohne Scheibenbild der Disziplin: nicht geprüft", () => {
+  it("ohne Bild: nicht geprüft", () => {
     expect(
       disciplineFit(reading({ pictures: [] }), { ...LP_40, targetId: "lg-10m" }).problem
     ).toBeNull()
-    expect(disciplineFit(reading(), { ...LP_40, targetId: null }).problem).toBeNull()
+  })
+
+  it("eigene Scheibe der Disziplin: passt nur ein Bild, das die Bibliothek nicht kennt", () => {
+    expect(disciplineFit(reading(), { ...LP_40, targetId: null }).problem).toBe("target")
+    const kk = reading({
+      pictures: [{ centerPt: { x: 0, y: 0 }, ringDiametersPt: drawn(KK_50M_MM), holesPt: [] }],
+    })
+    expect(disciplineFit(kk, { ...LP_40, targetId: null }).problem).toBeNull()
   })
 
   it("Schusszahl und Serienlänge sind Hinweise, kein Widerspruch", () => {

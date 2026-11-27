@@ -187,3 +187,7 @@ export function valuedSpec(spec: ValuedPrintoutSpec = {}): TestPrintout {
 export async function valuedPrintout(spec: ValuedPrintoutSpec = {}): Promise<Uint8Array> {
   return printoutPdf(valuedSpec(spec))
 }
+
+/** Ringe einer KK-Scheibe (50 m) nach der Sportordnung: Zehn 10,4 mm, Ringabstand 8 mm, dazu die Innenzehn. Ein Scheibenbild,
+ * das die Bibliothek nicht kennt, für Widersprüche zur Disziplin */
+export const KK_50M_MM: number[] = [...Array.from({ length: 10 }, (_, i) => 10.4 + 16 * (9 - i)), 5]

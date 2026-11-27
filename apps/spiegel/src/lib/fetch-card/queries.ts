@@ -11,7 +11,12 @@ import { zonedWallTimeMs } from "@vereinsheim/lib/format"
 import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { eveningDay } from "@vereinsheim/shot-ui/period/calendar"
 
-import { Prisma, type CardKind, type CardRequestStatus } from "@/generated/prisma/client"
+import {
+  Prisma,
+  type CardKind,
+  type CardRequestStatus,
+  type Scoring,
+} from "@/generated/prisma/client"
 
 import { printedId } from "../card-requests/id"
 import { expireRequests, MAX_OPEN_REQUESTS, UNFILLED } from "../card-requests/queries"
@@ -25,6 +30,7 @@ import { VISIBLE_CARD } from "../db/visible"
 import { applyPrintoutValues } from "../printouts/apply"
 import { attachPrintout, markPrintoutValues } from "../printouts/queries"
 import type { StoredPrintout } from "../printouts/store"
+import { disciplineFacts } from "../printouts/plausibility"
 import { newCardValues } from "./card-values"
 import { adoptIntoTransferred, transferredCardsFitting } from "./transferred"
 
@@ -345,8 +351,16 @@ export async function fetchCard(db: Db, input: FetchInput): Promise<FetchResult>
     }
     if (!choice) return { kind: "choose", relifts, several: transferred.kind === "several" }
 
-    const [discipline] = await tx.$queryRaw<{ targetId: string | null }[]>`
-      SELECT "targetId" FROM "Discipline"
+    const [discipline] = await tx.$queryRaw<
+      {
+        targetId: string | null
+        meytonId: number | null
+        plannedShots: number | null
+        seriesShots: number | null
+        officialScoring: Scoring | null
+      }[]
+    >`
+      SELECT "targetId", "meytonId", "plannedShots", "seriesShots", "officialScoring" FROM "Discipline"
        WHERE id = ${choice.disciplineId} AND "siteId" = ${siteId} AND "confirmedAt" IS NOT NULL
          AND "ignoredAt" IS NULL AND "familyId" IS NOT NULL AND "targetId" IS NOT NULL
        FOR SHARE`
@@ -356,7 +370,7 @@ export async function fetchCard(db: Db, input: FetchInput): Promise<FetchResult>
 
     if (relifts)
       await tx.deleteLock.deleteMany({ where: { id: { in: eveningLocks.map((lock) => lock.id) } } })
-    const values = newCardValues(file, discipline.targetId)
+    const values = newCardValues(file, disciplineFacts(discipline))
     const write = (withValues: boolean) =>
       writeEnteredCardIn(tx, {
         ownerId: userId,

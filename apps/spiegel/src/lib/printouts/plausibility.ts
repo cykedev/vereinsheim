@@ -78,6 +78,30 @@ export interface DisciplineFacts {
   officialScoring: Scoring | null
 }
 
+/** die Spalten einer Disziplin, aus denen `disciplineFacts` liest */
+export const DISCIPLINE_FACTS_SELECT = {
+  targetId: true,
+  meytonId: true,
+  plannedShots: true,
+  seriesShots: true,
+  officialScoring: true,
+} as const
+
+/** die Zeile einer Disziplin als Fakten; ein Scheibenbild, das die Bibliothek nicht kennt, gilt als keins */
+export function disciplineFacts(row: {
+  targetId: string | null
+  meytonId: number | null
+  plannedShots: number | null
+  seriesShots: number | null
+  officialScoring: Scoring | null
+}): DisciplineFacts {
+  const targetId =
+    row.targetId !== null && Object.hasOwn(TARGETS, row.targetId)
+      ? (row.targetId as TargetId)
+      : null
+  return { ...row, targetId }
+}
+
 /** ein Widerspruch: Die Werte gehören zu einer anderen Scheibe */
 export type FitProblem = "target"
 /** Hinweise, keine Widersprüche */
@@ -89,10 +113,9 @@ export function disciplineFit(
 ): { problem: FitProblem | null; notes: FitNote[] } {
   const whole = reading.pictures[0]
   const recognized = whole ? recognizeTarget(whole.ringDiametersPt) : null
+  // ohne Scheibenbild der Disziplin (eine eigene Scheibe) passt nur ein Bild, das keins der Bibliothek ist
   const problem =
-    discipline.targetId !== null && recognized !== null && recognized !== discipline.targetId
-      ? "target"
-      : null
+    recognized !== null && recognized !== (discipline.targetId ?? "other") ? "target" : null
 
   const notes: FitNote[] = []
   if (!reading.probe) {

@@ -9,13 +9,13 @@
 // gibt keiner Werte (etwa nach einer anderen Disziplin), bleibt sie, wie sie ist, ohne Revision ohne Angaben.
 
 import type { PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
-import { TARGETS, type TargetId } from "@vereinsheim/shot-core/targets"
 
 import type { Prisma } from "@/generated/prisma/client"
 
 import { writeEnteredCardIn } from "../db/entered"
 import { IMPORT_KEY } from "../entered/details"
 import { lockCard } from "../db/purge"
+import { DISCIPLINE_FACTS_SELECT, disciplineFacts } from "./plausibility"
 import { markPrintoutValues } from "./queries"
 import { detailsFromReading, fitsEnteredTotal, readingOrder, scoringReading } from "./values"
 
@@ -23,9 +23,6 @@ type Tx = Prisma.TransactionClient
 
 /** `taken`: Werte vom Ausdruck geschrieben; `none`: kein Ausdruck gibt Werte; `skipped`: keine Scheibe vom Ausdruck */
 export type ApplyOutcome = "taken" | "none" | "skipped"
-
-const targetIdOf = (value: string | null): TargetId | null =>
-  value !== null && Object.hasOwn(TARGETS, value) ? (value as TargetId) : null
 
 /**
  * Wendet die Werte der Ausdrucke einer Scheibe an, in der Transaktion des Aufrufers und unter der Sperre ihrer Zeile.
@@ -46,7 +43,7 @@ export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<Apply
       startedAt: true,
       kind: true,
       importKey: true,
-      discipline: { select: { targetId: true } },
+      discipline: { select: DISCIPLINE_FACTS_SELECT },
       currentRevision: {
         select: {
           totalShots: true,
@@ -98,7 +95,7 @@ export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<Apply
       reason: "printout",
     })
 
-  const targetId = targetIdOf(card.discipline.targetId)
+  const discipline = disciplineFacts(card.discipline)
   const transferred = card.importKey !== null && IMPORT_KEY.test(card.importKey)
   const entered = transferred ? card.revisions[0] : undefined
   const candidates = readingOrder(card.printouts).filter(
@@ -107,7 +104,7 @@ export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<Apply
   )
   for (const printout of candidates) {
     const reading = printout.reading as unknown as PrintoutReading
-    const result = detailsFromReading(transferred ? scoringReading(reading) : reading, targetId)
+    const result = detailsFromReading(transferred ? scoringReading(reading) : reading, discipline)
     if (!result.ok) {
       if (printout.valuesStatus !== "inconsistent")
         await markPrintoutValues(tx, printout.id, "inconsistent")

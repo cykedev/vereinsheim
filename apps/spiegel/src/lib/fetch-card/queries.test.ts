@@ -14,7 +14,7 @@ import { lockCard } from "../db/purge"
 import { kindOfRow } from "../db/reads"
 import { NO_VALUES, valuesReadOf, type StoredPrintout } from "../printouts/store"
 import { writeTransferCard } from "../transfer/write"
-import { valuedSpec, type ValuedPrintoutSpec } from "../../../test/printout"
+import { KK_50M_MM, valuedSpec, type ValuedPrintoutSpec } from "../../../test/printout"
 
 import {
   cardFetchInfo,
@@ -576,8 +576,11 @@ describe("fetchCard mit Werten vom Ausdruck", () => {
 
   it("Widerspruch zum Scheibenbild: ohne Werte, der Ausdruck ist inconsistent", async () => {
     const id = nextId++
+    // die Ringe einer KK-Scheibe (50 m): ein anderes Scheibenbild als das der Disziplin
     const bad = await valuedFile(id, {
-      tamper: (printout) => (printout.center = "9.99 mm links, 9.99 mm tief"),
+      tamper: (printout) => {
+        for (const picture of printout.pictures!) picture.ringsMm = KK_50M_MM
+      },
     })
     const result = await fetchCard(db, withChoice(id, { file: bad }))
     if (result.kind !== "created") throw new Error(result.kind)
