@@ -17,38 +17,11 @@ import { TARGETS, type TargetId, type TargetImage } from "@vereinsheim/shot-core
 
 import { checkDetails, type DetailsInput, type EnteredShot } from "../entered/details"
 import { verifyShots } from "../ingest/card-checks"
+import { drawnRingDiametersMm, SCALE_TOLERANCE, scaleFromRings } from "./plausibility"
 
 const MM = 1000
 
-/** Durchmesser der Ringe der Scheibe in mm, absteigend: Ring 1 bis 10, dann der Innenzehner */
-export function ringDiametersMm(target: TargetImage): number[] {
-  return [...target.ringRadiiUm.map((r) => (2 * r) / MM), target.innerTen.diameterMm]
-}
-
-/**
- * die Ringe, wie ein Trefferbild sie zeigt: gleiche Durchmesser einmal, wie der Leser sie zusammenfasst. Beim Luftgewehr
- * sind Ring 10 und Innenzehn beide 0,5 mm, gezeichnet ist ein Kreis
- */
-export function drawnRingDiametersMm(target: TargetImage): number[] {
-  return ringDiametersMm(target).filter(
-    (mm, i, all) => !all.slice(0, i).some((before) => Math.abs(before - mm) < 1e-9)
-  )
-}
-
-function median(sorted: readonly number[]): number {
-  const mid = sorted.length / 2
-  return sorted.length % 2 === 1 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2
-}
-
-/** Punkt je mm aus den gezeichneten Ringen (Median der Verhältnisse); null, wenn die Zahl der Ringe nicht passt */
-export function scaleFromRings(
-  ringPt: readonly number[],
-  ringMm: readonly number[]
-): number | null {
-  if (ringPt.length !== ringMm.length || ringPt.length === 0) return null
-  const ratios = ringPt.map((pt, i) => pt / ringMm[i]).sort((a, b) => a - b)
-  return median(ratios)
-}
+export { drawnRingDiametersMm, ringDiametersMm, scaleFromRings } from "./plausibility"
 
 export type ValuesProblem =
   "rings" | "marks" | "center" | "circle" | "spread" | "teiler" | "details"
@@ -56,8 +29,6 @@ export type ValuesProblem =
 export type DetailsFromReading =
   { ok: true; details: DetailsInput; stand: string | null } | { ok: false; problem: ValuesProblem }
 
-/** jedes Verhältnis Punkt je mm höchstens so weit neben dem Median */
-const SCALE_TOLERANCE = 0.005
 /** Bild der ganzen Scheibe gegen Bild der Serie, je Schuss in mm */
 const PICTURE_TOLERANCE_MM = 0.05
 /** Trefferlage (abgeschnitten), Trefferkreis und Streuwert (gerundet) gegen die Lagen, in mm */

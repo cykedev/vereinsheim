@@ -1,0 +1,119 @@
+// Passt eine Lesung zur Disziplin der Scheibe? ([[meyton-printout]] „Werte lesen“). Rein. Das Scheibenbild erkennt
+// Spiegel an den gezeichneten Ringen: Ihre Verhältnisse sind je Scheibe eindeutig, gleich in welchem Maßstab das Bild
+// gedruckt ist. Ein anderes Scheibenbild ist ein Widerspruch (die Werte gehören zu einer anderen Scheibe). Schusszahl,
+// Serienlänge und Schreibweise der Summen sind nur Hinweise: Meyton kennt mehr Schüsse als das Soll (SF-08),
+// Zwischenausdrucke weniger, und übernommene Scheiben werten Probe als Training.
+
+import type { PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
+import { plannedShotsOf, seriesShotsOf } from "@vereinsheim/shot-core/discipline"
+import { TARGETS, type TargetId, type TargetImage } from "@vereinsheim/shot-core/targets"
+
+import type { Scoring } from "@/generated/prisma/client"
+
+const MM = 1000
+
+/** jedes Verhältnis Punkt je mm höchstens so weit neben dem Median */
+export const SCALE_TOLERANCE = 0.005
+/** mit weniger Ringen ist ein Bild kein Beleg für ein Scheibenbild */
+const MIN_RINGS = 4
+
+/** Durchmesser der Ringe der Scheibe in mm, absteigend: Ring 1 bis 10, dann der Innenzehner */
+export function ringDiametersMm(target: TargetImage): number[] {
+  return [...target.ringRadiiUm.map((r) => (2 * r) / MM), target.innerTen.diameterMm]
+}
+
+/**
+ * die Ringe, wie ein Trefferbild sie zeigt: gleiche Durchmesser einmal, wie der Leser sie zusammenfasst. Beim Luftgewehr
+ * sind Ring 10 und Innenzehn beide 0,5 mm, gezeichnet ist ein Kreis
+ */
+export function drawnRingDiametersMm(target: TargetImage): number[] {
+  return ringDiametersMm(target).filter(
+    (mm, i, all) => !all.slice(0, i).some((before) => Math.abs(before - mm) < 1e-9)
+  )
+}
+
+function median(sorted: readonly number[]): number {
+  const mid = sorted.length / 2
+  return sorted.length % 2 === 1 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/** Punkt je mm aus den gezeichneten Ringen (Median der Verhältnisse); null, wenn die Zahl der Ringe nicht passt */
+export function scaleFromRings(
+  ringPt: readonly number[],
+  ringMm: readonly number[]
+): number | null {
+  if (ringPt.length !== ringMm.length || ringPt.length === 0) return null
+  const ratios = ringPt.map((pt, i) => pt / ringMm[i]).sort((a, b) => a - b)
+  return median(ratios)
+}
+
+/** passen gezeichnete Ringe genau zu diesen Durchmessern? Jedes Verhältnis nahe am gemeinsamen Maßstab */
+export function ringsFit(ringPt: readonly number[], ringMm: readonly number[]): boolean {
+  const scale = scaleFromRings(ringPt, ringMm)
+  if (scale === null || !(scale > 0)) return false
+  return ringPt.every((pt, i) => Math.abs(pt / ringMm[i] / scale - 1) <= SCALE_TOLERANCE)
+}
+
+/**
+ * Das Scheibenbild eines Trefferbilds aus seinen Ringen: genau eins aus der Bibliothek passt → seine Id; keins →
+ * `other` (eine Scheibe, die Spiegel nicht kennt); zu wenige Ringe oder mehrere passen → null (nicht entscheidbar)
+ */
+export function recognizeTarget(ringDiametersPt: readonly number[]): TargetId | "other" | null {
+  if (ringDiametersPt.length < MIN_RINGS) return null
+  const fitting = (Object.keys(TARGETS) as TargetId[]).filter((id) =>
+    ringsFit(ringDiametersPt, drawnRingDiametersMm(TARGETS[id]))
+  )
+  if (fitting.length === 1) return fitting[0]
+  return fitting.length === 0 ? "other" : null
+}
+
+/** was Spiegel über die Disziplin einer Scheibe weiß */
+export interface DisciplineFacts {
+  targetId: TargetId | null
+  meytonId: number | null
+  /** wie gespeichert: null aus der DisziplinID, 0 keine feste (`plannedShotsOf`) */
+  plannedShots: number | null
+  /** wie gespeichert (`seriesShotsOf`) */
+  seriesShots: number | null
+  officialScoring: Scoring | null
+}
+
+/** ein Widerspruch: Die Werte gehören zu einer anderen Scheibe */
+export type FitProblem = "target"
+/** Hinweise, keine Widersprüche */
+export type FitNote = "shots" | "seriesLength" | "scoring"
+
+export function disciplineFit(
+  reading: PrintoutReading,
+  discipline: DisciplineFacts
+): { problem: FitProblem | null; notes: FitNote[] } {
+  const whole = reading.pictures[0]
+  const recognized = whole ? recognizeTarget(whole.ringDiametersPt) : null
+  const problem =
+    discipline.targetId !== null && recognized !== null && recognized !== discipline.targetId
+      ? "target"
+      : null
+
+  const notes: FitNote[] = []
+  if (!reading.probe) {
+    const planned = plannedShotsOf(discipline.meytonId, discipline.plannedShots)
+    if (planned !== null && reading.shots.length > planned) notes.push("shots")
+    const perSeries = seriesShotsOf(discipline.seriesShots, planned)
+    if (
+      perSeries !== null &&
+      reading.series.some(
+        (series, i) =>
+          series.shots > perSeries || (i < reading.series.length - 1 && series.shots !== perSeries)
+      )
+    )
+      notes.push("seriesLength")
+  }
+  // gespeicherte Lesungen vor v3 tragen keine Schreibweise
+  const notation = reading.notation as PrintoutReading["notation"] | undefined
+  if (
+    (notation === "tenthsFirst" && discipline.officialScoring === "rings") ||
+    (notation === "ringsFirst" && discipline.officialScoring === "decimal")
+  )
+    notes.push("scoring")
+  return { problem, notes }
+}
