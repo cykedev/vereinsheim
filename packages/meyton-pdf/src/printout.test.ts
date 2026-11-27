@@ -40,6 +40,7 @@ describe("readPrintout: die zwei Druckwege", () => {
       },
       producer: "Qt 5.12.8",
       creator: "Meyton Elektronik GmbH",
+      textChars: expect.any(Number),
     })
   })
 
@@ -200,6 +201,19 @@ describe("readPrintout: fehlende Angaben sind kein Fehler", () => {
     const printout = await readPrintout(await buildPdf({ pages: [header], info: QT_INFO }))
     expect(printout.id).toEqual({ kind: "missing" })
     expect(printout.createdAt?.epochMs).toBe(1790963532000)
+    expect(printout.textChars).toBeGreaterThan(0)
+  })
+
+  it("Zeichen ohne Leerraum über alle Seiten; ein PDF ohne Text hat keine", async () => {
+    const two = await readPrintout(
+      await buildPdf({
+        pages: [[{ str: "ID: ff914420", x: 57, y: 26 }], [{ str: "a b", x: 57, y: 26 }]],
+      })
+    )
+    expect(two.textChars).toBe("ID:ff914420".length + 2)
+    const empty = await readPrintout(await buildPdf({ pages: [[]], info: QT_INFO }))
+    expect(empty.textChars).toBe(0)
+    expect(empty.id).toEqual({ kind: "missing" })
   })
 
   it("ohne Metadaten: keine Zeit, kein Druckweg, die ID bleibt", async () => {

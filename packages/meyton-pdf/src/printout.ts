@@ -26,6 +26,8 @@ export interface Printout {
   createdAt: (PdfDate & { source: "info" | "xmp" }) | null
   producer: string | null
   creator: string | null
+  /** Zeichen ohne Leerraum über alle Seiten; 0 bei einem PDF ohne Text, etwa einem Scan ohne Texterkennung */
+  textChars: number
 }
 
 export interface ReadOptions {
@@ -159,6 +161,7 @@ export async function readPrintout(
       createdAt: creationDate(info, metadata),
       producer: shortText(info.Producer),
       creator: shortText(info.Creator),
+      textChars: pageTexts.join("").replace(/\s/g, "").length,
     }
   } catch (error) {
     if (error instanceof MeytonPdfError) throw error
