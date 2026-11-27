@@ -3,7 +3,7 @@ id: dependency-cooldown
 type: subsystem
 title: "Wartezeit für neue Pakete"
 aliases: ["Wartezeit für neue Pakete", "Cooldown für Abhängigkeiten"]
-keywords: [minimumReleaseAge, minimumReleaseAgeExclude, trustPolicy, no-downgrade, blockExoticSubdeps, cooldown, supply chain, Lieferkette, Supply-Chain-Angriff, kompromittiertes Paket, gestohlenes Token, npm before, Sicherheitsfix, CVE, Migrator, Abhängigkeiten aktualisieren]
+keywords: [trustpolicyignoreafter, herkunftsnachweis, provenance, trust downgrade, minimumReleaseAge, minimumReleaseAgeExclude, trustPolicy, no-downgrade, blockExoticSubdeps, cooldown, supply chain, Lieferkette, Supply-Chain-Angriff, kompromittiertes Paket, gestohlenes Token, npm before, Sicherheitsfix, CVE, Migrator, Abhängigkeiten aktualisieren]
 tags: [subsystem, security]
 part_of: ["[[monorepo]]"]
 governed_by: ["[[adr-015]]"]
@@ -33,6 +33,14 @@ Kompromittierte Versionen auf npm werden meist binnen Stunden entdeckt und zurü
   bricht ab, wenn sie vom Catalog abweichen. `--before` begrenzt auch die transitiven Pakete auf Versionen, die sieben
   Tage alt sind. Eine Version im Catalog ist nach der Regel von pnpm schon so alt, sie passt also immer.
 - **Nicht die Brücke:** Go legt jede Version in `go.sum` fest und löst nichts frei auf.
+
+## Herkunftsnachweis nur für junge Versionen
+
+`trustPolicyIgnoreAfter: 43200` (30 Tage, seit 27. November 2026): Die Prüfung auf einen schwächeren Herkunftsnachweis
+gilt nur für Versionen der letzten 30 Tage, dem Fenster eines gestohlenen Tokens. Ohne die Grenze hielt sie jede Änderung
+am Lockfile auf: pnpm prüft dabei auch alte Pakete neu, und Wartungs-Releases alter Linien (etwa `semver@6.3.1`,
+`eslint-import-resolver-typescript@3.10.1` in der Kette von `eslint-config-next`) haben keinen Nachweis, weil sie nach
+neueren Versionen mit Nachweis erschienen. Aufgefallen beim Update von Next.js auf 16.4.6, entschieden mit dem User.
 
 ## Ein dringender Sicherheitsfix
 

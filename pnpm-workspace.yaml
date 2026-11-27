@@ -12,6 +12,9 @@ minimumReleaseAgeExclude: []
 # Bricht ab, wenn eine Version mit schwächerem Herkunftsnachweis erscheint als ihre Vorgänger (typisch für ein
 # gestohlenes Token), und lässt transitive Pakete nur aus der Registry zu, nicht aus Git oder einer URL.
 trustPolicy: no-downgrade
+# Gilt für Versionen der letzten 30 Tage, dem Fenster eines gestohlenen Tokens. Ältere ohne Nachweis sind meist
+# Wartungs-Releases alter Linien (etwa semver 6.3.1) und hielten sonst jede Änderung am Lockfile auf.
+trustPolicyIgnoreAfter: 43200
 blockExoticSubdeps: true
 
 # Catalog = zentrale Versionsquelle für geteilte Dependencies (ADR-015: Drift
@@ -33,7 +36,7 @@ catalog:
   class-variance-authority: "0.7.1"
   clsx: "2.1.1"
   lucide-react: "1.61.0"
-  next: "16.4.3"
+  next: "16.4.6"
   next-auth: "4.24.15"
   next-themes: "0.4.6"
   pg: "8.23.1"
