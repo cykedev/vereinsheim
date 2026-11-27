@@ -149,8 +149,8 @@ Urteil (`printoutReading`):
     `ringsFirst` und `decimal`.
   - `detailsFromReading` ruft `disciplineFit` zuerst; ein Problem → `{ ok: false, problem }` (die Lesung bleibt
     gespeichert, Status `inconsistent`, wie heute bei „passt nicht zur Disziplin“).
-  - **Änderung bei der Umsetzung (27. November 2026):** Fatal ist nur `target`. `shots` und `seriesLength` werden wie
-    `scoring` Hinweise (`notes`): Meyton kennt mehr Schüsse als das Soll (SF-08), Zwischenausdrucke weniger, und
+  - **Änderung bei der Umsetzung (27. November 2026):** Fatal ist nur `target`. Schusszahl, Serienlänge und Wertung
+    prüft `disciplineFit` nicht (nach dem Review ohne Hinweise, sie hatten keinen Verwender): Meyton kennt mehr Schüsse als das Soll (SF-08), Zwischenausdrucke weniger, und
     übernommene Treffsicher-Scheiben werten Probe-Ausdrucke als Training. Da v3 alle gespeicherten Ausdrucke neu
     liest und eine Scheibe ohne passenden Ausdruck ihre Werte verliert, hätte eine harte Schusszahl bestehende Werte
     gekostet. Ein anderes Scheibenbild war schon bisher eine Ablehnung (`rings`), jetzt mit eigenem Grund.

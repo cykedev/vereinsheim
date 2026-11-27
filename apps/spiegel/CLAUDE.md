@@ -408,14 +408,16 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
     `idConflict` (mehrere Ausdrucke); die Texte in `fetch-card/texts.ts` nennen je den Weg. Die Werte kommen als
     `PrintoutValuesRead` mit (Version des Lesers, Layout, Status, Lesung); `write: false` liest nur (Probelauf).
   - Werte vom Ausdruck ([[meyton-printout]] „Werte lesen“): `plausibility.ts` (rein: Scheibenbild aus den gezeichneten
-    Ringen, `disciplineFit`: nur ein anderes Scheibenbild ist ein Widerspruch, Schusszahl, Serienlänge und Wertung sind
-    Hinweise; `DISCIPLINE_FACTS_SELECT`/`disciplineFacts` für die Aufrufer), `values.ts` (rein: `detailsFromReading`
-    gestuft, mit Maßstab aus den Ringen, Lagen, Prüfung von Trefferlage, Trefferkreis, Streuwert und Teilern; passen
-    nur die Lagen nicht, gelten die Werte ohne sie, `dropped`; `readingOrder`), `apply.ts`
+    Ringen, auch wenn die Bilder wegfielen (`targetRingsPt`); `disciplineFit`: nur ein anderes Scheibenbild ist ein
+    Widerspruch, die Schusszahl nicht; `DISCIPLINE_FACTS_SELECT`/`disciplineFacts` für die Aufrufer), `values.ts`
+    (rein: `detailsFromReading` gestuft, mit Maßstab aus den Ringen, Lagen, Prüfung von Trefferlage, Trefferkreis,
+    Streuwert und Teilern; passen nur die Lagen nicht, gelten die Werte ohne sie, `dropped`; `storedReading` liest
+    gespeicherte Lesungen jeder Version; `readingOrder`, `withPositionsFirst`: bei gleichen Werten zuerst der Ausdruck
+    mit Lagen), `apply.ts`
     (`applyPrintoutValues` unter der Sperre der Scheibe, Herkunft `pdf`, Standnummer), `reread.ts` (neu lesen bei neuer
     `READER_VERSION`, beim Start und stündlich, höchstens 50, in Tests mit `siteId`: die Dev-Datenbank ist eine
-    Prod-Kopie). `attachPrintout` schreibt die Spalten der Werte auch beim erneuten Anhängen (`writePrintoutValues`: ein
-    Lesefehler überschreibt nie `ok`). Eine Lesung, die nur nicht zur Disziplin passt, bleibt (`inconsistent` mit
+    Prod-Kopie). `attachPrintout` schreibt die Spalten der Werte auch beim erneuten Anhängen (`writePrintoutValues`: nur eine
+    stimmige Lesung überschreibt `ok`; nach einer Ablehnung rückt nur die Version vor, nach einem Lesefehler nicht). Eine Lesung, die nur nicht zur Disziplin passt, bleibt (`inconsistent` mit
     Lesung); `recomputeDisciplineCard` wendet sie nach einer anderen Disziplin neu an.
   - `attachPrintout(tx, file, cardId)` legt die Zeile in der Transaktion des Aufrufers an: Ein Ausdruck hängt immer an
     einer Scheibe. `printoutFile` liest die Datei nur für den Besitzer und nur wie die Seite der Scheibe (`VISIBLE_CARD`:

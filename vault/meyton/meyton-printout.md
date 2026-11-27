@@ -113,7 +113,8 @@ baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass ei
   der Werte fort; eine Folgezeile mit einem Stück links davon beendet die Liste.
 - **Schreibweise der Summen** (SF-82, `notation.ts`): Zahlen bleiben roh mit ihrer Schreibweise (`PrintedSum`). Eine
   Zahl mit Nachkommastelle ist Zehntel. Freihand druckt Ringe zuerst („88 (92.7)“), Auflage Zehntel zuerst
-  („294.0 (279)“); die Schreibweise eines Ausdrucks folgt aus seinen eindeutigen Summen. Zwei ganze Zahlen („0 (469)“)
+  („294.0 (279)“); die Schreibweise eines Ausdrucks folgt aus seinen eindeutigen Summen, nur ohne sie aus der Zeile
+  „Serien:“. Eine Zeile „Serien:“ mit Kommazahlen ist immer Zehntel. Zwei ganze Zahlen („0 (469)“)
   deutet nur sie; ohne sie bleibt die Summe ungelesen. Im Modus Probe gilt eine gedruckte 0 als nicht gedruckt. Beide
   Schreibweisen auf einem Ausdruck: `notation`.
 - **Layout** nur nach dem Erzeuger: `GPL Ghostscript …` → `ghostscript`, `Qt …` → `qt`, sonst `unknown`. Ein
@@ -133,9 +134,9 @@ baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass ei
   gezeichneten Ringen (`recognizeTarget`: jeder Ring der Scheibe im gemeinsamen Maßstab, je Verhältnis höchstens 0,5 %
   daneben; bis zu zwei zusätzliche Kreise, etwa eine zweite Innenzehn, zählen nicht). Ein anderes Scheibenbild als das
   der Disziplin gibt keine Werte (`target`), auch bei einer Disziplin ohne Scheibenbild der Bibliothek, wenn das Bild LP
-  oder LG zeigt. Schusszahl über dem Soll, ungleiche Serien und eine Schreibweise gegen die Wertung der Disziplin sind
-  nur Hinweise (`notes`): Meyton kennt Schüsse über dem Soll (SF-08), Zwischenausdrucke weniger, und übernommene
-  Scheiben werten Probe als Training.
+  oder LG zeigt. Geprüft werden die Ringe der ganzen Scheibe auch dann, wenn die Bilder wegfielen (`targetRingsPt`). Die
+  Schusszahl ist kein Widerspruch: Meyton kennt Schüsse über dem Soll (SF-08), Zwischenausdrucke weniger, und
+  übernommene Scheiben werten Probe als Training.
 - **Lagen** (`detailsFromReading` in Spiegel): Maßstab und Mitte jedes Bilds aus seinen Ringen
   (`drawnRingDiametersMm`, `matchRings`), Lage je Schuss aus dem Bild seiner Serie auf 10 µm, gegengeprüft am Bild der
   ganzen Scheibe (0,05 mm). Dann Trefferlage (Schwerpunkt, je Achse 0,02 mm), Trefferkreis (kleinster Kreis plus
@@ -156,6 +157,10 @@ baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass ei
   passt er nicht zur Disziplin, der nächste. Gibt keiner Werte, verliert die Scheibe ihre Werte vom Ausdruck (neue
   Revision ohne Angaben). Ändert der Schütze die Disziplin oder der Admin deren Scheibenbild oder Schusszahl, wendet
   Spiegel die gespeicherten Lesungen neu an (`recomputeDisciplineCard`).
+- **Eine stimmige Lesung bleibt:** Nur eine stimmige Lesung überschreibt eine stimmige (`writePrintoutValues`). Lehnt
+  eine neue Version des Lesers einen Ausdruck ab, der vorher stimmte, bleibt die alte Lesung, und nur die Version rückt
+  vor; nach einem Lesefehler nicht (ein späterer Lauf versucht es noch einmal). Bei zwei Ausdrucken mit gleichen Werten
+  gibt der mit Lagen die Werte (`withPositionsFirst`).
 - **Neu lesen:** Beim Start und stündlich liest Spiegel Ausdrucke mit einer anderen oder keiner Version des Lesers neu
   (höchstens 50 je Lauf, nur Scheiben vom Ausdruck ohne Brücke, nicht wartend, nicht im Papierkorb). Läuft der Server
   mit zu altem Node, endet der Lauf und die Zeilen bleiben für später. Ein anderer Fehler beim Lesen (Zeit, Speicher)
