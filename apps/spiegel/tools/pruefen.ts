@@ -32,6 +32,7 @@ import { startServer } from "@vereinsheim/pruefen/server"
 import { DEMO_EMAIL } from "./demo-account"
 import { login, pickCard } from "./demo-session"
 import { diary } from "./pruefen-diary"
+import { fetchErrorText } from "../src/lib/fetch-card/texts"
 import { samplePrintout } from "./printout-sample"
 
 /** mit `--start`: der eigene Produktions-Server aus `.next` dieses Checkouts (nach `build` bzw. `pnpm check`) */
@@ -1198,6 +1199,29 @@ async function fetchCards(page: Page) {
       attached,
       await page.ev<string>(`location.pathname`)
     )
+
+    // kein Ausdruck: eine leere Datei und ein Foto sagen, was sie sind und was stattdessen geht
+    const empty = join(dir, "leer.pdf")
+    await writeFile(empty, new Uint8Array(0))
+    const photo = join(dir, "foto.png")
+    await writeFile(photo, Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    for (const [file, problem] of [
+      [empty, "empty"],
+      [photo, "image"],
+    ] as const) {
+      await page.goto(`${BASE}/scan`)
+      await page.setFiles(`$("#fetch-upload")`, [file])
+      const text = fetchErrorText(problem)
+      const shown = await page.waitFor(
+        `($("main")?.innerText ?? "").includes(${JSON.stringify(text)})`,
+        15_000
+      )
+      check(
+        `PDF hochladen: ${problem === "empty" ? "leere Datei" : "Foto"} mit Meldung und Weg`,
+        shown,
+        await page.ev<string>(`location.pathname`)
+      )
+    }
 
     // getippte ID: Blatt, anlegen, Ausdruck ohne PDF, Auftrag wartet
     await page.goto(`${BASE}/scan`)
