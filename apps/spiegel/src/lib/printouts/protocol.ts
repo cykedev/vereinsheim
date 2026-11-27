@@ -5,6 +5,8 @@
 // pdf.js baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne die Zeit zu prüfen.
 
 import { MEYTON_PDF_ERROR_CODES } from "@vereinsheim/meyton-pdf/errors"
+import { DEFAULT_LIMITS } from "@vereinsheim/meyton-pdf/limits"
+import { CHECK_IDS } from "@vereinsheim/meyton-pdf/reading"
 import { z } from "zod"
 
 export const READY_LINE = '{"ready":true}'
@@ -59,6 +61,7 @@ const teiler = z
   .max(10)
   .nullable()
 const layout = z.enum(["ghostscript", "qt", "unknown"])
+const checkId = z.enum(CHECK_IDS)
 const discipline = z.string().max(READING_LIMITS.discipline).nullable()
 
 export const readingSchema = z.object({
@@ -107,6 +110,12 @@ export const readingSchema = z.object({
       })
     )
     .max(READING_LIMITS.pictures),
+  pages: z.number().int().min(1).max(DEFAULT_LIMITS.maxPages),
+  notation: z.enum(["ringsFirst", "tenthsFirst", "unknown", "mixed"]),
+  dropped: z.array(checkId).max(CHECK_IDS.length),
+  checks: z
+    .array(z.object({ id: checkId, outcome: z.enum(["pass", "fail", "absent"]) }))
+    .max(CHECK_IDS.length),
 })
 
 export const valuesSchema = z.discriminatedUnion("kind", [
@@ -118,10 +127,14 @@ export const valuesSchema = z.discriminatedUnion("kind", [
       "empty",
       "mode",
       "shotValue",
+      "pages",
       "series",
+      "notation",
       "sums",
       "innerTens",
       "counts",
+      "unconfirmed",
+      // bis Version 2 des Lesers: Marken und Teiler verwarfen die ganze Lesung
       "marks",
       "teilerRefs",
     ]),

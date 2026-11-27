@@ -446,6 +446,8 @@ export function valuesOf(
     shots: text.series.flatMap((s) => s.shots),
     pictures,
     layout: text.layout,
+    pages: 1,
+    laterPageHead: false,
   }
 }
 

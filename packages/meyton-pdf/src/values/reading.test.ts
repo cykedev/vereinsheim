@@ -180,7 +180,7 @@ describe("printoutReading: ein Widerspruch, keine Werte", () => {
     const spec = base()
     spec.series = []
     spec.pictures = []
-    expect(await reading(spec)).toEqual({
+    expect(await reading(spec)).toMatchObject({
       kind: "rejected",
       layout: "qt",
       problem: "empty",
@@ -236,11 +236,19 @@ describe("printoutReading: ein Widerspruch, keine Werte", () => {
       shots: [series(1), series(3)].flatMap((s) => s.shots),
       pictures: [],
       layout: [],
+      pages: 1,
+      laterPageHead: false,
     }
     expect(problemOf(printoutReading(values, { producer: null }))).toBe("series")
     values.series = [series(1), series(2)]
     values.shots = values.series.flatMap((s) => s.shots)
+    // nichts bestätigt die zwei Werte: keine Summe, kein Zähler, kein Bild
+    expect(problemOf(printoutReading(values, { producer: null }))).toBe("unconfirmed")
+    values.counts = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     expect(problemOf(printoutReading(values, { producer: null }))).toBe("ok")
+    values.mode = "Probe"
+    values.series = [series(1), series(3)]
+    expect(problemOf(printoutReading(values, { producer: null }))).toBe("series")
   })
 
   it("Summe einer Serie, Zeile „Serien“, Ergebnis: sums", async () => {
@@ -262,29 +270,87 @@ describe("printoutReading: ein Widerspruch, keine Werte", () => {
     expect(problemOf(await reading({ ...base(), innerTens: "4" }))).toBe("innerTens")
   })
 
-  it("Zähler verschoben oder mit 12 Feldern: counts", async () => {
+  it("Zähler verschoben: counts; mit 12 Feldern nicht geprüft", async () => {
     const shifted = base()
     const counts = shifted.counts!.split(" ").map(Number)
     counts[0] += 1
     counts[1] -= 1
     shifted.counts = counts.join(" ")
     expect(problemOf(await reading(shifted))).toBe("counts")
-    expect(problemOf(await reading({ ...base(), counts: `${base().counts} 0` }))).toBe("counts")
+    const twelve = await reading({ ...base(), counts: `${base().counts} 0` })
+    expect(problemOf(twelve)).toBe("ok")
+    if (twelve.kind === "ok")
+      expect(twelve.reading.checks).toContainEqual({ id: "counts", outcome: "absent" })
   })
 
-  it("Marken fehlen im Bild der Scheibe oder einer Serie: marks", async () => {
+  it("nichts bestätigt die Werte: unconfirmed", async () => {
+    const spec = base()
+    delete spec.result
+    delete spec.seriesLine
+    delete spec.counts
+    spec.pictures = []
+    spec.series = spec.series!.map(({ sum: _sum, ...rest }) => rest)
+    expect(problemOf(await reading(spec))).toBe("unconfirmed")
+  })
+})
+
+describe("printoutReading: Lagen passen nicht, Werte bleiben", () => {
+  const base = () => valued("qt", "Wertung", [SERIES_A, SERIES_B])
+
+  it("Marken fehlen im Bild der Scheibe oder einer Serie: ohne Bilder", async () => {
     const whole = base()
     whole.pictures![0] = { holes: holes(19) }
-    expect(problemOf(await reading(whole))).toBe("marks")
     const series = base()
     series.pictures![2] = { holes: holes(9, 10), firstShot: 11 }
-    expect(problemOf(await reading(series))).toBe("marks")
+    for (const spec of [whole, series]) {
+      const result = await reading(spec)
+      expect(result.kind).toBe("ok")
+      if (result.kind !== "ok") continue
+      expect(result.reading.dropped).toEqual(["marks"])
+      expect(result.reading.pictures).toEqual([])
+      expect(result.reading.shots).toHaveLength(20)
+      expect(result.reading.total).toEqual({ rings: 185, decimalTenths: 1937 })
+      expect(result.reading.bestTeiler).not.toBeNull()
+    }
   })
 
-  it("Teiler mit Schussnummer außerhalb der Schüsse: teilerRefs", async () => {
-    expect(problemOf(await reading({ ...base(), widest: "1520 (21.)" }))).toBe("teilerRefs")
+  it("Teiler mit Schussnummer außerhalb der Schüsse: ohne Teiler und Bilder", async () => {
+    const widest = { ...base(), widest: "1520 (21.)" }
     const series = base()
     series.series![0].best = "88.1 (0.)"
-    expect(problemOf(await reading(series))).toBe("teilerRefs")
+    for (const spec of [widest, series]) {
+      const result = await reading(spec)
+      expect(result.kind).toBe("ok")
+      if (result.kind !== "ok") continue
+      expect(result.reading.dropped).toEqual(["teilerRefs"])
+      expect(result.reading.pictures).toEqual([])
+      expect(result.reading.bestTeiler).toBeNull()
+      expect(result.reading.widestTeiler).toBeNull()
+      expect(result.reading.series.every((s) => s.bestTeiler === null)).toBe(true)
+    }
+  })
+
+  it("jede Prüfung steht in der Lesung, in ihrer Folge", async () => {
+    const result = await reading(base())
+    expect(result.kind).toBe("ok")
+    if (result.kind !== "ok") return
+    expect(result.reading.checks.map((c) => c.id)).toEqual([
+      "shots",
+      "mode",
+      "shotValue",
+      "pages",
+      "series",
+      "notation",
+      "seriesSums",
+      "seriesList",
+      "result",
+      "counts",
+      "innerTens",
+      "marks",
+      "teilerRefs",
+    ])
+    expect(result.reading.checks.every((c) => c.outcome === "pass")).toBe(true)
+    expect(result.reading.dropped).toEqual([])
+    expect(result.reading.pages).toBe(1)
   })
 })

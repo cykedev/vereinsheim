@@ -124,4 +124,8 @@ export interface PrintoutValues {
   pictures: Picture[]
   /** die erkannten Beschriftungen, in der Reihenfolge des Ausdrucks */
   layout: string[]
+  /** Seiten, aus denen die Werte stammen */
+  pages: number
+  /** auf einer späteren Seite steht ein Kopf mit Beschriftungen: ein zweiter Ausdruck in derselben Datei */
+  laterPageHead: boolean
 }

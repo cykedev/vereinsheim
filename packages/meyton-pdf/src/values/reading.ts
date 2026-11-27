@@ -1,20 +1,37 @@
-// Die Lesung eines Ausdrucks: was Spiegel aus den Werten übernimmt, nachdem sie sich selbst geprüft haben
-// ([[meyton-printout]] „Werte lesen“). Rein, ohne pdf.js: Der Kindprozess liest mit `readPrintoutValues`, die App prüft
-// und speichert nur die Lesung. Jeder Widerspruch zwischen gelesenen Werten und gedruckten Summen, Zählern und Marken
-// ergibt `rejected` mit festem Grund; geraten wird nie. Gedruckte Felder, die fehlen, prüft die Lesung nicht.
+// Die Lesung eines Ausdrucks: was Spiegel aus den Werten übernimmt, nachdem sie sich am Prüfkatalog bewährt haben
+// ([[meyton-printout]] „Werte lesen“, `checks.ts`). Rein, ohne pdf.js: Der Kindprozess liest mit `readPrintoutValues`,
+// die App prüft und speichert nur die Lesung. Großzügig beim Lesen, streng beim Übernehmen: Ein Widerspruch im Kern
+// (Werte, Serien, Summen, Zähler) ergibt `rejected` mit festem Grund; Werte, die keine zweite Angabe bestätigt, ebenso.
+// Passen nur Trefferbild oder Teiler nicht, bleiben die Werte ohne sie (`dropped`). Geraten wird nie.
 //
 // Die Lesung enthält keinen Namen, keine Nummer, keine ID und kein Datum (ADR-029).
 
+import {
+  CONFIRMING,
+  PROBE_MODES,
+  picturedSeries,
+  runChecks,
+  totals,
+  valuesOfSeries,
+  type CheckId,
+  type CheckOutcome,
+  type CheckResult,
+  type SumInterpreter,
+} from "./checks"
+import type { SumNotation } from "./notation"
 import type {
   CenterMm,
   PointPt,
   PrintedNumber,
   PrintedSum,
   PrintoutValues,
-  SeriesValues,
   SpreadValue,
   TeilerRef,
 } from "./types"
+
+export { CHECK_IDS, ringOf } from "./checks"
+export type { CheckId, CheckOutcome } from "./checks"
+export type { SumNotation } from "./notation"
 
 /**
  * Version des Lesers der Werte; steigt sie, liest Spiegel gespeicherte Ausdrucke neu. Sie steigt auch, wenn Spiegel
@@ -36,12 +53,34 @@ export type ReadingProblem =
   | "empty"
   | "mode"
   | "shotValue"
+  | "pages"
   | "series"
+  | "notation"
   | "sums"
   | "innerTens"
   | "counts"
-  | "marks"
-  | "teilerRefs"
+  | "unconfirmed"
+
+/** der Grund einer Ablehnung je Prüfung des Kerns; die drei Summen-Prüfungen teilen sich `sums` */
+const PROBLEM_OF: Readonly<Partial<Record<CheckId, ReadingProblem>>> = {
+  shots: "empty",
+  mode: "mode",
+  shotValue: "shotValue",
+  pages: "pages",
+  series: "series",
+  notation: "notation",
+  seriesSums: "sums",
+  seriesList: "sums",
+  result: "sums",
+  counts: "counts",
+  innerTens: "innerTens",
+}
+
+/** ein Ergebnis des Prüfkatalogs, wie es die Lesung trägt */
+export interface ReadingCheck {
+  id: CheckId
+  outcome: CheckOutcome
+}
 
 export interface ReadingShot {
   /** Nummer der gedruckten Serie */
@@ -89,6 +128,14 @@ export interface PrintoutReading {
   widestTeiler: TeilerRef[] | null
   /** `pictures[0]` die ganze Scheibe, danach je Serie aus `series` eins; leer ohne Trefferbild */
   pictures: ReadingPicture[]
+  /** Seiten des Ausdrucks */
+  pages: number
+  /** Schreibweise der Summen (`notation.ts`) */
+  notation: SumNotation
+  /** Prüfungen der Lagen, die nicht passten: Trefferbild und Teiler fehlen dann in der Lesung */
+  dropped: CheckId[]
+  /** jedes Ergebnis des Prüfkatalogs, in seiner Folge */
+  checks: ReadingCheck[]
 }
 
 export type ReadingResult =
@@ -98,26 +145,9 @@ export type ReadingResult =
       layout: PrintoutLayout
       problem: ReadingProblem
       discipline: string | null
+      checks: ReadingCheck[]
     }
 
-const PROBE_MODES = new Set(["Probe", "Vorbereitung/Probe"])
-const SCORED_MODE = "Wertung"
-const MAX_VALUE = 109
-const INNER_TEN_FROM = 100
-
-/** Ring eines Werts wie bei Meyton: die ganze Zahl, höchstens 10 */
-export const ringOf = (decimalTenths: number) => Math.min(10, Math.floor(decimalTenths / 10))
-
-const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
-const sameList = (a: readonly number[], b: readonly number[]) =>
-  a.length === b.length && a.every((value, i) => value === b[i])
-
-/** Ringe und Zehntel der Werte, wie Meyton sie summiert */
-function totals(values: readonly number[]) {
-  return { rings: sum(values.map(ringOf)), decimalTenths: sum(values) }
-}
-
-/** stimmt eine gedruckte Summe? Fehlende Teile prüft sie nicht */
 /** Ringe zuerst, Zehntel in Klammern; eine Summe mit Komma vorn gilt als nicht gedruckt */
 function legacySum(sum: PrintedSum | null): { rings: number | null; tenths: number | null } | null {
   if (sum === null || sum.first?.decimals === 1) return null
@@ -127,131 +157,57 @@ function legacySum(sum: PrintedSum | null): { rings: number | null; tenths: numb
   }
 }
 
-/** die Zeile „Serien:“ in ganzen Ringen; mit einer Kommazahl nicht gedruckt */
-const legacyRings = (list: readonly PrintedNumber[] | null) =>
-  list !== null && list.every((n) => n.decimals === 0) ? list.map((n) => n.tenths / 10) : null
-
-function sumFits(
-  printed: { rings: number | null; tenths: number | null } | null,
-  values: readonly number[]
-) {
-  if (printed === null) return true
-  const actual = totals(values)
-  return (
-    (printed.rings === null || printed.rings === actual.rings) &&
-    (printed.tenths === null || printed.tenths === actual.decimalTenths)
-  )
+/** die Deutung bis v2: Ringe zuerst, Zeile „Serien:“ nur in ganzen Ringen */
+const LEGACY: SumInterpreter = {
+  notation: "unknown",
+  sum: legacySum,
+  list: (list: readonly PrintedNumber[] | null) =>
+    list !== null && list.every((n) => n.decimals === 0)
+      ? { rings: list.map((n) => n.tenths / 10) }
+      : null,
 }
 
 /**
- * Welche gedruckten Serien die Bilder je Serie tragen: alle oder nur die mit Schüssen. Ohne Bilder je Serie leer; null,
- * wenn keine Zuordnung passt.
- */
-function picturedSeries(
-  values: PrintoutValues,
-  withShots: readonly SeriesValues[]
-): readonly SeriesValues[] | null {
-  const perSeries = values.pictures.slice(1)
-  if (perSeries.length === 0) return []
-  for (const candidate of [values.series, withShots]) {
-    if (
-      candidate.length === perSeries.length &&
-      candidate.every((series, i) => perSeries[i].holes.length === series.shots.length)
-    )
-      return candidate
-  }
-  return null
-}
-
-/**
- * Prüft die Werte eines Ausdrucks in sich und baut die Lesung. Folge der Prüfungen: Schüsse da, Modus, Werte,
- * Serien (Wertung), Summen, Innenzehner, Zähler, Marken, Schussnummern der Teiler.
+ * Prüft die Werte eines Ausdrucks am Prüfkatalog und baut die Lesung: abgelehnt bei einem `fail` im Kern oder ohne
+ * bestätigende Prüfung; sonst die Werte, ohne Trefferbild und Teiler, wenn eine Prüfung der Lagen fiel.
  */
 export function printoutReading(
   values: PrintoutValues,
   meta: { producer: string | null }
 ): ReadingResult {
   const layout = layoutOf(meta)
+  const interpret = LEGACY
+  const results: CheckResult[] = runChecks(values, interpret)
+  const checks = results.map(({ id, outcome }) => ({ id, outcome }))
   const reject = (problem: ReadingProblem): ReadingResult => ({
     kind: "rejected",
     layout,
     problem,
     discipline: values.discipline,
+    checks,
   })
 
-  const shots = values.shots
-  if (shots.length === 0) return reject("empty")
+  const failed = results.find((r) => r.part === "core" && r.outcome === "fail")
+  if (failed) return reject(PROBLEM_OF[failed.id] ?? "sums")
+  if (!results.some((r) => CONFIRMING.has(r.id) && r.outcome === "pass"))
+    return reject("unconfirmed")
+  const dropped = results
+    .filter((r) => r.part === "positions" && r.outcome === "fail")
+    .map((r) => r.id)
+  const keepPictures = dropped.length === 0
+  const keepTeiler = !dropped.includes("teilerRefs")
 
+  const shots = values.shots
+  const all = shots.map((shot) => shot.value)
   const mode = values.mode?.trim() ?? null
   const probe = mode !== null && PROBE_MODES.has(mode)
-  if (!probe && mode !== SCORED_MODE) return reject("mode")
-
-  if (
-    shots.some(
-      (shot) =>
-        !Number.isInteger(shot.value) ||
-        shot.value < 0 ||
-        shot.value > MAX_VALUE ||
-        (shot.innerTen && shot.value < INNER_TEN_FROM)
-    )
-  )
-    return reject("shotValue")
-
-  if (!probe) {
-    const numbers = values.series.map((series) => series.number)
-    if (!numbers.every((number, i) => number === i + 1)) return reject("series")
-  }
-
-  const all = shots.map((shot) => shot.value)
-  const valuesOf = (series: SeriesValues) => series.shots.map((shot) => shot.value)
-  if (!values.series.every((series) => sumFits(legacySum(series.sum), valuesOf(series))))
-    return reject("sums")
-  const seriesRings = legacyRings(values.seriesList)
-  if (
-    seriesRings !== null &&
-    !sameList(
-      seriesRings,
-      values.series.map((series) => totals(valuesOf(series)).rings)
-    ) &&
-    !sameList(
-      seriesRings,
-      values.series.filter((s) => s.shots.length > 0).map((s) => totals(valuesOf(s)).rings)
-    )
-  )
-    return reject("sums")
-  if (!sumFits(legacySum(values.result), all)) return reject("sums")
-
-  if (values.innerTens !== null && values.innerTens !== shots.filter((s) => s.innerTen).length)
-    return reject("innerTens")
-
-  if (values.counts !== null) {
-    // Zähler von 10 bis 0; eine Trainingsscheibe druckt 12 Felder, die Regel kennt sie nicht
-    if (values.counts.length !== 11) return reject("counts")
-    const counted = values.counts.map((_, i) => all.filter((v) => ringOf(v) === 10 - i).length)
-    if (!sameList(values.counts, counted)) return reject("counts")
-  }
-
   const withShots = values.series.filter((series) => series.shots.length > 0)
-  let pictured: readonly SeriesValues[] = []
-  if (values.pictures.length > 0) {
-    if (values.pictures[0].holes.length !== shots.length) return reject("marks")
-    const matched = picturedSeries(values, withShots)
-    if (matched === null) return reject("marks")
-    pictured = matched
-  }
-
-  const refs = [
-    ...(values.bestTeiler ?? []),
-    ...(values.widestTeiler ?? []),
-    ...values.series.flatMap((series) => series.bestTeiler ?? []),
-  ]
-  if (refs.some((ref) => !Number.isInteger(ref.shot) || ref.shot < 1 || ref.shot > shots.length))
-    return reject("teilerRefs")
+  const pictured = keepPictures ? (picturedSeries(values, withShots) ?? []) : []
 
   // die Bilder der Serien in der Folge von `series`; Serien ohne Schüsse tragen kein Bild
   const pictureOf = new Map(pictured.map((series, i) => [series, values.pictures[i + 1]]))
   const pictures =
-    values.pictures.length === 0
+    !keepPictures || values.pictures.length === 0
       ? []
       : [
           values.pictures[0],
@@ -273,23 +229,27 @@ export function printoutReading(
       series: withShots.map((series) => ({
         number: series.number,
         shots: series.shots.length,
-        ...totals(valuesOf(series)),
+        ...totals(valuesOfSeries(series)),
         centerMm: series.centerMm,
         hitCircleMm: series.hitCircleMm,
         spread: series.spread,
-        bestTeiler: series.bestTeiler,
+        bestTeiler: keepTeiler ? series.bestTeiler : null,
       })),
       total: probe ? null : totals(all),
       centerMm: values.centerMm,
       hitCircleMm: values.hitCircleMm,
       spread: values.spread,
-      bestTeiler: values.bestTeiler,
-      widestTeiler: values.widestTeiler,
+      bestTeiler: keepTeiler ? values.bestTeiler : null,
+      widestTeiler: keepTeiler ? values.widestTeiler : null,
       pictures: pictures.map((picture) => ({
         centerPt: { x: picture.center.x, y: picture.center.y },
         ringDiametersPt: [...picture.ringDiametersPt],
         holesPt: picture.holes.map((hole) => ({ x: hole.x, y: hole.y })),
       })),
+      pages: values.pages,
+      notation: interpret.notation,
+      dropped,
+      checks,
     },
   }
 }

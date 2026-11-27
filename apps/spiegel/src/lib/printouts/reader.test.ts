@@ -149,8 +149,17 @@ describe("readPrintoutIsolated: Werte", () => {
       bestTeiler: null,
       widestTeiler: null,
       pictures: [],
+      pages: 1,
+      notation: "ringsFirst",
+      dropped: ["marks"],
+      checks: [{ id: "shots", outcome: "pass" }],
     }
     expect(readingSchema.safeParse(reading).success).toBe(true)
+    expect(readingSchema.safeParse({ ...reading, pages: 11 }).success).toBe(false)
+    expect(readingSchema.safeParse({ ...reading, dropped: ["name"] }).success).toBe(false)
+    expect(
+      readingSchema.safeParse({ ...reading, checks: [{ id: "shots", outcome: "maybe" }] }).success
+    ).toBe(false)
     expect(
       readingSchema.safeParse({ ...reading, shots: Array.from({ length: 201 }, () => shot) })
         .success

@@ -78,6 +78,8 @@ function values(overrides: Partial<PrintoutValues>): PrintoutValues {
     shots: [],
     pictures: [],
     layout: [],
+    pages: 1,
+    laterPageHead: false,
     ...overrides,
   }
 }
