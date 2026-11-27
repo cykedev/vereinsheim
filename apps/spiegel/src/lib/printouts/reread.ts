@@ -1,5 +1,5 @@
 // Gespeicherte Ausdrucke neu lesen, wenn der Leser der Werte eine neue Version hat ([[meyton-printout]] „Werte lesen“):
-// nur an Scheiben vom Ausdruck ohne Brücke, sichtbar für ihren Besitzer (nicht wartend, nicht im Papierkorb), die
+// nur an Scheiben ohne Brücke (vom Ausdruck oder aus Treffsicher), sichtbar für ihren Besitzer (nicht wartend, nicht im Papierkorb), die
 // ältesten zuerst, höchstens `limit` je Lauf. Je Ausdruck liest der Kindprozess die Datei, die Zeile bekommt die neuen
 // Werte, und die Scheibe nimmt sie in derselben Transaktion an (`applyPrintoutValues`).
 
@@ -42,7 +42,9 @@ export async function rereadOutdatedPrintouts(
       OR: [{ readerVersion: null }, { readerVersion: { not: READER_VERSION } }],
       card: {
         is: {
-          origin: "pdf",
+          // Scheiben vom Ausdruck und aus Treffsicher, beide ohne Brücke: Die übernehmen einen Ausdruck nur, wenn er zu
+          // ihrem eingetragenen Ergebnis passt (`applyPrintoutValues`)
+          origin: { in: ["pdf", "treffsicher"] },
           sourceId: null,
           deletedAt: null,
           ownerPending: false,

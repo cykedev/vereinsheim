@@ -414,7 +414,7 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
     Streuwert und Teilern; passen nur die Lagen nicht, gelten die Werte ohne sie, `dropped`; `storedReading` liest
     gespeicherte Lesungen jeder Version; `readingOrder`, `withPositionsFirst`: bei gleichen Werten zuerst der Ausdruck
     mit Lagen), `apply.ts`
-    (`applyPrintoutValues` unter der Sperre der Scheibe, Herkunft `pdf`, Standnummer), `reread.ts` (neu lesen bei neuer
+    (`applyPrintoutValues` unter der Sperre der Scheibe, Herkunft `pdf`, Standnummer), `reread.ts` (an Scheiben vom Ausdruck und aus Treffsicher ohne Brücke; neu lesen bei neuer
     `READER_VERSION`, beim Start und stündlich, höchstens 50, in Tests mit `siteId`: die Dev-Datenbank ist eine
     Prod-Kopie). `attachPrintout` schreibt die Spalten der Werte auch beim erneuten Anhängen (`writePrintoutValues`: nur eine
     stimmige Lesung überschreibt `ok`; nach einer Ablehnung rückt nur die Version vor, nach einem Lesefehler nicht). Eine Lesung, die nur nicht zur Disziplin passt, bleibt (`inconsistent` mit

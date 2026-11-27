@@ -162,7 +162,8 @@ baut die Zeichnung eines präparierten PDFs sekundenlang am Stück, ohne dass ei
   vor; nach einem Lesefehler nicht (ein späterer Lauf versucht es noch einmal). Bei zwei Ausdrucken mit gleichen Werten
   gibt der mit Lagen die Werte (`withPositionsFirst`).
 - **Neu lesen:** Beim Start und stündlich liest Spiegel Ausdrucke mit einer anderen oder keiner Version des Lesers neu
-  (höchstens 50 je Lauf, nur Scheiben vom Ausdruck ohne Brücke, nicht wartend, nicht im Papierkorb). Läuft der Server
+  (höchstens 50 je Lauf, nur Scheiben ohne Brücke, vom Ausdruck oder aus Treffsicher, nicht wartend, nicht im Papierkorb;
+  eine aus Treffsicher nimmt einen Ausdruck nur, wenn er zu ihrem eingetragenen Ergebnis passt, sonst bleibt sie). Läuft der Server
   mit zu altem Node, endet der Lauf und die Zeilen bleiben für später. Ein anderer Fehler beim Lesen (Zeit, Speicher)
   ist `unreadable` mit dieser Version, überschreibt aber nie eine stimmige Lesung: Auch ein erneutes Holen desselben
   PDFs mit einem Lesefehler lässt die Werte der Scheibe stehen (`writePrintoutValues`).

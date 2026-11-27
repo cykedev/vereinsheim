@@ -31,8 +31,10 @@ export type ApplyOutcome = "taken" | "none" | "skipped"
 
 /**
  * Wendet die Werte der Ausdrucke einer Scheibe an, in der Transaktion des Aufrufers und unter der Sperre ihrer Zeile.
- * Nur an einer eigenen, sichtbaren Scheibe vom Ausdruck ohne Brücke (nicht wartend, nicht im Papierkorb). Gibt keiner
- * Werte, die Scheibe hat aber welche, bekommt sie eine Revision ohne Angaben.
+ * Nur an einer eigenen, sichtbaren Scheibe ohne Brücke (nicht wartend, nicht im Papierkorb), vom Ausdruck oder aus
+ * Treffsicher übernommen. Eine aus Treffsicher nimmt nur einen Ausdruck, der zu ihrem eingetragenen Ergebnis passt, und
+ * bleibt sonst, wie sie ist. Gibt bei einer Scheibe vom Ausdruck keiner Werte, hat sie aber welche, bekommt sie eine
+ * Revision ohne Angaben.
  */
 export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<ApplyOutcome> {
   if (!(await lockCard(tx, cardId))) return "skipped"
@@ -73,10 +75,12 @@ export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<Apply
       },
     },
   })
+  const fromTreffsicher =
+    card?.origin === "treffsicher" && card.importKey !== null && IMPORT_KEY.test(card.importKey)
   if (
     !card ||
     card.ownerId === null ||
-    card.origin !== "pdf" ||
+    (card.origin !== "pdf" && !fromTreffsicher) ||
     card.sourceId !== null ||
     card.deletedAt !== null ||
     card.ownerPending

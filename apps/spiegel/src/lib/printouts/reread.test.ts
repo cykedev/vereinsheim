@@ -10,8 +10,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { createPrismaClient } from "@/lib/db"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
-import { valuedSpec } from "../../../test/printout"
+import { valuedHits, valuedSpec } from "../../../test/printout"
 import { writeEnteredCard } from "../db/entered"
+import { writeTransferCard } from "../transfer/write"
 import { writePrintoutFile } from "./files"
 import { attachPrintout } from "./queries"
 import type { IsolatedRead } from "./reader"
@@ -62,6 +63,45 @@ const stub = (calls: { n: number }, result?: IsolatedRead) => async (): Promise<
       maxRssKb: 1,
     }
   )
+}
+
+/**
+ * eine Scheibe aus Treffsicher (nur das Ergebnis, `rings`) mit einem Ausdruck, den noch kein Leser der Werte gelesen
+ * hat, etwa weil ihn eine ältere Version ablehnte
+ */
+async function transferredWithOldPrintout(rings: number) {
+  const written = await db.$transaction((tx) =>
+    writeTransferCard(tx, {
+      ownerId: site.ownerId,
+      disciplineId: site.disciplineId,
+      startedAtMs: Date.parse("2026-10-02T17:52:12Z"),
+      kind: "training",
+      place: null,
+      importKey: `treffsicher:reread${randomUUID().slice(0, 8)}`,
+      details: { total: { shots: 40, rings } },
+    })
+  )
+  if (written.kind !== "saved") throw new Error(written.kind)
+  const sha256 = createHash("sha256").update(`${RUN}-${randomUUID()}`).digest("hex")
+  await writePrintoutFile(sha256, new TextEncoder().encode("%PDF-1.4 erfunden"))
+  const printoutId = await attachPrintout(
+    db,
+    {
+      sha256,
+      size: 1,
+      fileName: "ausdruck.pdf",
+      hex: "ff914420",
+      scheibenId: -7257056,
+      printedAt: new Date("2026-10-02T17:52:12Z"),
+      values: NO_VALUES,
+    },
+    written.cardId
+  )
+  await db.printout.update({
+    where: { id: printoutId },
+    data: { readerVersion: "meyton-values@2", valuesStatus: "inconsistent", storedAt: new Date(0) },
+  })
+  return { cardId: written.cardId, printoutId }
 }
 
 /** eine Scheibe vom Ausdruck mit einem Ausdruck, den noch kein Leser der Werte gelesen hat */
@@ -219,5 +259,36 @@ describe("rereadOutdatedPrintouts", () => {
     expect(row).toMatchObject({ valuesStatus: "ok", readerVersion: READER_VERSION })
     expect(row.reading).not.toBeNull()
     expect(await shotsOf(cardId)).toBe(40)
+  })
+
+  it("eine Scheibe aus Treffsicher, deren Ergebnis zum Ausdruck passt, bekommt seine Werte", async () => {
+    const rings = valuedHits().reduce((sum, hit) => sum + hit.ring, 0)
+    const { cardId, printoutId } = await transferredWithOldPrintout(rings)
+    expect(await shotsOf(cardId)).toBe(0)
+    const result = await run(stub({ n: 0 }))
+    expect(result).toMatchObject({ read: 1, taken: 1 })
+    expect(await shotsOf(cardId)).toBe(40)
+    expect(await printoutOf(printoutId)).toMatchObject({
+      valuesStatus: "ok",
+      readerVersion: READER_VERSION,
+    })
+  })
+
+  it("passt das Ergebnis aus Treffsicher nicht, bleibt die Scheibe, wie sie ist", async () => {
+    const rings = valuedHits().reduce((sum, hit) => sum + hit.ring, 0)
+    const { cardId, printoutId } = await transferredWithOldPrintout(rings + 1)
+    const before = await db.card.findUniqueOrThrow({
+      where: { id: cardId },
+      select: { currentRevisionId: true },
+    })
+    const result = await run(stub({ n: 0 }))
+    expect(result).toMatchObject({ read: 1, taken: 0 })
+    expect(await shotsOf(cardId)).toBe(0)
+    const after = await db.card.findUniqueOrThrow({
+      where: { id: cardId },
+      select: { currentRevisionId: true },
+    })
+    expect(after.currentRevisionId).toBe(before.currentRevisionId)
+    expect((await printoutOf(printoutId)).readerVersion).toBe(READER_VERSION)
   })
 })
