@@ -248,6 +248,19 @@ Dazu lokal (nicht im Repo) entpackt nach `$TMPDIR/printout-corpus/`: `backups/up
 (`printouts/`) und `backups/uploads-treffsicher-2026-11-16_0300.tar.gz`, je `--out reports/printout-corpus/<name>-before.json`.
 Commit: `feat(spiegel): printout-corpus tool to compare readings across folders`.
 
+**T0.2 Abgleich mit den Rohdaten** (Wunsch des Users am 27. November 2026: die Ergebnisse verschiedener Importe
+vergleichen, alle vorhandenen Scheiben zum Testen nutzen). `printout-corpus … --truth` öffnet die lokale Dev-Datenbank
+(Prod-Kopie; `assertDevDatabase`, `--force` für eine andere lokale) und sucht je Ausdruck mit ID und Druckzeit die
+Scheiben der Brücke (`source` gesetzt) **aller Konten** mit derselben ScheibenID am Abend der Druckzeit (Zone der
+ersten Anlage, `eveningDay`). Verglichen werden die gelesenen Werte (`values.shots`: Zehntel und Innenzehner, in
+Folge) mit den Schüssen der aktuellen Revision, im Modus Probe mit den Probeschüssen (`stellung` 0), sonst mit den
+Wertungsschüssen. Ergebnis je Datei `truth`: `same` (eine Scheibe gleich), `prefix` (Ausdruck = erste n Schüsse, ein
+Zwischenausdruck), `differs` (genau eine Scheibe, anders), `several` (mehrere, keine gleich), `none` (keine Scheibe),
+`null` (keine ID, Modus ohne Werte, Leser scheiterte). Rein in `report.ts`: `truthOf(printed, candidates, probe)`
+mit Test je Ergebnis; Zählung und Vergleich nehmen `truth` mit auf (Zeilen „Rohdaten …“, Übergänge „Rohdaten: a → b“).
+Ausgabe nur Zahlen. Messlatte für alle vier Quellen mit `--truth`. Commit:
+`feat(spiegel): compare printout readings with bridge raw data in printout-corpus`.
+
 ### Teil A — Leser
 
 **T1 Rohe Zahlen.** `PrintedNumber`, `PrintedSum`, `parsePrintedNumber` („97“, „99.9“, „99,9“; mehr als eine

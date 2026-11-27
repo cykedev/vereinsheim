@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { compareCorpora, labelOf, summarizeCorpus, type Corpus, type CorpusEntry } from "./report"
+import {
+  compareCorpora,
+  labelOf,
+  summarizeCorpus,
+  truthOf,
+  type Corpus,
+  type CorpusEntry,
+} from "./report"
 
 // Erfundene Einträge: Schlüssel sind Prüfsummen ohne Bezug zu echten Dateien.
 const entry = (over: Partial<CorpusEntry>): CorpusEntry => ({
@@ -73,5 +80,67 @@ describe("compareCorpora", () => {
   it("zählt Dateien, die fehlen", () => {
     const result = compareCorpora({ [A]: entry({}) }, {})
     expect(result.transitions).toEqual(["fehlt: 1"])
+  })
+})
+
+describe("truthOf", () => {
+  const shot = (decimalTenths: number, innerTen = false) => ({ decimalTenths, innerTen })
+  const printed = [shot(104, true), shot(98), shot(91)]
+
+  it("gleich, wenn eine Scheibe genau diese Werte trägt", () => {
+    expect(
+      truthOf(printed, [{ probe: [], scored: [shot(104, true), shot(98), shot(91)] }], false)
+    ).toBe("same")
+  })
+
+  it("vergleicht im Modus Probe mit den Probeschüssen", () => {
+    const card = { probe: [shot(104, true), shot(98), shot(91)], scored: [shot(100)] }
+    expect(truthOf(printed, [card], true)).toBe("same")
+    expect(truthOf(printed, [card], false)).toBe("other")
+  })
+
+  it("erkennt einen Zwischenausdruck als Anfang", () => {
+    const card = { probe: [], scored: [shot(104, true), shot(98), shot(91), shot(87)] }
+    expect(truthOf(printed, [card], false)).toBe("prefix")
+  })
+
+  it("unterscheidet Innenzehner", () => {
+    const card = { probe: [], scored: [shot(104), shot(98), shot(91)] }
+    expect(truthOf(printed, [card], false)).toBe("differs")
+  })
+
+  it("andere Schusszahl ist eine andere Scheibe, keine Scheibe ist keine", () => {
+    const other = { probe: [], scored: [shot(90)] }
+    expect(truthOf(printed, [other, other], false)).toBe("other")
+    expect(
+      truthOf(printed, [other, { probe: [], scored: [shot(1), shot(2), shot(3)] }], false)
+    ).toBe("differs")
+    expect(truthOf(printed, [], false)).toBe("none")
+    expect(truthOf(printed, [{ probe: [], scored: [] }], false)).toBe("none")
+  })
+})
+
+describe("Rohdaten in Zählung und Vergleich", () => {
+  it("zählt den Abgleich je Ergebnis", () => {
+    const corpus: Corpus = { [A]: entry({ truth: "same" }), [B]: entry({ truth: null }) }
+    expect(summarizeCorpus(corpus)).toEqual([
+      "qt ok: 2",
+      "Rohdaten ok –: 1",
+      "Rohdaten ok same: 1",
+      "gesamt: 2",
+    ])
+  })
+
+  it("nennt geänderte Abgleiche", () => {
+    const result = compareCorpora(
+      { [A]: entry({ kind: "rejected", problem: "sums", truth: "same" }) },
+      { [A]: entry({ shots: 40, truth: "same" }), [B]: entry({}) }
+    )
+    expect(result.transitions).toEqual(["rejected:sums → ok: 1", "neu: 1"])
+    const changed = compareCorpora(
+      { [A]: entry({ truth: "differs" }) },
+      { [A]: entry({ truth: "same" }) }
+    )
+    expect(changed.transitions).toEqual(["Rohdaten: differs → same: 1", "unverändert: 1"])
   })
 })

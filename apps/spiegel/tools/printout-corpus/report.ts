@@ -13,6 +13,49 @@ export interface CorpusEntry {
   dropped: string[]
   /** Ergebnis je Prüfung, soweit der Leser sie meldet */
   checks: Record<string, string>
+  /** Abgleich mit den Rohdaten der Brücke (`--truth`); fehlt ohne Abgleich */
+  truth?: Truth | null
+}
+
+/**
+ * `same`: eine Scheibe der Brücke trägt genau diese Werte; `prefix`: der Ausdruck zeigt ihre ersten Schüsse
+ * (Zwischenausdruck); `differs`: eine Scheibe mit gleich vielen Schüssen, aber anderen Werten (Alarm: falsch gelesen);
+ * `other`: nur Scheiben mit anderer Schusszahl (eine andere Scheibe derselben ID, SF-72); `none`: keine
+ */
+export type Truth = "same" | "prefix" | "differs" | "other" | "none"
+
+/** ein Schuss, wie Ausdruck und Rohdaten ihn vergleichbar tragen */
+export interface TruthShot {
+  decimalTenths: number
+  innerTen: boolean
+}
+
+/** die Schüsse einer Scheibe der Brücke, getrennt nach Probe und Wertung */
+export interface TruthCard {
+  probe: TruthShot[]
+  scored: TruthShot[]
+}
+
+const sameShot = (a: TruthShot, b: TruthShot) =>
+  a.decimalTenths === b.decimalTenths && a.innerTen === b.innerTen
+
+/** Werte vom Ausdruck gegen die Scheiben der Brücke mit derselben ID an diesem Abend */
+export function truthOf(
+  printed: readonly TruthShot[],
+  cards: readonly TruthCard[],
+  probe: boolean
+): Truth {
+  const lists = cards.map((card) => (probe ? card.probe : card.scored)).filter((l) => l.length > 0)
+  if (lists.length === 0) return "none"
+  const equal = (list: readonly TruthShot[]) =>
+    list.length === printed.length && list.every((shot, i) => sameShot(shot, printed[i]))
+  if (lists.some(equal)) return "same"
+  const prefix = (list: readonly TruthShot[]) =>
+    printed.length > 0 &&
+    printed.length < list.length &&
+    printed.every((shot, i) => sameShot(shot, list[i]))
+  if (lists.some(prefix)) return "prefix"
+  return lists.some((list) => list.length === printed.length) ? "differs" : "other"
 }
 
 /** je Datei unter ihrem sha256 */
@@ -34,8 +77,12 @@ function add(counts: Map<string, number>, key: string) {
 /** Zählung je Layout und Ergebnis, dazu die Summe */
 export function summarizeCorpus(corpus: Corpus): string[] {
   const counts = new Map<string, number>()
-  for (const entry of Object.values(corpus)) add(counts, `${entry.layout ?? "?"} ${labelOf(entry)}`)
-  return [...countLines(counts), `gesamt: ${Object.keys(corpus).length}`]
+  const truths = new Map<string, number>()
+  for (const entry of Object.values(corpus)) {
+    add(counts, `${entry.layout ?? "?"} ${labelOf(entry)}`)
+    if (entry.truth !== undefined) add(truths, `Rohdaten ${labelOf(entry)} ${entry.truth ?? "–"}`)
+  }
+  return [...countLines(counts), ...countLines(truths), `gesamt: ${Object.keys(corpus).length}`]
 }
 
 /** Übergänge zwischen zwei Läufen über dieselben Dateien; geänderte nur mit acht Zeichen ihrer Prüfsumme */
@@ -57,6 +104,12 @@ export function compareCorpora(
     }
     const from = labelOf(old)
     const to = labelOf(now)
+    const truthFrom = old.truth ?? null
+    const truthTo = now.truth ?? null
+    if (truthFrom !== truthTo && old.truth !== undefined && now.truth !== undefined) {
+      add(transitions, `Rohdaten: ${truthFrom ?? "–"} → ${truthTo ?? "–"}`)
+      changed.push(`${sha.slice(0, 8)} Rohdaten ${truthFrom ?? "–"} → ${truthTo ?? "–"}`)
+    }
     if (from === to && old.shots === now.shots) {
       same++
       continue
