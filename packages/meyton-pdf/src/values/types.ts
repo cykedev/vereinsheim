@@ -2,10 +2,19 @@
 // oder der Leser es nicht erkennt; geraten wird nichts. Zahlen mit einer Nachkommastelle stehen als ganze Zehntel
 // (92,7 → 927), Längen in mm wie gedruckt, Lagen im Trefferbild in Koordinaten des PDFs (Punkt, y nach oben).
 
-/** Ringe und Zehntel einer Summe, getrennt; „88 (92.7)“ → { rings: 88, tenths: 927 } */
-export interface SumValue {
-  rings: number | null
-  tenths: number | null
+/** eine gedruckte Zahl in Zehnteln und mit ihrer Schreibweise: „97“ → { tenths: 970, decimals: 0 }, „99.9“ → { 999, 1 } */
+export interface PrintedNumber {
+  tenths: number
+  decimals: 0 | 1
+}
+
+/**
+ * eine gedruckte Summe roh: „88 (92.7)“, „294.0 (279)“, „343“, „(361.9)“. Was davon Ringe und was Zehntel sind, sagt
+ * erst die Deutung (`notation.ts`): Freihand druckt Ringe zuerst, Auflage Zehntel zuerst.
+ */
+export interface PrintedSum {
+  first: PrintedNumber | null
+  second: PrintedNumber | null
 }
 
 /** ein Teiler mit seiner Schussnummer, „171.4 (10.)“ → { value: 171.4, shot: 10 } */
@@ -38,7 +47,7 @@ export interface ShotValue {
 
 export interface SeriesValues {
   number: number
-  sum: SumValue | null
+  sum: PrintedSum | null
   /** die Werte dieser Serie in der Reihenfolge des Ausdrucks */
   shots: ShotValue[]
   bestTeiler: TeilerRef[] | null
@@ -97,9 +106,9 @@ export interface PrintoutValues {
   stand: string | null
   /** „initialisiert“ im Fuß als Wanduhr der Anlage ohne Zone, „2026-10-16T18:32“; nur im Layout mit Trefferkreis */
   initialized: string | null
-  result: SumValue | null
-  /** Zeile „Serien:“ in ganzen Ringen */
-  seriesRings: number[] | null
+  result: PrintedSum | null
+  /** Zeile „Serien:“ roh: ganze Ringe bei Freihand, Zehntel bei Auflage */
+  seriesList: PrintedNumber[] | null
   /** Zeile „Zähler:“ */
   counts: number[] | null
   innerTens: number | null

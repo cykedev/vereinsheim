@@ -21,6 +21,14 @@ import {
   type RawShot,
 } from "./compare"
 
+/** gedruckte Summe roh, Ringe zuerst wie bei Freihand */
+const ringsFirst = (rings: number, tenths: number) => ({
+  first: { tenths: rings * 10, decimals: 0 as const },
+  second: { tenths, decimals: 1 as const },
+})
+const ringList = (...rings: number[]) =>
+  rings.map((r) => ({ tenths: r * 10, decimals: 0 as const }))
+
 // Erfundene Schüsse (keine echten Scheiben, ADR-029): Lage in µm, Wert und Abstand passend zueinander gesetzt.
 function shot(xUm: number, yUm: number, decimalTenths: number, series = 1): RawShot {
   const distance = Math.hypot(xUm, yUm)
@@ -58,7 +66,7 @@ function values(overrides: Partial<PrintoutValues>): PrintoutValues {
     stand: null,
     initialized: null,
     result: null,
-    seriesRings: null,
+    seriesList: null,
     counts: null,
     innerTens: null,
     bestTeiler: null,
@@ -119,7 +127,7 @@ describe("compareSums", () => {
   it("schneidet die Serien in ihrer Folge aus den Rohdaten", () => {
     const series = (number: number, shots: ShotValue[], rings: number, tenths: number) => ({
       number,
-      sum: { rings, tenths },
+      sum: ringsFirst(rings, tenths),
       shots,
       bestTeiler: null,
       hitCircleMm: null,
@@ -129,7 +137,7 @@ describe("compareSums", () => {
     // Serie 1: 10 + 9 Ringe, 196 Zehntel; Serie 2: 9 + 10 Ringe, 200 Zehntel
     const checks = compareSums(
       values({
-        seriesRings: [19, 18],
+        seriesList: ringList(19, 18),
         series: [
           series(1, printed(RAW.slice(0, 2)), 19, 196),
           series(2, printed(RAW.slice(2)), 19, 201),
@@ -148,14 +156,14 @@ describe("compareSums", () => {
   it("prüft Ergebnis, Serien, Innenzehner und Zähler gegen die Rohdaten", () => {
     const checks = compareSums(
       values({
-        result: { rings: 38, tenths: 396 },
-        seriesRings: [38],
+        result: ringsFirst(38, 396),
+        seriesList: ringList(38),
         innerTens: 2,
         counts: [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         series: [
           {
             number: 1,
-            sum: { rings: 38, tenths: 397 },
+            sum: ringsFirst(38, 397),
             shots: printed(RAW),
             bestTeiler: null,
             hitCircleMm: null,
@@ -415,7 +423,7 @@ describe("Teiler und Nummern aus dem Bild", () => {
 describe("selfCheck", () => {
   const series = (number: number, shots: ShotValue[], rings: number, tenths: number) => ({
     number,
-    sum: { rings, tenths },
+    sum: ringsFirst(rings, tenths),
     shots,
     bestTeiler: null,
     hitCircleMm: null,
@@ -428,8 +436,8 @@ describe("selfCheck", () => {
   it("findet keinen Widerspruch, wo die Summen zu den Werten passen", () => {
     const checks = selfCheck(
       values({
-        result: { rings: 38, tenths: 396 },
-        seriesRings: [19, 19],
+        result: ringsFirst(38, 396),
+        seriesList: ringList(19, 19),
         innerTens: 2,
         counts: [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         series: [series(1, one, 19, 196), series(2, two, 19, 200)],
@@ -444,7 +452,7 @@ describe("selfCheck", () => {
     const misread = [{ ...one[0], value: 94 }, one[1]]
     const checks = selfCheck(
       values({
-        result: { rings: 38, tenths: 396 },
+        result: ringsFirst(38, 396),
         counts: [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         series: [series(1, misread, 19, 196), series(2, two, 19, 200)],
         shots: [...misread, ...two],
@@ -461,7 +469,7 @@ describe("selfCheck", () => {
   })
 
   it("prüft ohne Werte je Schuss nichts", () => {
-    expect(selfCheck(values({ result: { rings: 38, tenths: 396 } }))).toEqual([])
+    expect(selfCheck(values({ result: ringsFirst(38, 396) }))).toEqual([])
   })
 })
 

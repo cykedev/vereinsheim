@@ -224,7 +224,7 @@ describe("printoutReading: ein Widerspruch, keine Werte", () => {
       stand: null,
       initialized: null,
       result: null,
-      seriesRings: null,
+      seriesList: null,
       counts: null,
       innerTens: null,
       bestTeiler: null,

@@ -410,7 +410,7 @@ async function main() {
     const v = r.values
     const fields: [string, unknown][] = [
       ["Ergebnis", v.result],
-      ["Serien", v.seriesRings],
+      ["Serien", v.seriesList],
       ["Zähler", v.counts],
       ["Innenzehner", v.innerTens],
       ["beste Teiler", v.bestTeiler],

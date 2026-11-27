@@ -8,6 +8,8 @@
 import type {
   CenterMm,
   PointPt,
+  PrintedNumber,
+  PrintedSum,
   PrintoutValues,
   SeriesValues,
   SpreadValue,
@@ -116,6 +118,19 @@ function totals(values: readonly number[]) {
 }
 
 /** stimmt eine gedruckte Summe? Fehlende Teile prüft sie nicht */
+/** Ringe zuerst, Zehntel in Klammern; eine Summe mit Komma vorn gilt als nicht gedruckt */
+function legacySum(sum: PrintedSum | null): { rings: number | null; tenths: number | null } | null {
+  if (sum === null || sum.first?.decimals === 1) return null
+  return {
+    rings: sum.first === null ? null : sum.first.tenths / 10,
+    tenths: sum.second?.tenths ?? null,
+  }
+}
+
+/** die Zeile „Serien:“ in ganzen Ringen; mit einer Kommazahl nicht gedruckt */
+const legacyRings = (list: readonly PrintedNumber[] | null) =>
+  list !== null && list.every((n) => n.decimals === 0) ? list.map((n) => n.tenths / 10) : null
+
 function sumFits(
   printed: { rings: number | null; tenths: number | null } | null,
   values: readonly number[]
@@ -189,20 +204,22 @@ export function printoutReading(
 
   const all = shots.map((shot) => shot.value)
   const valuesOf = (series: SeriesValues) => series.shots.map((shot) => shot.value)
-  if (!values.series.every((series) => sumFits(series.sum, valuesOf(series)))) return reject("sums")
+  if (!values.series.every((series) => sumFits(legacySum(series.sum), valuesOf(series))))
+    return reject("sums")
+  const seriesRings = legacyRings(values.seriesList)
   if (
-    values.seriesRings !== null &&
+    seriesRings !== null &&
     !sameList(
-      values.seriesRings,
+      seriesRings,
       values.series.map((series) => totals(valuesOf(series)).rings)
     ) &&
     !sameList(
-      values.seriesRings,
+      seriesRings,
       values.series.filter((s) => s.shots.length > 0).map((s) => totals(valuesOf(s)).rings)
     )
   )
     return reject("sums")
-  if (!sumFits(values.result, all)) return reject("sums")
+  if (!sumFits(legacySum(values.result), all)) return reject("sums")
 
   if (values.innerTens !== null && values.innerTens !== shots.filter((s) => s.innerTen).length)
     return reject("innerTens")

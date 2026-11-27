@@ -11,11 +11,27 @@ import {
 import type {
   CenterMm,
   Picture,
+  PrintedSum,
   PrintoutValues,
   ShotValue,
   SpreadValue,
   TeilerRef,
 } from "@vereinsheim/meyton-pdf/values"
+
+/** eine gedruckte Summe als Ringe und Zehntel, Ringe zuerst wie bei Freihand */
+function sumOf(sum: PrintedSum | null): { rings: number | null; tenths: number | null } | null {
+  if (sum === null || sum.first?.decimals === 1) return null
+  return {
+    rings: sum.first === null ? null : sum.first.tenths / 10,
+    tenths: sum.second?.tenths ?? null,
+  }
+}
+
+/** die Zeile „Serien:“ in ganzen Ringen; mit einer Kommazahl keine */
+const seriesRingsOf = (values: PrintoutValues) =>
+  values.seriesList !== null && values.seriesList.every((n) => n.decimals === 0)
+    ? values.seriesList.map((n) => n.tenths / 10)
+    : null
 
 /** ein Schuss der Rohdaten in der Folge des Ausdrucks (Probe oder Wertung) */
 export interface RawShot extends Point {
@@ -131,18 +147,18 @@ export function compareSums(values: PrintoutValues, raw: readonly RawShot[]): Su
       checks.push({ what, printed, raw: rawValue })
   }
 
-  push("Ergebnis Ringe", values.result?.rings, rings(shown))
-  push("Ergebnis Zehntel", values.result?.tenths, tenths(shown))
+  push("Ergebnis Ringe", sumOf(values.result)?.rings, rings(shown))
+  push("Ergebnis Zehntel", sumOf(values.result)?.tenths, tenths(shown))
   let offset = 0
   for (const series of values.series) {
     const count = series.shots.length
     const part = shown.slice(offset, offset + count)
     offset += count
     if (part.length !== count || count === 0) continue
-    push(`Serie ${series.number} Ringe`, series.sum?.rings, rings(part))
-    push(`Serie ${series.number} Zehntel`, series.sum?.tenths, tenths(part))
+    push(`Serie ${series.number} Ringe`, sumOf(series.sum)?.rings, rings(part))
+    push(`Serie ${series.number} Zehntel`, sumOf(series.sum)?.tenths, tenths(part))
   }
-  values.seriesRings?.forEach((printed, i) => {
+  seriesRingsOf(values)?.forEach((printed, i) => {
     const count = values.series[i]?.shots.length ?? 0
     const start = values.series.slice(0, i).reduce((sum, s) => sum + s.shots.length, 0)
     const part = shown.slice(start, start + count)
@@ -448,22 +464,22 @@ export function selfCheck(values: PrintoutValues): SelfCheck[] {
   }
   const sum = (list: readonly ShotValue[], f: (s: ShotValue) => number) =>
     list.reduce((total, s) => total + f(s), 0)
-  push("Ergebnis Ringe", values.result?.rings, sum(shots, ring))
+  push("Ergebnis Ringe", sumOf(values.result)?.rings, sum(shots, ring))
   push(
     "Ergebnis Zehntel",
-    values.result?.tenths,
+    sumOf(values.result)?.tenths,
     sum(shots, (s) => s.value)
   )
   for (const series of values.series) {
     if (series.shots.length === 0) continue
-    push("Serie Ringe", series.sum?.rings, sum(series.shots, ring))
+    push("Serie Ringe", sumOf(series.sum)?.rings, sum(series.shots, ring))
     push(
       "Serie Zehntel",
-      series.sum?.tenths,
+      sumOf(series.sum)?.tenths,
       sum(series.shots, (s) => s.value)
     )
   }
-  values.seriesRings?.forEach((printed, i) => {
+  seriesRingsOf(values)?.forEach((printed, i) => {
     const series = values.series[i]
     if (series && series.shots.length > 0) push("Serien", printed, sum(series.shots, ring))
   })

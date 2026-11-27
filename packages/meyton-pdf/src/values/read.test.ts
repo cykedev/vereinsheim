@@ -5,6 +5,8 @@ import { MeytonPdfError } from "../errors"
 import {
   parseCenter,
   parseMm,
+  parseNumberList,
+  parsePrintedNumber,
   parseSpread,
   parseSum,
   parseTeiler,
@@ -57,16 +59,42 @@ const gsSpec: TestPrintout = {
   ],
 }
 
+/** „97 (101.3)“ roh: Ringe zuerst, Zehntel in Klammern */
+const ringsFirst = (rings: number, tenths: number) => ({
+  first: { tenths: rings * 10, decimals: 0 },
+  second: { tenths, decimals: 1 },
+})
+
 const readSpec = async (spec: TestPrintout) => readPrintoutValues(await printoutPdf(spec))
 
 describe("einzelne Zeilen", () => {
-  it("liest Summen in Ringen und Zehnteln", () => {
-    expect(parseSum("88 (92.7)")).toEqual({ rings: 88, tenths: 927 })
-    expect(parseSum("343")).toEqual({ rings: 343, tenths: null })
-    expect(parseSum("(361.9)")).toEqual({ rings: null, tenths: 3619 })
-    expect(parseSum("(361,9)")).toEqual({ rings: null, tenths: 3619 })
+  it("liest Zahlen mit ihrer Schreibweise", () => {
+    expect(parsePrintedNumber("97")).toEqual({ tenths: 970, decimals: 0 })
+    expect(parsePrintedNumber("99.9")).toEqual({ tenths: 999, decimals: 1 })
+    expect(parsePrintedNumber("99,9")).toEqual({ tenths: 999, decimals: 1 })
+    expect(parsePrintedNumber("0")).toEqual({ tenths: 0, decimals: 0 })
+    expect(parsePrintedNumber("92.75")).toBeNull()
+    expect(parsePrintedNumber("9a")).toBeNull()
+  })
+
+  const n = (tenths: number, decimals: 0 | 1 = 0) => ({ tenths, decimals })
+
+  it("liest Summen roh in beiden Schreibweisen", () => {
+    expect(parseSum("88 (92.7)")).toEqual({ first: n(880), second: n(927, 1) })
+    expect(parseSum("294.0 (279)")).toEqual({ first: n(2940, 1), second: n(2790) })
+    expect(parseSum("0 (469)")).toEqual({ first: n(0), second: n(4690) })
+    expect(parseSum("343")).toEqual({ first: n(3430), second: null })
+    expect(parseSum("(361.9)")).toEqual({ first: null, second: n(3619, 1) })
+    expect(parseSum("(361,9)")).toEqual({ first: null, second: n(3619, 1) })
     expect(parseSum("")).toBeNull()
-    expect(parseSum("88 (92.75)")).toEqual({ rings: 88, tenths: null })
+    expect(parseSum("88 (92.75)")).toEqual({ first: n(880), second: null })
+  })
+
+  it("liest die Zeile Serien in beiden Schreibweisen", () => {
+    expect(parseNumberList("91 89 85")).toEqual([n(910), n(890), n(850)])
+    expect(parseNumberList("100.0 96.4")).toEqual([n(1000, 1), n(964, 1)])
+    expect(parseNumberList("91 x")).toBeNull()
+    expect(parseNumberList("")).toBeNull()
   })
 
   it("liest Teiler mit Schussnummer", () => {
@@ -104,8 +132,11 @@ describe("readPrintoutValues", () => {
     expect(values.shooter).toBe("Muster, Max")
     expect(values.stand).toBe("4")
     expect(values.initialized).toBe("2026-10-02T19:21")
-    expect(values.result).toEqual({ rings: 97, tenths: 1013 })
-    expect(values.seriesRings).toEqual([97])
+    expect(values.result).toEqual({
+      first: { tenths: 970, decimals: 0 },
+      second: { tenths: 1013, decimals: 1 },
+    })
+    expect(values.seriesList).toEqual([{ tenths: 970, decimals: 0 }])
     expect(values.counts).toEqual([4, 4, 1, 1, 0, 0, 0, 0, 0, 0, 0])
     expect(values.innerTens).toBe(2)
     expect(values.widestTeiler).toEqual([
@@ -129,7 +160,7 @@ describe("readPrintoutValues", () => {
       "Serie 1:",
     ])
     const [series] = values.series
-    expect(series.sum).toEqual({ rings: 97, tenths: 1013 })
+    expect(series.sum).toEqual(ringsFirst(97, 1013))
     expect(series.hitCircleMm).toBe(21.36)
     expect(series.centerMm).toEqual({ x: -1.09, y: -0.4 })
     expect(values.shots.map((s) => s.value)).toEqual([105, 98, 101, 94, 89, 106, 102, 99, 82, 90])
@@ -157,7 +188,7 @@ describe("readPrintoutValues", () => {
     const [one, two] = values.series
     expect(one.shots.at(-1)?.value).toBe(90)
     expect(one.centerMm).toEqual({ x: -1.09, y: -0.4 })
-    expect(two.sum).toEqual({ rings: 93, tenths: 971 })
+    expect(two.sum).toEqual(ringsFirst(93, 971))
     expect(two.shots.map((s) => s.value)).toEqual([99, 96, 88, 102, 95, 100, 91, 93, 107, 100])
     expect(two.shots.every((s) => s.series === 2)).toBe(true)
     expect(two.bestTeiler?.[0]).toEqual({ value: 41, shot: 19 })
@@ -169,13 +200,10 @@ describe("readPrintoutValues", () => {
   it("liest das Layout mit Streuwert und die Summe im Kopf der Serie", async () => {
     const values = await readSpec(gsSpec)
     expect(values.mode).toBe("Wertung")
-    expect(values.result).toEqual({ rings: 18, tenths: 194 })
+    expect(values.result).toEqual(ringsFirst(18, 194))
     expect(values.hitCircleMm).toBeNull()
     expect(values.spread).toEqual({ overall: 10.88, horizontal: 11.9, vertical: 9.77 })
-    expect(values.series.map((s) => s.sum)).toEqual([
-      { rings: 18, tenths: 194 },
-      { rings: 0, tenths: 0 },
-    ])
+    expect(values.series.map((s) => s.sum)).toEqual([ringsFirst(18, 194), ringsFirst(0, 0)])
     expect(values.series[0].centerMm).toEqual({ x: 0.98, y: -3.66 })
     expect(values.series[0].spread?.vertical).toBe(7.89)
     expect(values.series[1].shots).toEqual([])
@@ -241,7 +269,7 @@ describe("readPrintoutValues", () => {
     expect(second.ringDiametersPt).toHaveLength(11)
     expect(second.labels.map((l) => l.shot)).toEqual([3])
     // Nummern im Bild stören die Zeilen daneben nicht
-    expect(values.result).toEqual({ rings: 97, tenths: 1013 })
+    expect(values.result).toEqual(ringsFirst(97, 1013))
   })
 
   it("nimmt Kreuze als Treffer, hält die Innenzehn für einen Ring und lässt ferne Kreise weg", async () => {

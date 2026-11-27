@@ -21,7 +21,8 @@ import type {
   SeriesValues,
   ShotValue,
   SpreadValue,
-  SumValue,
+  PrintedNumber,
+  PrintedSum,
   TeilerRef,
 } from "./types"
 
@@ -93,14 +94,32 @@ function lineText(pieces: readonly TextPiece[], from: TextPiece, until = Infinit
     .trim()
 }
 
-/** „88 (92.7)“, „343“, „(361.9)“ */
-export function parseSum(text: string): SumValue | null {
-  const m = new RegExp(String.raw`^(\d+)?\s*(?:\((${NUMBER})\))?$`).exec(text.trim())
+/** „97“ → { tenths: 970, decimals: 0 }, „99.9“ und „99,9“ → { tenths: 999, decimals: 1 }; mehr als eine Stelle: null */
+export function parsePrintedNumber(text: string): PrintedNumber | null {
+  const m = /^(\d+)(?:[.,](\d))?$/.exec(text.trim())
+  if (!m) return null
+  return { tenths: Number(m[1]) * 10 + Number(m[2] ?? 0), decimals: m[2] === undefined ? 0 : 1 }
+}
+
+/** „88 (92.7)“, „294.0 (279)“, „343“, „(361.9)“ roh; eine Zahl mit mehr als einer Stelle fehlt */
+export function parseSum(text: string): PrintedSum | null {
+  const m = new RegExp(String.raw`^(${NUMBER})?\s*(?:\((${NUMBER})\))?$`).exec(text.trim())
   if (!m || (m[1] === undefined && m[2] === undefined)) return null
   return {
-    rings: m[1] === undefined ? null : Number(m[1]),
-    tenths: m[2] === undefined ? null : tenthsOf(m[2]),
+    first: m[1] === undefined ? null : parsePrintedNumber(m[1]),
+    second: m[2] === undefined ? null : parsePrintedNumber(m[2]),
   }
+}
+
+/** „91 89 85“ oder „99.9 96.1“; null, wenn ein Stück keine Zahl ist */
+export function parseNumberList(text: string): PrintedNumber[] | null {
+  const parts = text
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== "")
+  if (parts.length === 0) return null
+  const numbers = parts.map(parsePrintedNumber)
+  return numbers.every((n) => n !== null) ? numbers : null
 }
 
 export function parseTeiler(text: string): TeilerRef[] | null {
@@ -415,7 +434,7 @@ export function valuesOf(
     stand: text.stand,
     initialized: text.initialized,
     result: parsed("Ergebnis:", parseSum),
-    seriesRings: parsed("Serien:", parseInts),
+    seriesList: parsed("Serien:", parseNumberList),
     counts: parsed("Zähler:", parseInts),
     innerTens: parsed("Innenzehner:", (s) => (/^\d+$/.test(s) ? Number(s) : null)),
     bestTeiler: parsed("beste Teiler:", parseTeiler),
