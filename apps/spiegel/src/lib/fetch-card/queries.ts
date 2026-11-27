@@ -11,12 +11,7 @@ import { zonedWallTimeMs } from "@vereinsheim/lib/format"
 import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { eveningDay } from "@vereinsheim/shot-ui/period/calendar"
 
-import {
-  Prisma,
-  type CardKind,
-  type CardRequestStatus,
-  type Scoring,
-} from "@/generated/prisma/client"
+import { Prisma, type CardKind, type CardRequestStatus } from "@/generated/prisma/client"
 
 import { printedId } from "../card-requests/id"
 import { expireRequests, MAX_OPEN_REQUESTS, UNFILLED } from "../card-requests/queries"
@@ -351,16 +346,8 @@ export async function fetchCard(db: Db, input: FetchInput): Promise<FetchResult>
     }
     if (!choice) return { kind: "choose", relifts, several: transferred.kind === "several" }
 
-    const [discipline] = await tx.$queryRaw<
-      {
-        targetId: string | null
-        meytonId: number | null
-        plannedShots: number | null
-        seriesShots: number | null
-        officialScoring: Scoring | null
-      }[]
-    >`
-      SELECT "targetId", "meytonId", "plannedShots", "seriesShots", "officialScoring" FROM "Discipline"
+    const [discipline] = await tx.$queryRaw<{ targetId: string | null }[]>`
+      SELECT "targetId" FROM "Discipline"
        WHERE id = ${choice.disciplineId} AND "siteId" = ${siteId} AND "confirmedAt" IS NOT NULL
          AND "ignoredAt" IS NULL AND "familyId" IS NOT NULL AND "targetId" IS NOT NULL
        FOR SHARE`

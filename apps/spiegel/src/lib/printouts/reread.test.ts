@@ -190,4 +190,34 @@ describe("rereadOutdatedPrintouts", () => {
     expect(await printoutOf(printoutId)).toMatchObject({ valuesStatus: "ok" })
     expect(await shotsOf(cardId)).toBe(40)
   })
+
+  it("lehnt eine neue Version ab, bleibt die stimmige Lesung, und die Version rückt vor", async () => {
+    const { cardId, printoutId } = await oldPrintout()
+    await run(stub({ n: 0 }))
+    expect(await shotsOf(cardId)).toBe(40)
+    await db.printout.update({
+      where: { id: printoutId },
+      data: { readerVersion: "meyton-values@0" },
+    })
+    const result = await run(
+      stub(
+        { n: 0 },
+        {
+          kind: "read",
+          pages: 1,
+          id: { kind: "found", hex: "ff914420", value: -7257056, pages: [1] },
+          createdAt: null,
+          producer: "Qt 5.12.8",
+          textChars: 120,
+          values: { kind: "rejected", layout: "qt", problem: "sums", discipline: "LP 40" },
+          maxRssKb: 1,
+        }
+      )
+    )
+    expect(result).toMatchObject({ read: 1 })
+    const row = await printoutOf(printoutId)
+    expect(row).toMatchObject({ valuesStatus: "ok", readerVersion: READER_VERSION })
+    expect(row.reading).not.toBeNull()
+    expect(await shotsOf(cardId)).toBe(40)
+  })
 })

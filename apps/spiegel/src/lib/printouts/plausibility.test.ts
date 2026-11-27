@@ -45,6 +45,7 @@ function reading(over: Partial<PrintoutReading> = {}): PrintoutReading {
     spread: null,
     bestTeiler: null,
     widestTeiler: null,
+    targetRingsPt: null,
     pictures: [
       {
         centerPt: { x: 0, y: 0 },
@@ -60,13 +61,7 @@ function reading(over: Partial<PrintoutReading> = {}): PrintoutReading {
   }
 }
 
-const LP_40: DisciplineFacts = {
-  targetId: "lp-10m",
-  meytonId: 19210040,
-  plannedShots: null,
-  seriesShots: null,
-  officialScoring: "rings",
-}
+const LP_40: DisciplineFacts = { targetId: "lp-10m" }
 
 describe("recognizeTarget", () => {
   it("erkennt LP und LG an den Verhältnissen der Ringe, gleich welcher Maßstab", () => {
@@ -96,59 +91,41 @@ describe("recognizeTarget", () => {
 })
 
 describe("disciplineFit", () => {
-  it("passt: kein Problem, keine Hinweise", () => {
-    expect(disciplineFit(reading(), LP_40)).toEqual({ problem: null, notes: [] })
+  it("passt: kein Widerspruch", () => {
+    expect(disciplineFit(reading(), LP_40)).toBeNull()
   })
 
   it("anderes Scheibenbild: target", () => {
-    expect(disciplineFit(reading(), { ...LP_40, targetId: "lg-10m" }).problem).toBe("target")
+    expect(disciplineFit(reading(), { targetId: "lg-10m" })).toBe("target")
     const kk = reading({
       pictures: [{ centerPt: { x: 0, y: 0 }, ringDiametersPt: drawn(KK_50M_MM), holesPt: [] }],
     })
-    expect(disciplineFit(kk, LP_40).problem).toBe("target")
+    expect(disciplineFit(kk, LP_40)).toBe("target")
   })
 
   it("ohne Bild: nicht geprüft", () => {
-    expect(
-      disciplineFit(reading({ pictures: [] }), { ...LP_40, targetId: "lg-10m" }).problem
-    ).toBeNull()
+    expect(disciplineFit(reading({ pictures: [] }), { targetId: "lg-10m" })).toBeNull()
+  })
+
+  it("Bilder weggefallen: die Ringe der ganzen Scheibe prüfen trotzdem", () => {
+    const dropped = reading({
+      pictures: [],
+      dropped: ["marks"],
+      targetRingsPt: drawn(drawnRingDiametersMm(LP_10M)),
+    })
+    expect(disciplineFit(dropped, { targetId: "lg-10m" })).toBe("target")
+    expect(disciplineFit(dropped, LP_40)).toBeNull()
   })
 
   it("eigene Scheibe der Disziplin: passt nur ein Bild, das die Bibliothek nicht kennt", () => {
-    expect(disciplineFit(reading(), { ...LP_40, targetId: null }).problem).toBe("target")
+    expect(disciplineFit(reading(), { targetId: null })).toBe("target")
     const kk = reading({
       pictures: [{ centerPt: { x: 0, y: 0 }, ringDiametersPt: drawn(KK_50M_MM), holesPt: [] }],
     })
-    expect(disciplineFit(kk, { ...LP_40, targetId: null }).problem).toBeNull()
+    expect(disciplineFit(kk, { targetId: null })).toBeNull()
   })
 
-  it("Schusszahl und Serienlänge sind Hinweise, kein Widerspruch", () => {
-    const more = disciplineFit(reading(), { ...LP_40, plannedShots: 30 })
-    expect(more).toEqual({ problem: null, notes: ["shots"] })
-    const fewer = disciplineFit(reading({ shots: reading().shots.slice(0, 25) }), LP_40)
-    expect(fewer.notes).toEqual([])
-    const uneven = reading()
-    uneven.series[1] = { ...uneven.series[1], shots: 8 }
-    expect(disciplineFit(uneven, LP_40).notes).toEqual(["seriesLength"])
-  })
-
-  it("im Modus Probe zählt die Schusszahl nicht", () => {
-    expect(
-      disciplineFit(reading({ probe: true, total: null }), { ...LP_40, plannedShots: 30 }).notes
-    ).toEqual([])
-  })
-
-  it("Schreibweise gegen die Wertung der Disziplin: Hinweis scoring", () => {
-    expect(disciplineFit(reading({ notation: "tenthsFirst" }), LP_40).notes).toEqual(["scoring"])
-    expect(disciplineFit(reading(), { ...LP_40, officialScoring: "decimal" }).notes).toEqual([
-      "scoring",
-    ])
-    expect(disciplineFit(reading({ notation: "unknown" }), LP_40).notes).toEqual([])
-  })
-
-  it("eine gespeicherte Lesung von v2 ohne Schreibweise: kein Hinweis", () => {
-    const old = reading()
-    delete (old as Partial<PrintoutReading>).notation
-    expect(disciplineFit(old, LP_40)).toEqual({ problem: null, notes: [] })
+  it("Schusszahl und Serien prüft sie nicht", () => {
+    expect(disciplineFit(reading({ shots: reading().shots.slice(0, 25) }), LP_40)).toBeNull()
   })
 })

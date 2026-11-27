@@ -18,7 +18,7 @@ import {
 import { scoreFromCoordinates } from "@vereinsheim/shot-core/scoring"
 import { TARGETS, type TargetId } from "@vereinsheim/shot-core/targets"
 
-import { ringDiametersMm } from "@/lib/printouts/values"
+import { ringDiametersMm } from "@/lib/printouts/plausibility"
 
 export interface ValuedPrintoutSpec {
   layout?: "qt" | "ghostscript"

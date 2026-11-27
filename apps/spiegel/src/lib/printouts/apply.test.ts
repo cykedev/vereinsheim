@@ -142,6 +142,21 @@ describe("applyPrintoutValues", () => {
     expect(rejected.reading).not.toBeNull()
   })
 
+  it("zweimal gedruckt, beim neueren passen nur die Lagen nicht: die Lagen des älteren bleiben", async () => {
+    const cardId = await pdfCard()
+    await attachPrintout(db, await stored({}), cardId)
+    const later = new Date(PRINTED.getTime() + 20 * 60_000)
+    const tampered = await stored(
+      { tamper: (printout) => (printout.center = "9.99 mm links, 9.99 mm tief") },
+      later
+    )
+    await attachPrintout(db, tampered, cardId)
+    expect(await apply(cardId)).toBe("taken")
+    const shots = (await cardOf(cardId)).currentRevision!.shots
+    expect(shots).toHaveLength(40)
+    expect(shots.every((shot) => shot.xUm !== null && shot.yUm !== null)).toBe(true)
+  })
+
   it("passt nur die Trefferlage nicht: die Werte gelten ohne Lagen, der Ausdruck ist ok", async () => {
     const cardId = await pdfCard()
     const file = await stored({

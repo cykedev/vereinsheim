@@ -50,8 +50,9 @@ export async function attachPrintout(
 }
 
 /**
- * die Werte, wie der Leser sie fand, an die Zeile; ein Lesefehler (`unreadable`, oft vorübergehend: Zeit, Speicher)
- * überschreibt keine stimmige Lesung, sonst verlöre die Scheibe ihre Werte
+ * die Werte, wie der Leser sie fand, an die Zeile; nur eine stimmige Lesung überschreibt eine stimmige. Ein Lesefehler
+ * oder eine Ablehnung (etwa durch eine strengere Version des Lesers) lässt sie stehen, sonst verlöre die Scheibe ihre
+ * Werte
  */
 export async function writePrintoutValues(
   tx: Prisma.TransactionClient | Db,
@@ -59,7 +60,7 @@ export async function writePrintoutValues(
   values: PrintoutValuesRead
 ): Promise<void> {
   const data = valuesColumns(values)
-  if (values.status !== "unreadable") {
+  if (values.status === "ok") {
     await tx.printout.update({ where: { id: printoutId }, data })
     return
   }
@@ -67,11 +68,18 @@ export async function writePrintoutValues(
     where: { id: printoutId, OR: [{ valuesStatus: null }, { valuesStatus: { not: "ok" } }] },
     data,
   })
+  // eine stimmige Lesung bleibt; nach einer Ablehnung gilt sie als mit dieser Version gelesen, nach einem Lesefehler
+  // (Zeit, Speicher) versucht es ein späterer Lauf noch einmal
+  if (values.status !== "unreadable")
+    await tx.printout.updateMany({
+      where: { id: printoutId, valuesStatus: "ok" },
+      data: { readerVersion: values.readerVersion },
+    })
 }
 
 /**
  * den Status einer gespeicherten Lesung setzen: `inconsistent`, wenn sie nicht zur Disziplin der Scheibe passt
- * (Scheibenbild, Schusszahl), `ok`, wenn sie passt. Die Lesung bleibt: Ändert sich die Disziplin, gilt sie vielleicht
+ * (Scheibenbild), `ok`, wenn sie passt. Die Lesung bleibt: Ändert sich die Disziplin, gilt sie vielleicht
  * wieder (`applyPrintoutValues`)
  */
 export async function markPrintoutValues(

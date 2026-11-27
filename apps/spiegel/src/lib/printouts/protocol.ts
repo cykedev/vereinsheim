@@ -110,6 +110,7 @@ export const readingSchema = z.object({
       })
     )
     .max(READING_LIMITS.pictures),
+  targetRingsPt: z.array(finite).max(READING_LIMITS.rings).nullable(),
   pages: z.number().int().min(1).max(DEFAULT_LIMITS.maxPages),
   notation: z.enum(["ringsFirst", "tenthsFirst", "unknown", "mixed"]),
   dropped: z.array(checkId).max(CHECK_IDS.length),
@@ -134,9 +135,6 @@ export const valuesSchema = z.discriminatedUnion("kind", [
       "innerTens",
       "counts",
       "unconfirmed",
-      // bis Version 2 des Lesers: Marken und Teiler verwarfen die ganze Lesung
-      "marks",
-      "teilerRefs",
     ]),
     discipline,
   }),

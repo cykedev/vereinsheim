@@ -11,15 +11,12 @@ import {
   type ValuedPrintoutSpec,
 } from "../../../test/printout"
 import {
-  detailsFromReading,
   drawnRingDiametersMm,
-  fitsEnteredTotal,
-  readingOrder,
   ringDiametersMm,
   scaleFromRings,
-  scoringReading,
-} from "./values"
-import type { DisciplineFacts } from "./plausibility"
+  type DisciplineFacts,
+} from "./plausibility"
+import { detailsFromReading, fitsEnteredTotal, readingOrder, scoringReading } from "./values"
 
 // Erfundene, stimmige Ausdrucke aus `valuedPrintout`, gelesen wie im Kindprozess (hier im Testprozess).
 
@@ -33,14 +30,8 @@ async function readingOf(spec: ValuedPrintoutSpec): Promise<PrintoutReading> {
   return result.reading
 }
 
-/** eine Disziplin nur mit Scheibenbild, ohne Schusszahl und Wertung */
-const facts = (targetId: TargetId | null): DisciplineFacts => ({
-  targetId,
-  meytonId: null,
-  plannedShots: null,
-  seriesShots: null,
-  officialScoring: null,
-})
+/** eine Disziplin mit diesem Scheibenbild */
+const facts = (targetId: TargetId | null): DisciplineFacts => ({ targetId })
 
 /** „ok“, „ohne Lagen: Grund“ oder der Grund, warum es keine Werte gibt */
 const problemOf = (result: ReturnType<typeof detailsFromReading>) =>

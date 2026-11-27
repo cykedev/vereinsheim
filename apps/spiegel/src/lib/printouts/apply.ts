@@ -8,8 +8,6 @@
 // Ausdrucke, deren Lesung zu den Zahlen ihrer Revision aus Treffsicher passt (`fitsEnteredTotal`); passt keiner oder
 // gibt keiner Werte (etwa nach einer anderen Disziplin), bleibt sie, wie sie ist, ohne Revision ohne Angaben.
 
-import type { PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
-
 import type { Prisma } from "@/generated/prisma/client"
 
 import { writeEnteredCardIn } from "../db/entered"
@@ -17,7 +15,14 @@ import { IMPORT_KEY } from "../entered/details"
 import { lockCard } from "../db/purge"
 import { DISCIPLINE_FACTS_SELECT, disciplineFacts } from "./plausibility"
 import { markPrintoutValues } from "./queries"
-import { detailsFromReading, fitsEnteredTotal, readingOrder, scoringReading } from "./values"
+import {
+  detailsFromReading,
+  fitsEnteredTotal,
+  readingOrder,
+  scoringReading,
+  storedReading,
+  withPositionsFirst,
+} from "./values"
 
 type Tx = Prisma.TransactionClient
 
@@ -98,13 +103,16 @@ export async function applyPrintoutValues(tx: Tx, cardId: string): Promise<Apply
   const discipline = disciplineFacts(card.discipline)
   const transferred = card.importKey !== null && IMPORT_KEY.test(card.importKey)
   const entered = transferred ? card.revisions[0] : undefined
-  const candidates = readingOrder(card.printouts).filter(
-    (printout) =>
-      !entered || fitsEnteredTotal(printout.reading as unknown as PrintoutReading, entered)
-  )
-  for (const printout of candidates) {
-    const reading = printout.reading as unknown as PrintoutReading
-    const result = detailsFromReading(transferred ? scoringReading(reading) : reading, discipline)
+  const candidates = readingOrder(card.printouts)
+    .filter((printout) => !entered || fitsEnteredTotal(storedReading(printout.reading), entered))
+    .map((printout) => {
+      const reading = storedReading(printout.reading)
+      return {
+        printout,
+        result: detailsFromReading(transferred ? scoringReading(reading) : reading, discipline),
+      }
+    })
+  for (const { printout, result } of withPositionsFirst(candidates)) {
     if (!result.ok) {
       if (printout.valuesStatus !== "inconsistent")
         await markPrintoutValues(tx, printout.id, "inconsistent")

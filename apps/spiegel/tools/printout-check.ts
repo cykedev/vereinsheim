@@ -44,7 +44,7 @@ import {
   type RawShot,
   type Summary,
 } from "./printout-check/compare"
-import { drawnRingDiametersMm, scaleFromRings } from "../src/lib/printouts/values"
+import { drawnRingDiametersMm, scaleFromRings } from "../src/lib/printouts/plausibility"
 
 const REPORT_DIR = resolve(__dirname, "../../../reports/tis-1c0")
 

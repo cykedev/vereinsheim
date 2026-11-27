@@ -149,6 +149,7 @@ describe("readPrintoutIsolated: Werte", () => {
       bestTeiler: null,
       widestTeiler: null,
       pictures: [],
+      targetRingsPt: null,
       pages: 1,
       notation: "ringsFirst",
       dropped: ["marks"],

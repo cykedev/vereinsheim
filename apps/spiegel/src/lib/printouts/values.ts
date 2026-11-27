@@ -24,12 +24,9 @@ import {
   matchRings,
   scaleFromRings,
   type DisciplineFacts,
-  type FitNote,
 } from "./plausibility"
 
 const MM = 1000
-
-export { drawnRingDiametersMm, ringDiametersMm, scaleFromRings } from "./plausibility"
 
 /** warum die Lagen wegfielen: Ringe, Marken, Trefferlage, Trefferkreis, Streuwert oder Teiler passen nicht */
 export type PositionsProblem = "rings" | "marks" | "center" | "circle" | "spread" | "teiler"
@@ -44,7 +41,6 @@ export type DetailsFromReading =
       stand: string | null
       /** die Lagen fehlen, weil sie nicht passten; die Werte gelten */
       dropped: PositionsProblem | null
-      notes: FitNote[]
     }
   | { ok: false; problem: ValuesProblem }
 
@@ -212,8 +208,8 @@ export function detailsFromReading(
   reading: PrintoutReading,
   discipline: DisciplineFacts
 ): DetailsFromReading {
-  const fit = disciplineFit(reading, discipline)
-  if (fit.problem) return { ok: false, problem: fit.problem }
+  const misfit = disciplineFit(reading, discipline)
+  if (misfit) return { ok: false, problem: misfit }
   const targetId = discipline.targetId
   const target = targetId !== null ? TARGETS[targetId] : null
   let { positions, dropped } = checkedPositions(reading, target)
@@ -272,7 +268,43 @@ export function detailsFromReading(
       }
   if (!checkDetails(details, { plannedShots: null, seriesShots: null }).ok)
     return { ok: false, problem: "details" }
-  return { ok: true, details, stand: reading.stand, dropped, notes: fit.notes }
+  return { ok: true, details, stand: reading.stand, dropped }
+}
+
+/**
+ * Eine gespeicherte Lesung, wie sie in `Printout.reading` steht: Lesungen älterer Versionen des Lesers tragen nicht jedes
+ * Feld; die fehlenden bekommen die Werte, die nichts behaupten
+ */
+export function storedReading(json: unknown): PrintoutReading {
+  const reading = json as Partial<PrintoutReading> & Pick<PrintoutReading, "pictures">
+  return {
+    ...reading,
+    targetRingsPt: reading.targetRingsPt ?? reading.pictures[0]?.ringDiametersPt ?? null,
+    pages: reading.pages ?? 1,
+    notation: reading.notation ?? "unknown",
+    dropped: reading.dropped ?? [],
+    checks: reading.checks ?? [],
+  } as PrintoutReading
+}
+
+/**
+ * Bewertete Ausdrucke einer Scheibe in der Folge, in der sie Werte geben: wie `readingOrder`, nur rückt ein Ausdruck mit
+ * Lagen vor den ersten ohne, wenn beide dieselben Werte tragen (derselbe Stand, zweimal gedruckt). Sonst verlöre eine
+ * Scheibe ihre Lagen, weil beim neueren Ausdruck nur die Lagen nicht passten.
+ */
+export function withPositionsFirst<T extends { result: DetailsFromReading }>(
+  candidates: readonly T[]
+): T[] {
+  const first = candidates.find((c) => c.result.ok)
+  if (!first || !first.result.ok || first.result.dropped === null) return [...candidates]
+  const values = (c: T) =>
+    c.result.ok
+      ? JSON.stringify(c.result.details.shots?.map((s) => [s.decimalTenths, s.innerTen, s.probe]))
+      : null
+  const better = candidates.find(
+    (c) => c.result.ok && c.result.dropped === null && values(c) === values(first)
+  )
+  return better ? [better, ...candidates.filter((c) => c !== better)] : [...candidates]
 }
 
 /**

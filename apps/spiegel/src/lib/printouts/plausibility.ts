@@ -1,14 +1,11 @@
 // Passt eine Lesung zur Disziplin der Scheibe? ([[meyton-printout]] „Werte lesen“). Rein. Das Scheibenbild erkennt
 // Spiegel an den gezeichneten Ringen: Ihre Verhältnisse sind je Scheibe eindeutig, gleich in welchem Maßstab das Bild
-// gedruckt ist. Ein anderes Scheibenbild ist ein Widerspruch (die Werte gehören zu einer anderen Scheibe). Schusszahl,
-// Serienlänge und Schreibweise der Summen sind nur Hinweise: Meyton kennt mehr Schüsse als das Soll (SF-08),
-// Zwischenausdrucke weniger, und übernommene Scheiben werten Probe als Training.
+// gedruckt ist. Ein anderes Scheibenbild ist ein Widerspruch (die Werte gehören zu einer anderen Scheibe). Die
+// Schusszahl ist keiner: Meyton kennt mehr Schüsse als das Soll (SF-08), Zwischenausdrucke weniger, und übernommene
+// Scheiben werten Probe als Training.
 
 import type { PrintoutReading } from "@vereinsheim/meyton-pdf/reading"
-import { plannedShotsOf, seriesShotsOf } from "@vereinsheim/shot-core/discipline"
 import { TARGETS, type TargetId, type TargetImage } from "@vereinsheim/shot-core/targets"
-
-import type { Scoring } from "@/generated/prisma/client"
 
 const MM = 1000
 
@@ -96,76 +93,35 @@ export function recognizeTarget(ringDiametersPt: readonly number[]): TargetId | 
   return fitting.length === 0 ? "other" : null
 }
 
-/** was Spiegel über die Disziplin einer Scheibe weiß */
+/** was die Plausibilität über die Disziplin einer Scheibe braucht */
 export interface DisciplineFacts {
+  /** null: eine eigene Scheibe, die die Bibliothek nicht kennt */
   targetId: TargetId | null
-  meytonId: number | null
-  /** wie gespeichert: null aus der DisziplinID, 0 keine feste (`plannedShotsOf`) */
-  plannedShots: number | null
-  /** wie gespeichert (`seriesShotsOf`) */
-  seriesShots: number | null
-  officialScoring: Scoring | null
 }
 
 /** die Spalten einer Disziplin, aus denen `disciplineFacts` liest */
-export const DISCIPLINE_FACTS_SELECT = {
-  targetId: true,
-  meytonId: true,
-  plannedShots: true,
-  seriesShots: true,
-  officialScoring: true,
-} as const
+export const DISCIPLINE_FACTS_SELECT = { targetId: true } as const
 
 /** die Zeile einer Disziplin als Fakten; ein Scheibenbild, das die Bibliothek nicht kennt, gilt als keins */
-export function disciplineFacts(row: {
-  targetId: string | null
-  meytonId: number | null
-  plannedShots: number | null
-  seriesShots: number | null
-  officialScoring: Scoring | null
-}): DisciplineFacts {
-  const targetId =
-    row.targetId !== null && Object.hasOwn(TARGETS, row.targetId)
-      ? (row.targetId as TargetId)
-      : null
-  return { ...row, targetId }
+export function disciplineFacts(row: { targetId: string | null }): DisciplineFacts {
+  return {
+    targetId:
+      row.targetId !== null && Object.hasOwn(TARGETS, row.targetId)
+        ? (row.targetId as TargetId)
+        : null,
+  }
 }
 
 /** ein Widerspruch: Die Werte gehören zu einer anderen Scheibe */
 export type FitProblem = "target"
-/** Hinweise, keine Widersprüche */
-export type FitNote = "shots" | "seriesLength" | "scoring"
 
+/** das Scheibenbild des Ausdrucks gegen das der Disziplin; ohne Bild der ganzen Scheibe nicht prüfbar (null) */
 export function disciplineFit(
   reading: PrintoutReading,
   discipline: DisciplineFacts
-): { problem: FitProblem | null; notes: FitNote[] } {
-  const whole = reading.pictures[0]
-  const recognized = whole ? recognizeTarget(whole.ringDiametersPt) : null
+): FitProblem | null {
+  const rings = reading.targetRingsPt ?? reading.pictures[0]?.ringDiametersPt ?? null
+  const recognized = rings === null ? null : recognizeTarget(rings)
   // ohne Scheibenbild der Disziplin (eine eigene Scheibe) passt nur ein Bild, das keins der Bibliothek ist
-  const problem =
-    recognized !== null && recognized !== (discipline.targetId ?? "other") ? "target" : null
-
-  const notes: FitNote[] = []
-  if (!reading.probe) {
-    const planned = plannedShotsOf(discipline.meytonId, discipline.plannedShots)
-    if (planned !== null && reading.shots.length > planned) notes.push("shots")
-    const perSeries = seriesShotsOf(discipline.seriesShots, planned)
-    if (
-      perSeries !== null &&
-      reading.series.some(
-        (series, i) =>
-          series.shots > perSeries || (i < reading.series.length - 1 && series.shots !== perSeries)
-      )
-    )
-      notes.push("seriesLength")
-  }
-  // gespeicherte Lesungen vor v3 tragen keine Schreibweise
-  const notation = reading.notation as PrintoutReading["notation"] | undefined
-  if (
-    (notation === "tenthsFirst" && discipline.officialScoring === "rings") ||
-    (notation === "ringsFirst" && discipline.officialScoring === "decimal")
-  )
-    notes.push("scoring")
-  return { problem, notes }
+  return recognized !== null && recognized !== (discipline.targetId ?? "other") ? "target" : null
 }
