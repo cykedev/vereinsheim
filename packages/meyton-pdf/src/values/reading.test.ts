@@ -354,3 +354,71 @@ describe("printoutReading: Lagen passen nicht, Werte bleiben", () => {
     expect(result.reading.pages).toBe(1)
   })
 })
+
+describe("printoutReading: Ausdruck über zwei Seiten", () => {
+  const EIGHT = [SERIES_A, SERIES_B, SERIES_A, SERIES_B, SERIES_A, SERIES_B, SERIES_A, SERIES_B]
+
+  /** Probe mit 80 Schuss: sechs Serien auf Seite 1, zwei auf Seite 2, wie Meyton es druckt */
+  function twoPages(layout: TestPrintout["layout"]): TestPrintout {
+    const spec = valued(layout, "Vorbereitung/Probe", EIGHT)
+    const series = spec.series!
+    const pictures = spec.pictures!
+    return {
+      ...spec,
+      seriesLineWrap: layout === "ghostscript" ? 6 : undefined,
+      series: series.slice(0, 6),
+      pictures: pictures.slice(0, 7),
+      pages: [
+        { series: series.slice(6), pictures: pictures.slice(7), head: layout === "ghostscript" },
+      ],
+    }
+  }
+
+  it.each([["qt"], ["ghostscript"]] as const)(
+    "%s: alle 80 Schuss, acht Serien, neun Bilder",
+    async (layout) => {
+      const result = await reading(twoPages(layout))
+      expect(problemOf(result)).toBe("ok")
+      if (result.kind !== "ok") return
+      expect(result.reading.pages).toBe(2)
+      expect(result.reading.shots).toHaveLength(80)
+      expect(result.reading.series.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+      expect(result.reading.pictures).toHaveLength(9)
+      expect(result.reading.checks.filter((c) => c.outcome !== "pass")).toEqual([])
+    }
+  )
+
+  it("nur Seite 1 gelesen hieße: Summen passen nicht", async () => {
+    const spec = twoPages("qt")
+    const firstOnly = { ...spec, pages: [] }
+    expect(problemOf(await reading(firstOnly))).toBe("sums")
+  })
+
+  it("ein Kopf auf Seite 2 ist ein zweiter Ausdruck: pages", async () => {
+    const spec = twoPages("qt")
+    spec.pages![0].headLines = [["Ergebnis:", "50 (52.0)"]]
+    expect(problemOf(await reading(spec))).toBe("pages")
+  })
+
+  it("die Grenze für Textstücke gilt über alle Seiten", async () => {
+    const two = await printoutPdf(twoPages("qt"))
+    const one = await printoutPdf({ ...twoPages("qt"), pages: [] })
+    const reads = async (bytes: Uint8Array, maxTextItems: number) =>
+      readPrintoutValues(bytes, { limits: { maxTextItems } }).then(
+        () => true,
+        () => false
+      )
+    // die kleinste Grenze, mit der Seite 1 allein noch gelesen wird
+    let low = 1
+    let high = 5000
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (await reads(one, mid)) high = mid
+      else low = mid + 1
+    }
+    expect(await reads(one, low)).toBe(true)
+    await expect(readPrintoutValues(two, { limits: { maxTextItems: low } })).rejects.toMatchObject({
+      code: "tooMuchText",
+    })
+  })
+})

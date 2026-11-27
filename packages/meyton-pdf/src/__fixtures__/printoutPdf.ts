@@ -107,6 +107,17 @@ export interface TestSeries {
   spread?: string
 }
 
+/** eine Folgeseite eines Ausdrucks */
+export interface TestPage {
+  series: TestSeries[]
+  /** je Serie ein Bild, in Folge */
+  pictures?: TestPicture[]
+  /** Disziplin, Stand und Modus oben wie Ghostscript auf jeder Seite (keine Beschriftung des Kopfs) */
+  head?: boolean
+  /** Beschriftungen des Kopfs auf dieser Seite, etwa ein zweiter Ausdruck: „Ergebnis:“ mit Wert */
+  headLines?: [label: string, value: string][]
+}
+
 export interface TestPrintout {
   layout: "qt" | "ghostscript"
   /** Vorgabe „LP 40“; null: keine Zeile */
@@ -119,6 +130,8 @@ export interface TestPrintout {
   seriesLine?: string
   /** bricht „Serien:“ nach so vielen Werten um, wie Ghostscript nach sechs; Folgezeilen 14 pt tiefer */
   seriesLineWrap?: number
+  /** Folgeseiten: Serien nummerieren weiter, je Serie ein Bild aus `pictures` */
+  pages?: TestPage[]
   counts?: string
   innerTens?: string
   widest?: string
@@ -195,12 +208,71 @@ export async function printoutPdf(spec: TestPrintout): Promise<Uint8Array> {
   }
 
   // Serien: Kopf, Werte zu fünft je Zeile, dann die eigenen Zeilen; daneben das Bild der Serie
-  const blocks: string[][] = []
   const pictures = spec.pictures ?? []
-  let y = FIRST_SERIES_Y
-  ;(spec.series ?? []).forEach((series, i) => {
+  const rendered = renderSeries(spec.series ?? [], pictures.slice(1), 1, qt)
+  const blocks = rendered.blocks
+  let y = rendered.y
+  // Bilder ohne eigene Serie darunter, wie gezeichnet
+  for (const extra of pictures.slice((spec.series ?? []).length + 1)) {
+    blocks.push(placed(extra, [98, y - 46], SERIES_PICTURE))
+    y -= 92
+  }
+
+  const footer: string[] = []
+  if (qt && spec.initialized !== undefined)
+    footer.push(text(`initialisiert: ${spec.initialized}`, 57, 35, 8))
+  const id = spec.id === undefined ? "ff914420" : spec.id
+  const idText = (page: number) => text(`ID: ${id} - Seite: ${page}`, 256, 26, 8)
+  if (id !== null) footer.push(idText(1))
+
+  const whole = pictures[0] ? placed(pictures[0], WHOLE.center, WHOLE) : []
+  const series = spec.reversedStream ? [...blocks].reverse().flat() : blocks.flat()
+  const ops = spec.reversedStream
+    ? [...series, ...head, ...whole, ...footer, ...(spec.extra ?? [])]
+    : [...head, ...whole, ...series, ...footer, ...(spec.extra ?? [])]
+
+  // Folgeseiten: Serien nummerieren weiter
+  const later: string[][] = []
+  let number = (spec.series ?? []).length + 1
+  for (const [i, page] of (spec.pages ?? []).entries()) {
     const ops: string[] = []
-    const label = `Serie ${i + 1}:`
+    if (page.head) {
+      if (discipline !== null) ops.push(text(discipline, 57, 782, 15))
+      if (spec.stand !== undefined) ops.push(text(`StandNr: ${spec.stand}`, 57, 766, 13))
+      if (spec.mode !== undefined) ops.push(text(spec.mode, qt ? 280 : 273, 766, 13))
+    }
+    for (const [label, value] of page.headLines ?? [])
+      ops.push(text(label, 57, 702, 12), text(value, 157, 702, 12))
+    ops.push(...renderSeries(page.series, page.pictures ?? [], number, qt).blocks.flat())
+    if (id !== null) ops.push(idText(i + 2))
+    number += page.series.length
+    later.push(ops)
+  }
+  const raw = (list: string[]) => Uint8Array.from(list.join("\n"), (char) => char.charCodeAt(0))
+
+  return buildPdf({
+    pages: [[], ...later.map(() => [])],
+    rawPages: [raw(ops), ...later.map(raw)],
+    info: {
+      CreationDate: spec.printed ?? "D:20261002195212+02'00'",
+      Producer: PRODUCER[spec.layout],
+      ...(qt ? { Creator: "Meyton Elektronik GmbH" } : {}),
+    },
+  })
+}
+
+/** Serienblöcke ab `FIRST_SERIES_Y`, nummeriert ab `first`; daneben je Serie ihr Bild */
+function renderSeries(
+  list: readonly TestSeries[],
+  pictures: readonly TestPicture[],
+  first: number,
+  qt: boolean
+): { blocks: string[][]; y: number } {
+  const blocks: string[][] = []
+  let y = FIRST_SERIES_Y
+  list.forEach((series, i) => {
+    const ops: string[] = []
+    const label = `Serie ${first + i}:`
     if (qt) {
       ops.push(text(label, 155, y))
       if (series.sum !== undefined) ops.push(text(series.sum, 190, y))
@@ -221,38 +293,12 @@ export async function printoutPdf(spec: TestPrintout): Promise<Uint8Array> {
       ops.push(text(name, 154, lineY), text(value, 250, lineY))
       lineY -= 12
     }
-    const picture = pictures[i + 1]
+    const picture = pictures[i]
     if (picture) blocks.push([...ops, ...placed(picture, [98, y - 46], SERIES_PICTURE)])
     else blocks.push(ops)
     y = Math.min(lineY - 8, y - 92)
   })
-  // Bilder ohne eigene Serie darunter, wie gezeichnet
-  for (const extra of pictures.slice((spec.series ?? []).length + 1)) {
-    blocks.push(placed(extra, [98, y - 46], SERIES_PICTURE))
-    y -= 92
-  }
-
-  const footer: string[] = []
-  if (qt && spec.initialized !== undefined)
-    footer.push(text(`initialisiert: ${spec.initialized}`, 57, 35, 8))
-  const id = spec.id === undefined ? "ff914420" : spec.id
-  if (id !== null) footer.push(text(`ID: ${id} - Seite: 1`, 256, 26, 8))
-
-  const whole = pictures[0] ? placed(pictures[0], WHOLE.center, WHOLE) : []
-  const series = spec.reversedStream ? [...blocks].reverse().flat() : blocks.flat()
-  const ops = spec.reversedStream
-    ? [...series, ...head, ...whole, ...footer, ...(spec.extra ?? [])]
-    : [...head, ...whole, ...series, ...footer, ...(spec.extra ?? [])]
-
-  return buildPdf({
-    pages: [[]],
-    rawPages: [Uint8Array.from(ops.join("\n"), (char) => char.charCodeAt(0))],
-    info: {
-      CreationDate: spec.printed ?? "D:20261002195212+02'00'",
-      Producer: PRODUCER[spec.layout],
-      ...(qt ? { Creator: "Meyton Elektronik GmbH" } : {}),
-    },
-  })
+  return { blocks, y }
 }
 
 function placed(

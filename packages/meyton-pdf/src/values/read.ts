@@ -455,25 +455,46 @@ export function readPictures(
 
 // ── Zusammen ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Text und Zeichnung einer Seite */
+export interface PageContent {
+  pieces: readonly TextPiece[]
+  shapes: readonly PathShape[]
+}
+
 /** fügt Text und Zeichnung einer Seite zu den Werten des Ausdrucks zusammen */
 export function valuesOf(
   pieces: readonly TextPiece[],
   shapes: readonly PathShape[]
 ): PrintoutValues {
-  const pictures = readPictures(shapes, pieces)
-  const text = readText(
-    pieces,
-    pictures.map((p) => p.frame).filter((f) => f !== null)
-  )
-  const h = text.head
+  return valuesOfPages([{ pieces, shapes }])
+}
+
+/**
+ * Fügt alle Seiten zu den Werten des Ausdrucks zusammen. Der Kopf (Disziplin, Modus, Stand, Ergebnis, Zeilen) kommt von
+ * Seite 1; von jeder weiteren Seite die Serien und ihre Bilder, hinten angehängt (SF-81). Steht auf einer späteren Seite
+ * eine Beschriftung des Kopfs über ihrer ersten Serie, ist es ein zweiter Ausdruck in derselben Datei (`laterPageHead`).
+ */
+export function valuesOfPages(pages: readonly PageContent[]): PrintoutValues {
+  const read = pages.map(({ pieces, shapes }) => {
+    const pictures = readPictures(shapes, pieces)
+    const text = readText(
+      pieces,
+      pictures.map((p) => p.frame).filter((f) => f !== null)
+    )
+    return { pictures, text }
+  })
+  const first = read[0]
+  const later = read.slice(1)
+  const h = first.text.head
   const parsed = <T>(label: Label, parse: (s: string) => T | null): T | null =>
     h[label] === undefined || h[label] === "" ? null : parse(h[label])
+  const series = read.flatMap((page) => page.text.series)
   return {
-    discipline: text.discipline,
-    mode: text.mode,
-    shooter: text.shooter,
-    stand: text.stand,
-    initialized: text.initialized,
+    discipline: first.text.discipline,
+    mode: first.text.mode,
+    shooter: first.text.shooter,
+    stand: first.text.stand,
+    initialized: first.text.initialized,
     result: parsed("Ergebnis:", parseSum),
     seriesList: parsed("Serien:", parseNumberList),
     counts: parsed("Zähler:", parseInts),
@@ -483,12 +504,14 @@ export function valuesOf(
     hitCircleMm: parsed("Trefferkreis:", parseMm),
     centerMm: parsed("Trefferlage:", parseCenter),
     spread: parsed("Streuwert:", parseSpread),
-    series: text.series,
-    shots: text.series.flatMap((s) => s.shots),
-    pictures,
-    layout: text.layout,
-    pages: 1,
-    laterPageHead: false,
+    series,
+    shots: series.flatMap((s) => s.shots),
+    pictures: read.flatMap((page) => page.pictures),
+    layout: read.flatMap((page, i) =>
+      i === 0 ? page.text.layout : page.text.layout.filter((l) => l.startsWith("Serie "))
+    ),
+    pages: pages.length,
+    laterPageHead: later.some((page) => Object.keys(page.text.head).length > 0),
   }
 }
 
@@ -518,8 +541,8 @@ function hasCurve(data: ArrayLike<number>): boolean {
 }
 
 /**
- * Liest die Werte eines Ausdrucks (nur Seite 1, dort steht bei allen gemessenen alles). Grenzen und Fehler wie
- * `readPrintout`.
+ * Liest die Werte eines Ausdrucks von allen Seiten (`valuesOfPages`). Grenzen und Fehler wie `readPrintout`; Zeit,
+ * Textstücke und Zeichen gelten über alle Seiten zusammen.
  */
 export async function readPrintoutValues(
   bytes: Uint8Array,
@@ -554,59 +577,68 @@ export async function readPrintoutValues(
       throw new MeytonPdfError(`Die PDF-Datei hat mehr als ${limits.maxPages} Seiten.`, {
         code: "tooManyPages",
       })
-    const page = await pdf.getPage(1)
-    checkTime()
-
-    const pieces: TextPiece[] = []
-    let chars = 0
-    const reader = page.streamTextContent().getReader()
-    while (true) {
-      checkTime()
-      const { done, value } = await reader.read()
-      if (done) break
-      for (const item of value?.items ?? []) {
-        if (!("str" in item) || typeof item.str !== "string") continue
-        chars += item.str.length
-        if (pieces.length >= limits.maxTextItems || chars > limits.maxChars)
-          throw new MeytonPdfError("Die PDF-Datei enthält zu viel Text.", { code: "tooMuchText" })
-        const [a, , , d, x, y] = item.transform as number[]
-        pieces.push({ str: item.str, x, y, width: item.width, size: Math.max(a, d) })
-      }
-    }
-
     const { OPS } = await getResolvedPDFJS()
-    const list = await page.getOperatorList()
-    checkTime()
-    const shapes: PathShape[] = []
-    let ctm: Matrix = [1, 0, 0, 1, 0, 0]
-    const stack: Matrix[] = []
-    list.fnArray.forEach((fn, i) => {
-      const args = list.argsArray[i] as unknown[]
-      if (fn === OPS.save) stack.push(ctm)
-      else if (fn === OPS.restore) ctm = stack.pop() ?? ctm
-      else if (fn === OPS.transform) ctm = multiply(ctm, args as number[])
-      else if (fn === OPS.constructPath) {
-        const [, paths, minMax] = args as [number, ArrayLike<number>[], ArrayLike<number> | null]
-        if (!minMax || minMax.length < 4 || !Number.isFinite(minMax[0])) return
-        const corner = (x: number, y: number) => [
-          ctm[0] * x + ctm[2] * y + ctm[4],
-          ctm[1] * x + ctm[3] * y + ctm[5],
-        ]
-        const [x0, y0] = corner(minMax[0], minMax[1])
-        const [x1, y1] = corner(minMax[2], minMax[3])
-        shapes.push({
-          box: {
-            left: Math.min(x0, x1),
-            bottom: Math.min(y0, y1),
-            right: Math.max(x0, x1),
-            top: Math.max(y0, y1),
-          },
-          curved: (paths ?? []).some((data) => hasCurve(data)),
-        })
+    const pages: PageContent[] = []
+    // die Grenzen für Text gelten über alle Seiten zusammen
+    let items = 0
+    let chars = 0
+    for (let number = 1; number <= pdf.numPages; number++) {
+      checkTime()
+      const page = await pdf.getPage(number)
+      checkTime()
+      const pieces: TextPiece[] = []
+      const reader = page.streamTextContent().getReader()
+      while (true) {
+        checkTime()
+        const { done, value } = await reader.read()
+        if (done) break
+        for (const item of value?.items ?? []) {
+          if (!("str" in item) || typeof item.str !== "string") continue
+          items++
+          chars += item.str.length
+          if (items > limits.maxTextItems || chars > limits.maxChars)
+            throw new MeytonPdfError("Die PDF-Datei enthält zu viel Text.", {
+              code: "tooMuchText",
+            })
+          const [a, , , d, x, y] = item.transform as number[]
+          pieces.push({ str: item.str, x, y, width: item.width, size: Math.max(a, d) })
+        }
       }
-    })
+
+      const list = await page.getOperatorList()
+      checkTime()
+      const shapes: PathShape[] = []
+      let ctm: Matrix = [1, 0, 0, 1, 0, 0]
+      const stack: Matrix[] = []
+      list.fnArray.forEach((fn, i) => {
+        const args = list.argsArray[i] as unknown[]
+        if (fn === OPS.save) stack.push(ctm)
+        else if (fn === OPS.restore) ctm = stack.pop() ?? ctm
+        else if (fn === OPS.transform) ctm = multiply(ctm, args as number[])
+        else if (fn === OPS.constructPath) {
+          const [, paths, minMax] = args as [number, ArrayLike<number>[], ArrayLike<number> | null]
+          if (!minMax || minMax.length < 4 || !Number.isFinite(minMax[0])) return
+          const corner = (x: number, y: number) => [
+            ctm[0] * x + ctm[2] * y + ctm[4],
+            ctm[1] * x + ctm[3] * y + ctm[5],
+          ]
+          const [x0, y0] = corner(minMax[0], minMax[1])
+          const [x1, y1] = corner(minMax[2], minMax[3])
+          shapes.push({
+            box: {
+              left: Math.min(x0, x1),
+              bottom: Math.min(y0, y1),
+              right: Math.max(x0, x1),
+              top: Math.max(y0, y1),
+            },
+            curved: (paths ?? []).some((data) => hasCurve(data)),
+          })
+        }
+      })
+      pages.push({ pieces, shapes })
+    }
     checkTime()
-    return valuesOf(pieces, shapes)
+    return valuesOfPages(pages)
   } catch (error) {
     if (error instanceof MeytonPdfError) throw error
     throw new MeytonPdfError(UNREADABLE, { cause: error })
