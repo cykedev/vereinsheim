@@ -22,6 +22,7 @@
     "projection-check": "tsx tools/projection-check.ts",
     "printout-check": "tsx tools/printout-check.ts",
     "printout-import": "tsx tools/printout-import.ts",
+    "printout-corpus": "tsx tools/printout-corpus.ts",
     "transfer": "tsx tools/transfer.ts",
     "pruefen": "tsx tools/pruefen.ts",
     "readme-bilder": "tsx tools/readme-bilder.ts",
