@@ -21,7 +21,7 @@ import { verifyShots } from "../ingest/card-checks"
 import {
   disciplineFit,
   drawnRingDiametersMm,
-  SCALE_TOLERANCE,
+  matchRings,
   scaleFromRings,
   type DisciplineFacts,
   type FitNote,
@@ -66,12 +66,10 @@ function frameOf(
   picture: PrintoutReading["pictures"][number],
   ringMm: readonly number[]
 ): { center: PointPt; ptPerMm: number } | null {
-  const scale = scaleFromRings(picture.ringDiametersPt, ringMm)
-  if (scale === null || !(scale > 0)) return null
-  const off = picture.ringDiametersPt.some(
-    (pt, i) => Math.abs(pt / ringMm[i] / scale - 1) > SCALE_TOLERANCE
-  )
-  return off ? null : { center: picture.centerPt, ptPerMm: scale }
+  // zusätzliche Kreise (etwa eine zweite Innenzehn) zählen nicht, jeder Ring der Scheibe muss gezeichnet sein
+  const rings = matchRings(picture.ringDiametersPt, ringMm)
+  const scale = rings === null ? null : scaleFromRings(rings, ringMm)
+  return scale === null || !(scale > 0) ? null : { center: picture.centerPt, ptPerMm: scale }
 }
 
 /** Lage einer Marke in mm, x nach rechts, y nach oben wie im PDF */

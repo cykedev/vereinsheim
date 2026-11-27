@@ -16,6 +16,8 @@ const MM = 1000
 export const SCALE_TOLERANCE = 0.005
 /** mit weniger Ringen ist ein Bild kein Beleg für ein Scheibenbild */
 const MIN_RINGS = 4
+/** so viele Kreise darf ein Bild mehr zeichnen als die Scheibe Ringe hat (etwa eine zweite Innenzehn) */
+const MAX_EXTRA_RINGS = 2
 
 /** Durchmesser der Ringe der Scheibe in mm, absteigend: Ring 1 bis 10, dann der Innenzehner */
 export function ringDiametersMm(target: TargetImage): number[] {
@@ -55,13 +57,40 @@ export function ringsFit(ringPt: readonly number[], ringMm: readonly number[]): 
 }
 
 /**
+ * Die gezeichneten Kreise, die die Ringe dieser Scheibe sind, in derselben Folge: Jeder Ring der Scheibe muss im
+ * gemeinsamen Maßstab gezeichnet sein (`ringsFit`); bis zu `MAX_EXTRA_RINGS` weitere Kreise bleiben außen vor. Null, wenn
+ * ein Ring fehlt oder mehr Kreise übrig sind. Der Maßstab kommt aus einem der äußersten Kreise als Ring 1.
+ */
+export function matchRings(ringPt: readonly number[], ringMm: readonly number[]): number[] | null {
+  const extra = ringPt.length - ringMm.length
+  if (ringMm.length === 0 || extra < 0 || extra > MAX_EXTRA_RINGS) return null
+  if (extra === 0) return ringsFit(ringPt, ringMm) ? [...ringPt] : null
+  for (let anchor = 0; anchor <= extra; anchor++) {
+    const scale = ringPt[anchor] / ringMm[0]
+    if (!(scale > 0)) continue
+    const matched: number[] = []
+    let from = anchor
+    for (const mm of ringMm) {
+      const at = ringPt.findIndex(
+        (pt, i) => i >= from && Math.abs(pt / mm / scale - 1) <= SCALE_TOLERANCE
+      )
+      if (at === -1) break
+      matched.push(ringPt[at])
+      from = at + 1
+    }
+    if (matched.length === ringMm.length && ringsFit(matched, ringMm)) return matched
+  }
+  return null
+}
+
+/**
  * Das Scheibenbild eines Trefferbilds aus seinen Ringen: genau eins aus der Bibliothek passt → seine Id; keins →
  * `other` (eine Scheibe, die Spiegel nicht kennt); zu wenige Ringe oder mehrere passen → null (nicht entscheidbar)
  */
 export function recognizeTarget(ringDiametersPt: readonly number[]): TargetId | "other" | null {
   if (ringDiametersPt.length < MIN_RINGS) return null
-  const fitting = (Object.keys(TARGETS) as TargetId[]).filter((id) =>
-    ringsFit(ringDiametersPt, drawnRingDiametersMm(TARGETS[id]))
+  const fitting = (Object.keys(TARGETS) as TargetId[]).filter(
+    (id) => matchRings(ringDiametersPt, drawnRingDiametersMm(TARGETS[id])) !== null
   )
   if (fitting.length === 1) return fitting[0]
   return fitting.length === 0 ? "other" : null

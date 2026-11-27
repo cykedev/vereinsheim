@@ -88,7 +88,7 @@ describe("Luftgewehr: Ring 10 und Innenzehn gleich groß", () => {
     expect(Math.abs(result.details.shots![7].xUm! - hits[7].xMm * 1000)).toBeLessThanOrEqual(10)
   })
 
-  it("mit einem eigenen, abweichenden Kreis für die Innenzehn: anderes Scheibenbild", async () => {
+  it("mit einem zusätzlichen Kreis für die Innenzehn: Werte mit Lagen aus den übrigen Ringen", async () => {
     const reading = await readingOf({
       ...lg,
       tamper: (printout) => {
@@ -96,7 +96,11 @@ describe("Luftgewehr: Ring 10 und Innenzehn gleich groß", () => {
           picture.ringsMm = [...drawnRingDiametersMm(LG_10M), 0.3]
       },
     })
-    expect(problemOf(detailsFromReading(reading, facts("lg-10m")))).toBe("target")
+    const result = detailsFromReading(reading, facts("lg-10m"))
+    expect(problemOf(result)).toBe("ok")
+    if (!result.ok) return
+    const hits = valuedHits(lg)
+    expect(Math.abs(result.details.shots![7].xUm! - hits[7].xMm * 1000)).toBeLessThanOrEqual(10)
   })
 })
 

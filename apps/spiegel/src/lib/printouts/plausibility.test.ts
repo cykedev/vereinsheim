@@ -7,6 +7,7 @@ import { KK_50M_MM } from "../../../test/printout"
 import {
   disciplineFit,
   drawnRingDiametersMm,
+  matchRings,
   recognizeTarget,
   type DisciplineFacts,
 } from "./plausibility"
@@ -75,6 +76,17 @@ describe("recognizeTarget", () => {
 
   it("eine Scheibe, die die Bibliothek nicht kennt: other", () => {
     expect(recognizeTarget(drawn(KK_50M_MM))).toBe("other")
+  })
+
+  it("ein zusätzlicher Kreis wie eine zweite Innenzehn stört nicht, ein fehlender Ring schon", () => {
+    const lp = drawnRingDiametersMm(LP_10M)
+    const withSecondInnerTen = [...lp.slice(0, 10), 5.31, 5].map((mm) => mm * 1.58)
+    expect(recognizeTarget(withSecondInnerTen)).toBe("lp-10m")
+    expect(matchRings(withSecondInnerTen, lp)).toEqual(drawn([...lp], 1.58))
+    const missing = drawn([...lp.slice(0, 5), ...lp.slice(6)], 1.58)
+    expect(recognizeTarget(missing)).toBe("other")
+    const tooMany = drawn([...lp, 4, 3, 2], 1.58)
+    expect(matchRings(tooMany, lp)).toBeNull()
   })
 
   it("zu wenige Ringe: null", () => {
