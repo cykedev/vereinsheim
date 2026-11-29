@@ -55,7 +55,10 @@ export interface EveningBlockProps {
   recordRoute: (id: string, scoring: Scoring) => CardRoute
   /** die Liste dieser Familie mit dem Abend als Anker */
   listRoute: ListRoute
-  /** Kreise rechts neben der großen Zahl: die Wertung der Familie */
+  /**
+   * die Wertung der Familie als Chip in Worten (`ScoringChip`): schmal in einer eigenen Zeile links unter der großen Zahl,
+   * breit rechts daneben
+   */
   actions?: ReactNode
   /** ein Hinweis unten, etwa ein Fehler beim Speichern */
   notice?: ReactNode
@@ -104,7 +107,10 @@ export function EveningBlock({
     <section
       data-evening-block={block.family}
       aria-labelledby={`${titleId} ${metaId}`}
-      className={cn("grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5", className)}
+      className={cn(
+        "@container grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5",
+        className
+      )}
     >
       {/* die Disziplin als Überschrift oben: bei einem Mischabend unterscheiden sich die Blöcke auf einen Blick;
           Symbol der Disziplinen wie conventions §4 */}
@@ -129,7 +135,9 @@ export function EveningBlock({
         </p>
       )}
       <div className="grid gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* nach der Breite des Blocks, nie nach dem Inhalt: Bräche die Zeile von selbst um, spränge der Chip beim
+            Umstellen zwischen „Zehntel“ und „Ganze Ringe“ in die nächste Zeile und zurück */}
+        <div className="grid items-center gap-x-3 gap-y-2 @min-[26rem]:grid-cols-[minmax(0,1fr)_auto]">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span
               data-evening-mean
@@ -137,13 +145,16 @@ export function EveningBlock({
             >
               {block.mean === null ? "–" : formatValue(block.mean, 2)}
             </span>
-            {/* mit Kreis nennt der Kreis die Wertung, ohne der Text */}
+            {/* mit Chip nennt der Chip die Wertung, ohne der Text */}
             <span className="text-[14px] text-muted-foreground">
               {actions ? "Ø je Schuss" : `Ø je Schuss ${SCORING_IN[block.scoring]}`}
             </span>
           </p>
           {actions && (
-            <div data-evening-actions className="ml-auto flex shrink-0 items-center gap-1.5">
+            <div
+              data-evening-actions
+              className="flex items-center gap-1.5 justify-self-start @min-[26rem]:justify-self-end"
+            >
               {actions}
             </div>
           )}
@@ -174,7 +185,7 @@ export function EveningBlock({
             )}
           </p>
         )}
-        {/* der Hinweis zum Kreis gleich darunter, nicht am Ende des Blocks */}
+        {/* der Hinweis zum Chip gleich darunter, nicht am Ende des Blocks */}
         {notice}
       </div>
       <div className="grid gap-1.5">

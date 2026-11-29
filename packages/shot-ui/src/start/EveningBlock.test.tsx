@@ -102,15 +102,15 @@ describe("Block des letzten Abends auf Start", () => {
     // jeder Block rechnet in der Wertung seiner Familie und nennt sie
     expect(text(html)).toContain("9,20 Ø je Schuss in Zehnteln")
     expect(text(render(CARDS, "rings"))).toContain("Ø je Schuss in ganzen Ringen")
-    // mit dem Kreis daneben nennt der Kreis die Wertung; ein Hinweis darunter
+    // mit dem Chip daneben nennt der Chip die Wertung; ein Hinweis darunter
     const withToggle = render(CARDS, "decimal", {
-      actions: h("span", { "data-kreis": true }),
+      actions: h("span", { "data-chip": true }),
       notice: h("p", { role: "alert" }, "HINWEIS"),
     })
     expect(text(withToggle)).toContain("9,20 Ø je Schuss")
     expect(text(withToggle)).not.toContain("in Zehnteln")
     expect(withToggle).toMatch(
-      /data-evening-mean[\s\S]*?<\/p><div data-evening-actions[^>]*><span data-kreis/
+      /data-evening-mean[\s\S]*?<\/p><div data-evening-actions[^>]*><span data-chip/
     )
     // der Hinweis unter Zahl und Bezug, vor dem Verlauf
     expect(withToggle.indexOf("HINWEIS")).toBeGreaterThan(
@@ -282,6 +282,25 @@ describe("Block des letzten Abends auf Start", () => {
     expect(only(4)).not.toContain("Neue Rekorde</h3>")
     expect(only(4)).not.toContain("Noch ")
     expect(only(0)).not.toContain("data-new-records")
+  })
+
+  it("der Chip der Wertung steht nach der Breite des Blocks: schmal in eigener Zeile links, breit rechts daneben", () => {
+    const withChip = render(CARDS, "decimal", { actions: h("span", { "data-chip": true }) })
+    // der Block ist der Container, die Zeile ein Raster: eine Spalte, ab 26rem zwei
+    expect(withChip).toMatch(/<section data-evening-block="lp-freihand"[^>]*class="@container /)
+    const row =
+      /<div class="([^"]*)"><p class="[^"]*"><span data-evening-mean[\s\S]*?<\/p><div data-evening-actions="true" class="([^"]*)">/.exec(
+        withChip
+      )
+    expect(row).not.toBeNull()
+    expect(row?.[1]).toBe(
+      "grid items-center gap-x-3 gap-y-2 @min-[26rem]:grid-cols-[minmax(0,1fr)_auto]"
+    )
+    // nie von selbst umbrechen: Sonst spränge der Chip mit der Länge seines Worts die Zeile
+    expect(row?.[1]).not.toContain("flex-wrap")
+    expect(row?.[2]).toContain("justify-self-start")
+    expect(row?.[2]).toContain("@min-[26rem]:justify-self-end")
+    expect(row?.[2]).not.toContain("ml-auto")
   })
 
   it("nur Tokens, keine Palette-Klassen, Schrift ab text-xs", () => {
