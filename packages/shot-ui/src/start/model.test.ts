@@ -206,7 +206,7 @@ describe("Start: der letzte Abend", () => {
     expect(records.some((r) => r.label === "Bestes Ergebnis, Scheibe zu 1 Schuss")).toBe(true)
   })
 
-  it("neue Rekorde: höchstens fünf in der Folge des Katalogs, der Rest als Zahl mit Weg in den Fortschritt", () => {
+  it("neue Rekorde: höchstens fünf in der Folge der Gruppen, der Rest als Zahl mit Weg in den Fortschritt", () => {
     // der erste Abend der Familie: jeder Rekord ist neu
     const first = model([lg(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) }))])
     const block = first.blocks[0]
@@ -231,6 +231,32 @@ describe("Start: der letzte Abend", () => {
     expect(few.records.length).toBeGreaterThan(0)
     expect(few.records.length).toBeLessThanOrEqual(5)
     expect(few.moreRecords).toBe(0)
+  })
+
+  it("neue Rekorde nur der üblichen Schusszahl und ohne Schusszahl; andere zählen nur im Link", () => {
+    // üblich sind zwei Schuss; der Abend hat eine Scheibe zu fünf: Sie hält jeden Rekord zu fünf Schuss, aber keinen
+    // ohne Schusszahl (kein Zehner, kein Schuss ab 9, der Teiler der ersten bleibt)
+    const before = [20, 21, 22].map((day, i) =>
+      lg(periodCard(`old${i}`, 0, [100, 100], { startedAtMs: at(day, 18) }))
+    )
+    const long = lg(periodCard("e", 0, [85, 85, 85, 85, 85], { startedAtMs: at(29, 18) }))
+    const block = model([...before, long]).blocks[0]
+    const all = recordRows(
+      projectedRecords(
+        [...before, long].map((c) => c.card),
+        "decimal"
+      ),
+      "decimal"
+    ).filter((r) => r.record.cardId === "e")
+    expect(all.length).toBeGreaterThan(0)
+    expect(all.every((r) => r.shots === 5)).toBe(true)
+    expect(block.records).toEqual([])
+    expect(block.moreRecords).toBe(all.length)
+    // dieselbe Scheibe zu zwei Schuss mit dem besten Ergebnis: Ihr Rekord steht da
+    const usual = lg(periodCard("e", 0, [105, 105], { startedAtMs: at(29, 18) }))
+    const shown = model([...before, usual]).blocks[0]
+    expect(shown.records.map((r) => r.key)).toContain("R1:2")
+    expect(shown.records.every((r) => r.shots === null || r.shots === 2)).toBe(true)
   })
 
   it("der Weg zu allen Rekorden trägt keine Wertung: sonst gälte der gemerkte Zeitraum nicht", () => {

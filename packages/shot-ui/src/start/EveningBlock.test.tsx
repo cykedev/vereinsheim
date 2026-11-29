@@ -22,6 +22,8 @@ const render = (
     notice?: ReturnType<typeof h>
     extra?: ReturnType<typeof h>
     moreRecords?: number
+    /** ohne Liste: neue Rekorde nur bei anderer Schusszahl */
+    noRecords?: true
   } = {}
 ) => {
   const model = startModel({
@@ -39,10 +41,11 @@ const render = (
     scoringOf: () => scoring,
     family: null,
   })
-  const { moreRecords, ...props } = extra
+  const { moreRecords, noRecords, ...props } = extra
   const block = {
     ...model.blocks[0],
     ...(moreRecords === undefined ? {} : { moreRecords }),
+    ...(noRecords ? { records: [] } : {}),
   }
   return renderToStaticMarkup(
     h(EveningBlock, {
@@ -268,6 +271,17 @@ describe("Block des letzten Abends auf Start", () => {
     )
     expect(more(1)).toContain(">Noch 1 weiterer Rekord im Fortschritt ›</a>")
     expect(more(0)).not.toContain("data-more-records")
+  })
+
+  it("neue Rekorde nur bei anderer Schusszahl: allein der Link, ohne Überschrift und Liste", () => {
+    const only = (moreRecords: number) => render(CARDS, "decimal", { moreRecords, noRecords: true })
+    expect(only(4)).toMatch(
+      /<div data-new-records="true"[^>]*><a href="\/progress\?family=lp-freihand#result"[^>]*data-more-records[^>]*>4 neue Rekorde im Fortschritt ›<\/a><\/div>/
+    )
+    expect(only(1)).toContain(">1 neuer Rekord im Fortschritt ›</a>")
+    expect(only(4)).not.toContain("Neue Rekorde</h3>")
+    expect(only(4)).not.toContain("Noch ")
+    expect(only(0)).not.toContain("data-new-records")
   })
 
   it("nur Tokens, keine Palette-Klassen, Schrift ab text-xs", () => {

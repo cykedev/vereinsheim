@@ -11,7 +11,12 @@ import {
   type PeriodComparison,
 } from "@vereinsheim/shot-core/analysis"
 import { inScoring, metricByKey, type Scoring } from "@vereinsheim/shot-core/metrics"
-import { pooledMean, projectedRecords, projectedValues } from "@vereinsheim/shot-core/projection"
+import {
+  pooledMean,
+  projectedRecords,
+  projectedUsual,
+  projectedValues,
+} from "@vereinsheim/shot-core/projection"
 
 import { cardListModel, lastEvening, type ListInputCard, type ListRow } from "../list/evenings"
 import { compareFromProgress, progressRoute } from "../nav/navigate"
@@ -20,7 +25,7 @@ import { periodBasis, type Basis } from "../period/basis"
 import type { NamedPeriod } from "../period/calendar"
 import { fromProjection } from "../period/fromProjection"
 import { byStart, periodModel } from "../period/model"
-import { NEW_RECORDS, recordRows, type RecordRow } from "../period/records"
+import { isUsualRecord, NEW_RECORDS, recordRows, type RecordRow } from "../period/records"
 import { initialPeriodState } from "../period/state"
 
 /** so viele Scheiben vor dem Abend ergeben den Schnitt */
@@ -74,9 +79,12 @@ export interface EveningBlock {
     partial: boolean
     band: { low: number; high: number } | null
   }[]
-  /** Rekorde der Familie, deren Scheibe am Abend liegt: höchstens fünf, in der Folge des Katalogs */
+  /**
+   * Rekorde der Familie, deren Scheibe am Abend liegt: nur die der üblichen Schusszahl und die ohne Schusszahl
+   * (`isUsualRecord`), höchstens fünf, in der Folge der Gruppen
+   */
   records: RecordRow[]
-  /** wie viele neue Rekorde darüber hinaus im Fortschritt stehen */
+  /** wie viele neue Rekorde darüber hinaus im Fortschritt stehen, auch die anderer Schusszahlen */
   moreRecords: number
   /** der Fortschritt dieser Familie, Reiter „Ergebnis“ der Analyse, wo alle Rekorde stehen */
   recordsRoute: ProgressRoute
@@ -182,6 +190,10 @@ export function startModel(input: StartInput): StartModel {
     const newRecords = recordRows(projectedRecords(ofFamily, scoring), scoring).filter((row) =>
       ids.has(row.record.cardId)
     )
+    // die übliche Schusszahl wie im Fortschritt mit seiner Grundeinstellung: Rekorde bei anderer Schusszahl sind
+    // weniger wichtig und stehen nur dort
+    const usual = projectedUsual(ofFamily, scoring, input.nowMs)
+    const shownRecords = newRecords.filter((row) => isUsualRecord(row, usual)).slice(0, NEW_RECORDS)
     return {
       family,
       scoring,
@@ -199,9 +211,9 @@ export function startModel(input: StartInput): StartModel {
       band,
       verdict,
       strip,
-      // wie oben im Fortschritt; der Rest ist ein Link dorthin
-      records: newRecords.slice(0, NEW_RECORDS),
-      moreRecords: Math.max(0, newRecords.length - NEW_RECORDS),
+      // der Rest ist ein Link in den Fortschritt
+      records: shownRecords,
+      moreRecords: newRecords.length - shownRecords.length,
       // ohne Wertung: Der Fortschritt rechnet ohnehin in der Wertung der Familie, und ein Schlüssel außer der Familie
       // ließe den gemerkten Zeitraum fallen. Auf den Reiter „Ergebnis“: Die Analyse öffnet sonst mit dem Überblick
       recordsRoute: progressRoute(initialPeriodState({ family }), "analysis", "result"),

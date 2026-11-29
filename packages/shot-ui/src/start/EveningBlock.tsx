@@ -31,6 +31,16 @@ const SCORING_IN: Readonly<Record<Scoring, string>> = {
   rings: "in ganzen Ringen",
 }
 
+/** der Link zu den neuen Rekorden im Fortschritt: nach einer Liste „Noch … weitere“, allein „… neue“ */
+const moreRecordsText = (listed: boolean, more: number) =>
+  listed
+    ? more === 1
+      ? "Noch 1 weiterer Rekord im Fortschritt ›"
+      : `Noch ${more} weitere Rekorde im Fortschritt ›`
+    : more === 1
+      ? "1 neuer Rekord im Fortschritt ›"
+      : `${more} neue Rekorde im Fortschritt ›`
+
 export interface EveningBlockProps {
   block: EveningBlockModel
   familyLabel: string
@@ -253,38 +263,43 @@ export function EveningBlock({
           )
         })}
       </ul>
-      {block.records.length > 0 && (
+      {/* neue Rekorde der üblichen Schusszahl; liegen neue nur bei anderer Schusszahl, steht nur der Link */}
+      {(block.records.length > 0 || block.moreRecords > 0) && (
         <div data-new-records className="grid gap-1.5">
-          <h3 className="text-[13px] font-semibold">Neue Rekorde</h3>
-          <ul className="grid gap-1 text-[13px]">
-            {block.records.map((row) => (
-              <li key={row.key} className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 text-foreground-2">
-                  {`${row.label}: `}
-                  <span className="font-semibold text-foreground tabular-nums">{row.value}</span>
-                  {provenanceOf(row.record.cardId) && (
-                    <span className="text-muted-foreground">{` · ${provenanceOf(row.record.cardId)}`}</span>
-                  )}
-                </span>
-                <RouteLink
-                  route={recordRoute(row.record.cardId, block.scoring)}
-                  aria-label={`${row.label}: ${row.value} zeigen`}
-                  className="shrink-0 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  zeigen
-                </RouteLink>
-              </li>
-            ))}
-          </ul>
+          {block.records.length > 0 && (
+            <>
+              <h3 className="text-[13px] font-semibold">Neue Rekorde</h3>
+              <ul className="grid gap-1 text-[13px]">
+                {block.records.map((row) => (
+                  <li key={row.key} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 text-foreground-2">
+                      {`${row.label}: `}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {row.value}
+                      </span>
+                      {provenanceOf(row.record.cardId) && (
+                        <span className="text-muted-foreground">{` · ${provenanceOf(row.record.cardId)}`}</span>
+                      )}
+                    </span>
+                    <RouteLink
+                      route={recordRoute(row.record.cardId, block.scoring)}
+                      aria-label={`${row.label}: ${row.value} zeigen`}
+                      className="shrink-0 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      zeigen
+                    </RouteLink>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {block.moreRecords > 0 && (
             <RouteLink
               route={block.recordsRoute}
               data-more-records
               className="justify-self-start text-[13px] font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {block.moreRecords === 1
-                ? "Noch 1 weiterer Rekord im Fortschritt ›"
-                : `Noch ${block.moreRecords} weitere Rekorde im Fortschritt ›`}
+              {moreRecordsText(block.records.length > 0, block.moreRecords)}
             </RouteLink>
           )}
         </div>
