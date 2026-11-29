@@ -9,7 +9,7 @@ import { StartPage } from "@vereinsheim/shot-ui/layout/StartPage"
 import { OpenBox, type OpenItem } from "@vereinsheim/shot-ui/start/OpenBox"
 import { openCard, progressRoute } from "@vereinsheim/shot-ui/nav/navigate"
 import { DEFAULT_LIST } from "@vereinsheim/shot-ui/nav/routes"
-import { ScoringToggle } from "@vereinsheim/shot-ui/controls/ScoringToggle"
+import { ScoringChip } from "@vereinsheim/shot-ui/controls/ScoringChip"
 import { OwnPatternCard } from "@vereinsheim/shot-ui/period/OwnPatternCard"
 import { initialPeriodState } from "@vereinsheim/shot-ui/period/state"
 import { EveningBlock, type EveningBlockProps } from "@vereinsheim/shot-ui/start/EveningBlock"
@@ -29,8 +29,8 @@ import type { FamilyOption } from "@/lib/pages"
 import { setFamilyScoring } from "@/lib/scoring-actions"
 
 /**
- * Ein Block mit der Wertung seiner Familie als Kreis neben der Zahl: gespeichert wie in Liste und Fortschritt, danach
- * rechnet Start neu
+ * Ein Block mit der Wertung seiner Familie als Chip in Worten an der Zahl: gespeichert wie in Liste und Fortschritt,
+ * danach rechnet Start neu
  */
 function ScoredEveningBlock(props: Omit<EveningBlockProps, "actions" | "notice">) {
   const { block } = props
@@ -44,8 +44,8 @@ function ScoredEveningBlock(props: Omit<EveningBlockProps, "actions" | "notice">
     <EveningBlock
       {...props}
       actions={
-        // je Block ein eigener Name; der Kreis stellt Ø, Band und Rekorde um, die Kacheln zeigen die Wertung der Scheibe
-        <ScoringToggle
+        // je Block ein eigener Name; der Chip stellt Ø, Band und Rekorde um, die Kacheln zeigen die Wertung der Scheibe
+        <ScoringChip
           label={`Wertung für Ø (${props.familyLabel})`}
           scoring={familyScoring.shown}
           onChange={familyScoring.change}

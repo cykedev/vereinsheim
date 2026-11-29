@@ -44,7 +44,7 @@ import {
 } from "@vereinsheim/shot-ui/nav/navigate"
 import { urlFromRoute, type CardRoute } from "@vereinsheim/shot-ui/nav/routes"
 import { KindToggle } from "@vereinsheim/shot-ui/controls/KindToggle"
-import { ScoringToggle } from "@vereinsheim/shot-ui/controls/ScoringToggle"
+import { ScoringChip } from "@vereinsheim/shot-ui/controls/ScoringChip"
 import { cardMeta } from "@vereinsheim/shot-ui/readout/cardMeta"
 import { CardHeader } from "@vereinsheim/shot-ui/readout/CardHeader"
 import { CardResult } from "@vereinsheim/shot-ui/readout/CardResult"
@@ -364,17 +364,15 @@ export function CardScreen({
     save: (kind) => setCardKind(card.id, kind),
     notSaved: "Die Art ließ sich nicht speichern.",
   })
-  // Art und Wertung als Kreise neben der Zahl, auch bei einer Scheibe nur aus Probe: gezeigt sofort, gespeichert an der
-  // Scheibe
-  const actions = (
-    <>
-      <KindToggle kind={kindChoice.shown} onChange={kindChoice.change} />
-      <ScoringToggle
-        scoring={state.scoring}
-        official={toggleOfficial(kindChoice.shown, card.competitionOfficial)}
-        onChange={scoringChoice.change}
-      />
-    </>
+  // die Art als Kreis neben der Zahl, die Wertung als Chip in Worten neben der Schusszahl, auch bei einer Scheibe nur
+  // aus Probe: gezeigt sofort, gespeichert an der Scheibe
+  const actions = <KindToggle kind={kindChoice.shown} onChange={kindChoice.change} />
+  const scoringChip = (
+    <ScoringChip
+      scoring={state.scoring}
+      official={toggleOfficial(kindChoice.shown, card.competitionOfficial)}
+      onChange={scoringChoice.change}
+    />
   )
   const saveError = kindChoice.error ?? scoringChoice.error
   const notice = saveError && (
@@ -389,6 +387,7 @@ export function CardScreen({
       state={state}
       sums={card.sums}
       actions={own ? actions : undefined}
+      scoringChip={own ? scoringChip : undefined}
       notice={notice}
     />
   )
@@ -404,6 +403,7 @@ export function CardScreen({
       level={level}
       scoring={state.scoring}
       actions={own ? actions : undefined}
+      scoringChip={own ? scoringChip : undefined}
       notice={notice}
       onHelp={onHelp}
     />

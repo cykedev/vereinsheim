@@ -71,6 +71,12 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
       fetch: { hex: "ff914420", printouts: [], request: null },
     })
     expect(html).toContain("data-result-actions")
+    // die Wertung als Chip in Worten in der Zeile der Schusszahl, nicht mehr als Kreis neben dem Pokal
+    expect(html).toMatch(
+      /<div data-result-scoring="true"[^>]*><button type="button" aria-label="Wertung: [^"]+ umstellen"[^>]*data-scoring-chip=""[^>]*>[\s\S]*?<\/svg>(Zehntel|Ganze Ringe)<\/button><\/div>/
+    )
+    expect(html).not.toContain("data-scoring-toggle")
+    expect(html).not.toMatch(/data-result-actions[^>]*>(?:(?!<\/div>)[\s\S])*data-scoring-chip/)
     expect(html).toContain('data-printed-id="ff914420"')
     expect(html).toContain("data-card-actions")
     expect(html).toContain("data-card-discipline")
@@ -95,6 +101,8 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
     expect(html).toContain(`id="shot-table"`)
     for (const part of [
       "data-result-actions",
+      "data-result-scoring",
+      "data-scoring-chip",
       "data-card-actions",
       "data-card-discipline",
       "data-share-card",
@@ -263,7 +271,7 @@ describe("Seite einer Scheibe je Detailtiefe", () => {
     expect(html).toContain("Wertung: ganze Ringe, amtlich")
     expect(meta(html)).toMatch(/^Wettkampf nur Probe ·/)
     expect(html).toContain("10 Probeschüsse als Wettkampf")
-    // der Kreis der Wertung nennt die amtliche aus der Disziplin, auch bevor die Seite nach dem Umstellen neu lädt
+    // der Chip der Wertung nennt die amtliche aus der Disziplin, auch bevor die Seite nach dem Umstellen neu lädt
     const before = render(OWN, {
       ...card,
       shots: probe,
