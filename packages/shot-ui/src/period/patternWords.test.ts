@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import type { PeriodShape, PositionOverTime } from "@vereinsheim/shot-core/analysis"
+import {
+  patternVerdicts,
+  periodPattern,
+  type PatternCard,
+  type PeriodShape,
+  type PositionOverTime,
+} from "@vereinsheim/shot-core/analysis"
 
 import { emptyPeriodText } from "./sentence"
 
@@ -16,6 +22,7 @@ import {
   shapeNote,
   shapeWords,
 } from "./patternWords"
+import { marksOf, seasonCards } from "./testSeason"
 
 const shape = (verdict: PeriodShape["verdict"], angleRad = 0): PeriodShape => ({
   shots: 1240,
@@ -140,5 +147,24 @@ describe("Worte zum Trefferbild", () => {
     expect(emptyPeriodText(null, "Europe/Berlin")).toBe(
       "Keine Scheibe in diesem Zeitraum. Wähle oben einen längeren Zeitraum oder eine andere Art."
     )
+  })
+})
+
+describe("Urteile ohne Bild (`patternVerdicts`)", () => {
+  it("für die Saison dieselbe Form und Lage wie das Trefferbild", () => {
+    const season = seasonCards()
+    const marks = marksOf(season)
+    const cards: PatternCard[] = season.map((card) => ({
+      id: card.id,
+      atMs: card.startedAtMs,
+      points: marks.get(card.id) ?? [],
+    }))
+    const pattern = periodPattern(cards)
+    expect(patternVerdicts(cards)).toEqual({ shape: pattern.shape, overTime: pattern.overTime })
+    // der Vergleich ist nicht leer: Die Saison trägt eine Form und die Schwerpunkte ihrer Scheiben. Ihre Schüsse
+    // liegen auf einer Linie, deshalb gibt es kein Urteil über die Lage; die Urteile selbst prüft der Fachkern
+    expect(pattern.shape?.verdict).toBe("elongated")
+    expect(pattern.overTime.points.length).toBeGreaterThan(60)
+    expect(pattern.overTime.mean).not.toBeNull()
   })
 })

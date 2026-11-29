@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { normalPoints } from "../__fixtures__/random"
 import {
   outlierDirection,
+  patternVerdicts,
   PATTERN_DENSITY_FROM,
   PATTERN_SHOTS_MAX,
   periodPattern,
@@ -440,5 +441,34 @@ describe("periodPattern", () => {
     const pattern = periodPattern(cards)
     expect(performance.now() - started).toBeLessThan(2000)
     expect(JSON.stringify(pattern).length).toBeLessThan(200_000)
+  })
+})
+
+describe("patternVerdicts", () => {
+  it("Form und Lage wie im Trefferbild, ohne das Bild", () => {
+    const offset = cardsOf(12, 40, 1500, 1000).map((c, i) => ({
+      ...c,
+      points: c.points.map((p) => ({ xUm: p.xUm + 900, yUm: p.yUm - 400 + 30 * i })),
+    }))
+    for (const cards of [offset, cardsOf(10, 40, 1500), cardsOf(3, 5, 1500), []]) {
+      const pattern = periodPattern(cards)
+      expect(patternVerdicts(cards)).toEqual({ shape: pattern.shape, overTime: pattern.overTime })
+    }
+    // die Fälle decken die Urteile ab, an denen die Sätze hängen
+    expect(patternVerdicts(offset).shape?.verdict).toBe("elongated")
+    expect(patternVerdicts(offset).overTime.verdict).toBe("offset")
+    expect(patternVerdicts(cardsOf(10, 40, 1500)).overTime.verdict).toBe("fits")
+    expect(patternVerdicts([]).overTime.verdict).toBe("few")
+  })
+
+  it("eine Trefferlage als Summe zählt in keinem Urteil", () => {
+    const cards = cardsOf(10, 40, 1500)
+    const summary: PatternCard = {
+      id: "summe",
+      atMs: 99,
+      points: [],
+      summaryCenter: { xUm: 9000, yUm: 9000, n: 40 },
+    }
+    expect(patternVerdicts([...cards, summary])).toEqual(patternVerdicts(cards))
   })
 })

@@ -62,6 +62,7 @@ export const ANALYSIS_CATALOG: Readonly<Record<string, readonly string[]>> = Obj
   // Trefferbild über viele Scheiben
   periodShape: ["L9"],
   periodPattern: ["L9"],
+  patternVerdicts: ["L9", "L10"],
   positionPoints: ["L10"],
   positionOverTime: ["L10"],
   shotGroup: ["L10", "C3"],

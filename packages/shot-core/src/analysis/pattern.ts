@@ -373,6 +373,22 @@ function layer(points: readonly PatternPoint[], middle?: Point): PatternLayer {
   return { style: "shots", halfUm, center, points: shots, grid, outside }
 }
 
+/** die Urteile über Form (L9) und Lage (L10) eines Zeitraums, ohne das Bild */
+export type PatternVerdicts = Pick<PeriodPattern, "shape" | "overTime">
+
+/**
+ * Form (L9) und Lage (L10) über die Scheiben eines Zeitraums, gerechnet wie im Trefferbild (`periodPattern` nimmt
+ * diese Urteile): für Sätze, die ohne das Bild auskommen. Die Schwerpunkte je Scheibe auf ganze µm.
+ */
+export function patternVerdicts(cards: readonly PatternCard[]): PatternVerdicts {
+  return {
+    shape: periodShape(cards),
+    overTime: positionOverTime(
+      positionPoints(cards).map((p) => ({ ...p, center: roundPoint(p.center) }))
+    ),
+  }
+}
+
 /**
  * Das Trefferbild eines Zeitraums (L9) mit den Urteilen über Form (L9), Lage (L10) und Ausreißerrichtung (L7), für
  * den Browser gerechnet: Er bekommt bis 3.000 Schuss jeden Treffer mit seinem Band der Dichte (unter 50 mit seinem
@@ -400,10 +416,7 @@ export function periodPattern(cards: readonly PatternCard[]): PeriodPattern {
     cardsWithoutPosition: cards.filter((card) => card.points.length === 0).length,
     summaryCards,
     picture: layer(all, middle ?? undefined),
-    shape: periodShape(cards),
-    overTime: positionOverTime(
-      positionPoints(cards).map((p) => ({ ...p, center: roundPoint(p.center) }))
-    ),
+    ...patternVerdicts(cards),
     outliers: outlierDirection(cards),
   }
 }
