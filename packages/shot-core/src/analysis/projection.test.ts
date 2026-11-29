@@ -38,6 +38,7 @@ import {
   type ProjectedCard,
 } from "./projection"
 import { seriesCurve } from "./course"
+import { ringLossSplit } from "./position"
 import { FLAG_COUNTED_AS_MATCH, periodRecords, USUAL_WINDOW_MS } from "./records"
 import { scoreFromCoordinates } from "../scoring"
 import { LP_10M } from "../targets"
@@ -288,21 +289,28 @@ describe("Projektion je Scheibe (ADR-031)", () => {
     for (const c of CARDS) {
       const shuffled = [...c.shots].reverse()
       for (let i = 0; i < shuffled.length; i += 3) shuffled.push(...shuffled.splice(i, 1))
-      expect(cardProjection({ ...c, shots: shuffled }), c.id).toEqual(cardProjection(c))
+      expect(cardProjection({ ...c, shots: shuffled }, LP_10M), c.id).toEqual(
+        cardProjection(c, LP_10M)
+      )
     }
   })
 
   it("Version und Ausgabe hängen zusammen: Ändert sich die Ausgabe, muss die Version steigen", () => {
-    // die Lagen gehören dazu: Sie werden mit derselben Version gespeichert
+    // die Lagen gehören dazu: Sie werden mit derselben Version gespeichert; mit Scheibenbild, damit der Ringverlust
+    // im Fingerabdruck steckt
     const json = JSON.stringify(
-      CARDS.map((c) => ({ ...cardProjection(c), version: undefined, marks: cardMarks(c.shots) }))
+      CARDS.map((c) => ({
+        ...cardProjection(c, LP_10M),
+        version: undefined,
+        marks: cardMarks(c.shots),
+      }))
     )
     const output = `${json.length}-${fnv1a(json)}`
     // Wird dieser Test rot, rechnet die Projektion anders als die gespeicherten: PROJECTION_VERSION (oder die
     // `version` der geänderten Kennzahl) erhöhen, damit `refreshProjections` sie neu rechnet, dann beide Werte setzen.
     expect({ version: projectionVersion(), output }).toEqual({
-      version: "p7-2c317885",
-      output: "97806-35d987f8",
+      version: "p8-2c317885",
+      output: "99783-64f473a5",
     })
   })
 
@@ -310,6 +318,75 @@ describe("Projektion je Scheibe (ADR-031)", () => {
     const probe = cardProjection(special[0])
     expect(probe).toMatchObject({ probeOnly: true, suspicious: false, printedShots: 10 })
     expect(cardProjection(special[2]).suspicious).toBe(true)
+  })
+})
+
+describe("Ringverlust in der Projektion", () => {
+  const at = (seq: number, xUm: number, yUm: number): MetricShot => {
+    const score = scoreFromCoordinates(LP_10M, xUm, yUm)
+    return {
+      seq,
+      xUm,
+      yUm,
+      decimalTenths: score.decimalTenths,
+      ring: score.ring,
+      innerTen: score.innerTen,
+      firedAtMs: seq * 50_000,
+      kind: "match",
+      series: 1,
+    }
+  }
+  // um die Mitte symmetrisch: zwei Treffer 3,3 mm daneben (10,5), zwei 9,3 mm (9,8), zusammen 40,6 und 38 Ringe.
+  // Um den Schwerpunkt der übrigen verschoben liegt jeder um ein Drittel weiter außen: 4,4 mm (10,4) und 12,4 mm
+  // (9,4), zusammen 39,6 und 38 Ringe.
+  const symmetric: PeriodCard = {
+    id: "symmetrisch",
+    startedAtMs: 0,
+    kind: "training",
+    complete: true,
+    shots: [at(1, 3300, 0), at(2, -3300, 0), at(3, 0, 9300), at(4, 0, -9300)],
+  }
+
+  it("Handwerte: Lage und Streuung in Zehnteln und ganzen Ringen, als ganze Zahlen", () => {
+    // zum Höchstwert 43,6 fehlen 3,0 und 2 Ringe: die Lage −1,0 (Zentrieren kostet), die Streuung 4,0 und 2 Ringe
+    expect(cardProjection(symmetric, LP_10M).ringLoss).toEqual({
+      n: 4,
+      position: [-10, 0],
+      spread: [40, 2],
+    })
+  })
+
+  it("ohne Scheibenbild und ohne Lage jedes Wertungsschusses kein Ringverlust", () => {
+    expect(cardProjection(symmetric).ringLoss).toBeNull()
+    expect(cardProjection(symmetric, null).ringLoss).toBeNull()
+    const partial = {
+      ...symmetric,
+      shots: symmetric.shots.map((s, i) => (i === 2 ? { ...s, xUm: null, yUm: null } : s)),
+    }
+    // Lage und Streuung über die übrigen drei gäbe es, aber keine Summe über die ganze Scheibe (SF-07)
+    expect(ringLossSplit(partial.shots, LP_10M)).toMatchObject({ n: 3, total: null })
+    expect(cardProjection(partial, LP_10M).ringLoss).toBeNull()
+    expect(cardProjection(EMPTY, LP_10M).ringLoss).toBeNull()
+    expect(cardProjection(TOTAL_RINGS, LP_10M).ringLoss).toBeNull()
+  })
+
+  it("Lage und Streuung ergeben zusammen den Ringverlust der Scheibe, nur Probe wie Wertung", () => {
+    let withLoss = 0
+    for (const c of CARDS) {
+      const loss = cardProjection(c, LP_10M).ringLoss
+      const split = ringLossSplit(asOnPrintout(c.shots), LP_10M)
+      if (!split?.total) {
+        expect(loss, c.id).toBeNull()
+        continue
+      }
+      withLoss++
+      expect(loss?.n, c.id).toBe(split.n)
+      expect((loss!.position[0] + loss!.spread[0]) / 10, c.id).toBe(split.total.decimal)
+      expect(loss!.position[1] + loss!.spread[1], c.id).toBe(split.total.rings)
+      expect(loss!.position.concat(loss!.spread).every(Number.isInteger), c.id).toBe(true)
+    }
+    expect(withLoss).toBeGreaterThanOrEqual(generated.length)
+    expect(cardProjection(special[0], LP_10M).ringLoss?.n).toBe(10)
   })
 })
 

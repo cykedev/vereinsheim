@@ -21,10 +21,12 @@ import {
   type Scoring,
   type SumSource,
 } from "../metrics"
+import type { TargetImage } from "../targets"
 import { byStart, cardShots, probeOnlyCard, shotCountOf } from "./card-shots"
 import { seriesCurve } from "./course"
 import { pooledValue } from "./levels"
 import { cardValues, type CardValue, type PeriodCard, type VolumeBucket } from "./period"
+import { ringLossSplit } from "./position"
 import {
   RECORD_EXCLUDING_FLAGS,
   USUAL_WINDOW_MS,
@@ -43,8 +45,9 @@ import {
  * (SF-15). 4: Zehner und Innenzehner je Serie, Folge ab 9, schwächster Schuss, Spanne der Serien. 5: Streuung der
  * Schusswerte (`sd`) der Kennzahlen, die sich über Schüsse mitteln. 6: Angaben ohne Einzelschüsse (Summen, Trefferlage
  * als Summe), die Grundlage (`detail`), nur Probe erst mit einem Schuss. 7: die Serien in beiden Wertungen (`series`).
+ * 8: der Ringverlust nach Lage und Streuung (`ringLoss`).
  */
-const PROJECTION_VERSION = 7
+const PROJECTION_VERSION = 8
 
 const CARD_METRICS = METRICS.filter((metric) => metric.scopes.includes("card"))
 const RESULT_RINGS = metricByKey("result.rings") as MetricDefinition
@@ -93,6 +96,23 @@ export interface CardProjection {
    * leer ohne Serien. Fehlt in Projektionen vor Version 7, bis `refreshProjections` sie nachrechnet
    */
   series?: ProjectedSeries[]
+  /**
+   * der Ringverlust zum Höchstwert nach Lage und Streuung (`ringLossSplit`), nur wenn er für die ganze Scheibe
+   * feststeht (`total`: jeder Schuss mit Lage) und die Disziplin ein Scheibenbild hat, sonst null. Fehlt in
+   * Projektionen vor Version 8, bis `refreshProjections` sie nachrechnet
+   */
+  ringLoss?: ProjectedRingLoss | null
+}
+
+/**
+ * Ringverlust einer Scheibe über `n` Schüsse: Lage und Streuung je als [Zehntel, ganze Ringe] in ganzen Zahlen (103 =
+ * 10,3 Ringe). Zusammen ergeben sie den Ringverlust zum Höchstwert; die Lage misst gegen die eigene Mitte der Scheibe
+ * und liegt ohne Versatz meist leicht unter null
+ */
+export interface ProjectedRingLoss {
+  n: number
+  position: [tenths: number, rings: number]
+  spread: [tenths: number, rings: number]
 }
 
 /** eine Serie einer Scheibe: Nummer, Schusszahl und Summe je Wertung; null, wenn einem Schuss der Wert fehlt */
@@ -176,9 +196,13 @@ export function cardDetail(card: PeriodCard): CardDetail {
 /**
  * die Projektion einer Scheibe aus ihren Schüssen, für beide Wertungen und mit Probe (gefiltert wird beim Lesen). Die
  * Schüsse erst in Abgabefolge: Der Streukreis (Welzl) rechnet je nach Folge in der letzten Stelle anders, und die
- * gespeicherte Projektion soll nicht davon abhängen, in welcher Folge der Aufrufer sie liefert.
+ * gespeicherte Projektion soll nicht davon abhängen, in welcher Folge der Aufrufer sie liefert. Den Ringverlust gibt es
+ * nur mit dem Scheibenbild der Disziplin (`target`).
  */
-export function cardProjection(input: PeriodCard): CardProjection {
+export function cardProjection(
+  input: PeriodCard,
+  target: TargetImage | null = null
+): CardProjection {
   const card: PeriodCard = { ...input, shots: inShotOrder(input.shots) }
   const values: CardProjection["values"] = {}
   for (const metric of CARD_METRICS) {
@@ -206,7 +230,22 @@ export function cardProjection(input: PeriodCard): CardProjection {
     },
     detail: cardDetail(card),
     series: projectedSeries(card),
+    ringLoss: target ? projectedRingLoss(counted, target) : null,
   }
+}
+
+/** der Ringverlust der Schüsse, die zählen, wie die Kachel „Ringverlust“ der Scheibe ihn rechnet */
+function projectedRingLoss(
+  counted: readonly MetricShot[],
+  target: TargetImage
+): ProjectedRingLoss | null {
+  const split = ringLossSplit(counted, target)
+  if (!split?.total) return null
+  const pair = (loss: { decimal: number; rings: number }): [number, number] => [
+    Math.round(loss.decimal * 10),
+    loss.rings,
+  ]
+  return { n: split.n, position: pair(split.positionLoss), spread: pair(split.spreadLoss) }
 }
 
 /** die Serien einer Scheibe in beiden Wertungen, dieselbe Regel wie unter der Scheibe */
