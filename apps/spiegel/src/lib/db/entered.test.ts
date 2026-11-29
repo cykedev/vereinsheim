@@ -245,6 +245,46 @@ describe("Scheiben in jeder Detailtiefe", () => {
     expect(pistol).not.toEqual(rifle)
   })
 
+  it("9b. dieselben Angaben unter derselben Disziplin: die gespeicherte Projektion bleibt unberührt", async () => {
+    const shots: EnteredShot[] = RINGS.map((_, i) => ({
+      series: 1,
+      ring: 10,
+      decimalTenths: null,
+      xUm: 200 * i,
+      yUm: 0,
+    }))
+    const first = await saved({ shots })
+    // eine Marke an der gespeicherten Zeile: Würde neu projiziert, wäre sie weg
+    await db.cardProjection.update({
+      where: { cardId: first.cardId },
+      data: { version: "marke", ringLoss: Prisma.DbNull },
+    })
+    const again = await writeEnteredCard(db, input({ shots }, { cardId: first.cardId }))
+    expect(again).toMatchObject({ kind: "saved", change: "unchanged", number: 1 })
+    expect((await cardOf(first.cardId)).projection).toMatchObject({
+      version: "marke",
+      ringLoss: null,
+    })
+    // eine andere Disziplin mit demselben Scheibenbild rechnet auch nicht neu
+    const sameTarget = await db.discipline.create({
+      data: {
+        siteId: site.siteId,
+        name: "LG 20",
+        familyId: site.familyId,
+        targetId: "lg-10m",
+        plannedShots: 20,
+        seriesShots: 10,
+        confirmedAt: new Date(),
+      },
+    })
+    const moved = await writeEnteredCard(
+      db,
+      input({ shots }, { cardId: first.cardId, disciplineId: sameTarget.id })
+    )
+    expect(moved).toMatchObject({ kind: "saved", change: "unchanged" })
+    expect((await cardOf(first.cardId)).projection?.version).toBe("marke")
+  })
+
   it("10. unvollständig: drei Serien bei 40 Schuss", async () => {
     const { cardId } = await saved({
       series: [93, 95, 94].map((rings, i) => ({ series: i + 1, rings })),
