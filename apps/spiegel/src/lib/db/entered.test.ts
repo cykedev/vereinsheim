@@ -218,6 +218,31 @@ describe("Scheiben in jeder Detailtiefe", () => {
     const card = await cardOf(cardId)
     expect(card.currentRevision?.shots.every((s) => !s.flags.includes("verdaechtig"))).toBe(true)
     expect(await detailOf(cardId)).toMatchObject({ positions: 10, times: 10 })
+    // jeder Schuss mit Lage: der Ringverlust gegen das Scheibenbild der Disziplin; ohne Lagen keiner
+    expect(card.projection?.ringLoss).toMatchObject({ n: 10 })
+    expect((await cardOf(ids.total)).projection?.ringLoss).toBeNull()
+  })
+
+  it("9a. dieselben Angaben unter einer Disziplin mit anderem Scheibenbild: unverändert, der Ringverlust neu", async () => {
+    // Zehner auf beiden Scheibenbildern, die Zehntel aus der Lage gehen auseinander
+    const shots: EnteredShot[] = RINGS.map((_, i) => ({
+      series: 1,
+      ring: 10,
+      decimalTenths: null,
+      xUm: 200 * i,
+      yUm: 0,
+    }))
+    const first = await saved({ shots })
+    const rifle = (await cardOf(first.cardId)).projection?.ringLoss
+    expect(rifle).toMatchObject({ n: 10 })
+    const again = await writeEnteredCard(
+      db,
+      input({ shots }, { cardId: first.cardId, disciplineId: site.disciplineId })
+    )
+    expect(again).toMatchObject({ kind: "saved", change: "unchanged", number: 1 })
+    const pistol = (await cardOf(first.cardId)).projection?.ringLoss
+    expect(pistol).toMatchObject({ n: 10 })
+    expect(pistol).not.toEqual(rifle)
   })
 
   it("10. unvollständig: drei Serien bei 40 Schuss", async () => {

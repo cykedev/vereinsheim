@@ -375,8 +375,8 @@ export async function writeRevision(db: Db, input: RevisionInput): Promise<Revis
         ? existing.disciplineId
         : null
     const disciplineId = chosen ?? input.card.disciplineId
-    const [discipline] = await tx.$queryRaw<{ familyId: number | null }[]>`
-      SELECT "familyId" FROM "Discipline" WHERE id = ${disciplineId} FOR SHARE`
+    const [discipline] = await tx.$queryRaw<{ familyId: number | null; targetId: string | null }[]>`
+      SELECT "familyId", "targetId" FROM "Discipline" WHERE id = ${disciplineId} FOR SHARE`
     if (!discipline) throw new RangeError(`Disziplin ${disciplineId} fehlt`)
     const card: CardInput =
       chosen === null ? input.card : { ...input.card, disciplineId, disciplineVersion: -1 }
@@ -384,6 +384,7 @@ export async function writeRevision(db: Db, input: RevisionInput): Promise<Revis
       sequence,
       cycle,
       block,
+      targetId: discipline.targetId,
       features: {
         ...cardFeatures(card, input.shots, discipline.familyId),
         ...(existing
@@ -409,11 +410,14 @@ async function writeCard(
     sequence,
     cycle,
     block,
+    targetId,
     features,
   }: {
     sequence: bigint | null
     cycle: number
     block: number
+    /** das Scheibenbild der Disziplin, mit der die Scheibe rechnet: für den Ringverlust der Projektion */
+    targetId: string | null
     features: ReturnType<typeof cardFeatures> & { standDisciplineId?: number | null }
   }
 ): Promise<RevisionResult> {
@@ -434,7 +438,7 @@ async function writeCard(
       },
       select: { id: true },
     })
-    return newRevision(tx, cardId, 1, input, hash)
+    return newRevision(tx, cardId, 1, input, hash, targetId)
   }
 
   const cardId = existing.id
@@ -489,7 +493,7 @@ async function writeCard(
   })
 
   if (upgrade || !current)
-    return newRevision(tx, cardId, current ? current.number + 1 : 1, input, hash)
+    return newRevision(tx, cardId, current ? current.number + 1 : 1, input, hash, targetId)
   if (!change)
     return {
       cardId,
@@ -511,7 +515,8 @@ async function writeCard(
       removed: 0,
     }
   }
-  if (change.kind !== "update") return newRevision(tx, cardId, current.number + 1, input, hash)
+  if (change.kind !== "update")
+    return newRevision(tx, cardId, current.number + 1, input, hash, targetId)
 
   const idOf = new Map(stored.map((row) => [shotKey(row), row.id]))
   await tx.shot.deleteMany({
@@ -525,7 +530,7 @@ async function writeCard(
       ...(input.rawSnapshotId ? { rawSnapshotId: input.rawSnapshotId } : {}),
     },
   })
-  await saveProjection(tx, cardId, current.id, input.shots.map(toMetricShot))
+  await saveProjection(tx, cardId, current.id, input.shots.map(toMetricShot), targetId)
   return {
     cardId,
     revisionId: current.id,
@@ -580,7 +585,8 @@ async function newRevision(
   cardId: string,
   number: number,
   input: RevisionInput,
-  hash: string
+  hash: string,
+  targetId: string | null
 ): Promise<RevisionResult> {
   const revision = await tx.cardRevision.create({
     data: {
@@ -594,7 +600,7 @@ async function newRevision(
   })
   await tx.shot.createMany({ data: shotRows(revision.id, cardId, input.shots) })
   await tx.card.update({ where: { id: cardId }, data: { currentRevisionId: revision.id } })
-  await saveProjection(tx, cardId, revision.id, input.shots.map(toMetricShot))
+  await saveProjection(tx, cardId, revision.id, input.shots.map(toMetricShot), targetId)
   return {
     cardId,
     revisionId: revision.id,
@@ -655,12 +661,16 @@ export function toCardSums(
   }
 }
 
-/** die Projektion einer Revision speichern; sie hängt nur an den Schüssen und den Angaben der Revision */
+/**
+ * die Projektion einer Revision speichern; sie hängt an den Schüssen und den Angaben der Revision, der Ringverlust
+ * dazu am Scheibenbild der Disziplin (`targetId`; ohne bekanntes Scheibenbild keiner)
+ */
 export async function saveProjection(
   tx: Tx,
   cardId: string,
   revisionId: bigint,
   shots: readonly MetricShot[],
+  targetId: string | null,
   sums?: CardSums
 ): Promise<void> {
   // Merkmale der Scheibe gehen nicht ein (sie stehen in der Zeile der Scheibe); der Fachkern braucht nur die Angaben
@@ -672,7 +682,9 @@ export async function saveProjection(
     shots,
     ...(sums ? { sums } : {}),
   }
-  const projection = cardProjection(card)
+  const target =
+    targetId !== null && Object.hasOwn(TARGETS, targetId) ? TARGETS[targetId as TargetId] : null
+  const projection = cardProjection(card, target)
   const data = {
     revisionId,
     version: projection.version,
@@ -685,6 +697,9 @@ export async function saveProjection(
     marks: cardMarks(shots) as unknown as Prisma.InputJsonArray,
     detail: projection.detail as unknown as Prisma.InputJsonObject,
     series: projection.series as unknown as Prisma.InputJsonArray,
+    ringLoss: projection.ringLoss
+      ? (projection.ringLoss as unknown as Prisma.InputJsonObject)
+      : Prisma.DbNull,
     computedAt: new Date(),
   }
   await tx.cardProjection.upsert({
@@ -738,8 +753,13 @@ export async function refreshProjections(
   for (const { id } of stale) {
     try {
       await db.$transaction(async (tx) => {
-        const [card] = await tx.$queryRaw<{ currentRevisionId: bigint | null }[]>`
-          SELECT "currentRevisionId" FROM "Card" WHERE id = ${id} FOR UPDATE`
+        const [card] = await tx.$queryRaw<
+          { currentRevisionId: bigint | null; targetId: string | null }[]
+        >`
+          SELECT c."currentRevisionId", d."targetId"
+            FROM "Card" c JOIN "Discipline" d ON d.id = c."disciplineId"
+           WHERE c.id = ${id}
+             FOR UPDATE OF c`
         if (!card?.currentRevisionId) return
         const shots = await tx.shot.findMany({
           where: { revisionId: card.currentRevisionId },
@@ -750,6 +770,7 @@ export async function refreshProjections(
           id,
           card.currentRevisionId,
           shots.map(shotFromRow).map(toMetricShot),
+          card.targetId,
           await revisionSums(tx, card.currentRevisionId)
         )
       })
@@ -1051,7 +1072,7 @@ async function recomputeDisciplineCard(tx: Tx, cardId: string): Promise<void> {
       disciplineVersion: row.version,
     },
   })
-  await saveProjection(tx, cardId, revisionId, next.map(toMetricShot), sums)
+  await saveProjection(tx, cardId, revisionId, next.map(toMetricShot), targetId, sums)
   await reapplyPrintouts(tx, cardId, row.origin, key?.sourceId ?? null)
 }
 

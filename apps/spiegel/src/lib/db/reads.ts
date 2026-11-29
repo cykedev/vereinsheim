@@ -11,6 +11,7 @@ import {
   type CardMark,
   type CardProjection,
   type ProjectedCard,
+  type ProjectedRingLoss,
   type ProjectedSeries,
 } from "@vereinsheim/shot-core/projection"
 import type { CardProvenance } from "@vereinsheim/shot-ui/detail"
@@ -133,6 +134,7 @@ const OVERVIEW_SELECT = {
       values: true,
       records: true,
       detail: true,
+      ringLoss: true,
     },
   },
 } satisfies Prisma.CardSelect
@@ -151,6 +153,9 @@ function toOverview(rows: readonly OverviewRow[]): OverviewCard[] {
       values: row.projection.values as CardProjection["values"],
       records: row.projection.records as unknown as CardProjection["records"],
       ...(row.projection.detail ? { detail: row.projection.detail as unknown as CardDetail } : {}),
+      ...(row.projection.ringLoss
+        ? { ringLoss: row.projection.ringLoss as unknown as ProjectedRingLoss }
+        : {}),
     }
     const kind = kindOfRow(row, projection.probeOnly)
     // Wertung der Disziplin (Admin), wenn gesetzt; ein Training nur aus Probe hat keine

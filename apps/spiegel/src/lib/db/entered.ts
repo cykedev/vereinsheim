@@ -218,7 +218,7 @@ export async function writeEnteredCardIn(tx: Tx, input: EnteredCardInput): Promi
     })
     const revisionId = await createDetailsRevision(tx, id, 1, details, hash, input.reason)
     await tx.card.update({ where: { id }, data: { currentRevisionId: revisionId } })
-    await saveProjection(tx, id, revisionId, metricShots, details.sums)
+    await saveProjection(tx, id, revisionId, metricShots, targetId, details.sums)
     return { kind: "saved", change: "created", cardId: id, revisionId, number: 1 }
   }
 
@@ -227,6 +227,7 @@ export async function writeEnteredCardIn(tx: Tx, input: EnteredCardInput): Promi
     where: { id: cardId, ownerId: input.ownerId, deletedAt: null, ownerPending: false },
     select: {
       origin: true,
+      discipline: { select: { targetId: true } },
       currentRevision: { select: { id: true, number: true, contentHash: true } },
     },
   })
@@ -243,7 +244,11 @@ export async function writeEnteredCardIn(tx: Tx, input: EnteredCardInput): Promi
     },
   })
   const current = card.currentRevision
-  if (current && current.contentHash === hash)
+  if (current && current.contentHash === hash) {
+    // dieselben Angaben unter einer Disziplin mit anderem Scheibenbild: Der Ringverlust der Projektion hängt an ihm.
+    // Sonst bleibt die gespeicherte Projektion, wie sie ist (die Gegenprobe der Übernahme liest sie)
+    if (card.discipline.targetId !== discipline.targetId)
+      await saveProjection(tx, cardId, current.id, metricShots, targetId, details.sums)
     return {
       kind: "saved",
       change: "unchanged",
@@ -251,9 +256,10 @@ export async function writeEnteredCardIn(tx: Tx, input: EnteredCardInput): Promi
       revisionId: current.id,
       number: current.number,
     }
+  }
   const number = (current?.number ?? 0) + 1
   const revisionId = await createDetailsRevision(tx, cardId, number, details, hash, input.reason)
   await tx.card.update({ where: { id: cardId }, data: { currentRevisionId: revisionId } })
-  await saveProjection(tx, cardId, revisionId, metricShots, details.sums)
+  await saveProjection(tx, cardId, revisionId, metricShots, targetId, details.sums)
   return { kind: "saved", change: "revised", cardId, revisionId, number }
 }

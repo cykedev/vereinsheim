@@ -209,6 +209,12 @@ describe("Übersichten", () => {
     const lp = cards.find((c) => c.disciplineId === site.disciplineId && !c.projection.probeOnly)!
     expect(lp).toMatchObject({ targetId: "lp-10m", official: "rings" })
     expect(cards.find((c) => c.disciplineId === otherDisciplineId)?.targetId).toBeNull()
+    // der Ringverlust aus der Projektion: mit Scheibenbild und Lage jedes Schusses, ohne Scheibenbild keiner
+    expect(lp.projection.ringLoss).toMatchObject({ n: lp.projection.printedShots })
+    expect(lp.projection.ringLoss?.position).toHaveLength(2)
+    expect(cards.find((c) => c.disciplineId === otherDisciplineId)?.projection).not.toHaveProperty(
+      "ringLoss"
+    )
     expect(await ownerCards(db, { ownerId: "jemand-anderes" })).toEqual([])
   })
 

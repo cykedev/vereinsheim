@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { cardMarks, cardProjection, projectionVersion } from "@vereinsheim/shot-core/projection"
+import { LP_10M } from "@vereinsheim/shot-core/targets"
 
 import { createPrismaClient } from "@/lib/db"
+import { Prisma } from "@/generated/prisma/client"
 import { generateSeason, liveStates, type GeneratedCard } from "../../../test/generate"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 
@@ -114,6 +116,10 @@ describe("writeRevision", () => {
     expect(stored.records).toEqual(JSON.parse(JSON.stringify(expected.records)))
     // die Lagen für die kleinen Scheiben der Übersichten, wie der Fachkern sie aus den Schüssen macht
     expect(stored.marks).toEqual(cardMarks(card!.shots))
+    // der Ringverlust mit dem Scheibenbild der Disziplin (Luftpistole), nicht ohne
+    const loss = cardProjection(card!, LP_10M).ringLoss
+    expect(loss).toMatchObject({ n: stored.printedShots })
+    expect(stored.ringLoss).toEqual(loss)
     expect((stored.marks as unknown[]).length).toBeGreaterThan(0)
   })
 
@@ -488,6 +494,45 @@ describe("refreshProjections", () => {
     expect(after.version).toBe(projectionVersion())
     expect(after.values).toEqual(before.values)
     expect(after.marks).toEqual(before.marks)
+  })
+
+  it("eine Projektion einer alten Version bekommt beim Nachrechnen ihren Ringverlust", async () => {
+    const input = cardWhere(2650, (c) => !probeOnly(c))
+    const { cardId } = await writeRevision(db, input)
+    const before = await projectionOf(cardId)
+    expect(before.ringLoss).toMatchObject({ n: before.printedShots })
+    // wie vor Version 8 gespeichert: ohne Ringverlust
+    await db.cardProjection.update({
+      where: { cardId },
+      data: { version: "p7-alt", ringLoss: Prisma.DbNull },
+    })
+    expect((await projectionOf(cardId)).ringLoss).toBeNull()
+    expect(await refreshProjections(db, { cardIds: [cardId] })).toBe(1)
+    const after = await projectionOf(cardId)
+    expect(after.version).toBe(projectionVersion())
+    expect(after.ringLoss).toEqual(before.ringLoss)
+  })
+
+  it("ohne Scheibenbild der Disziplin kein Ringverlust; mit dem Bild rechnet das Nachrechnen ihn", async () => {
+    const plain = await db.discipline.create({
+      data: {
+        siteId: site.siteId,
+        name: "Eigene Scheibe",
+        familyId: site.familyId,
+        targetId: null,
+      },
+    })
+    const base = cardWhere(2660, (c) => !probeOnly(c))
+    const { cardId } = await writeRevision(db, {
+      ...base,
+      card: { ...base.card, disciplineId: plain.id },
+    })
+    expect((await projectionOf(cardId)).ringLoss).toBeNull()
+    await db.discipline.update({ where: { id: plain.id }, data: { targetId: "lp-10m" } })
+    await db.cardProjection.update({ where: { cardId }, data: { version: "p7-alt" } })
+    expect(await refreshProjections(db, { cardIds: [cardId] })).toBe(1)
+    const after = await projectionOf(cardId)
+    expect(after.ringLoss).toMatchObject({ n: after.printedShots })
   })
 
   it("beim Start alle veralteten in Stapeln, bis keine übrig ist", async () => {

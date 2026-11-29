@@ -669,6 +669,9 @@ model CardProjection {
   detail       Json?
   /// die Serien wie unter der Scheibe in beiden Wertungen (`ProjectedSeries[]`); null vor Version 7
   series       Json?
+  /// der Ringverlust nach Lage und Streuung (`ProjectedRingLoss`), nur wenn er für die ganze Scheibe feststeht; null
+  /// sonst und vor Version 8
+  ringLoss     Json?
   computedAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([version])

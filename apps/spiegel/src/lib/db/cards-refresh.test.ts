@@ -13,9 +13,9 @@ vi.mock("@vereinsheim/shot-core/projection", async (importOriginal) => {
   const original = await importOriginal<typeof import("@vereinsheim/shot-core/projection")>()
   return {
     ...original,
-    cardProjection: (card: Parameters<typeof original.cardProjection>[0]) => {
-      if (card.id === mocks.failing) throw new Error("Rechnung scheitert an dieser Scheibe")
-      return original.cardProjection(card)
+    cardProjection: (...args: Parameters<typeof original.cardProjection>) => {
+      if (args[0].id === mocks.failing) throw new Error("Rechnung scheitert an dieser Scheibe")
+      return original.cardProjection(...args)
     },
   }
 })
@@ -90,5 +90,8 @@ describe("refreshProjections mit cardIds", () => {
     const rows = await db.cardProjection.findMany({ where: { cardId: { in: ids } } })
     expect(rows.find((row) => row.cardId === ids[0])?.version).toBe(projectionVersion())
     expect(rows.find((row) => row.cardId === ids[1])?.version).toBe("alt")
+    // die nachgerechnete trägt den Ringverlust mit dem Scheibenbild ihrer Disziplin
+    const refreshed = rows.find((row) => row.cardId === ids[0])
+    expect(refreshed?.ringLoss).toMatchObject({ n: refreshed?.printedShots })
   })
 })
