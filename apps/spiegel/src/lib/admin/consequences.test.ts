@@ -472,7 +472,7 @@ describe("Zählt nicht", () => {
     wellFormed(d)
     expect(d).toEqual({
       title: "Nicht mitzählen?",
-      about: "Du nimmst die Scheibe vom Di 13.10.2026 um 19:12 aus deinen Zahlen.",
+      about: "Die Scheibe vom Di 13.10.2026 um 19:12 soll nicht mehr mitzählen.",
       check:
         "Das passt für Scheiben, bei denen es nicht auf das Ergebnis ankam, etwa ein Techniktraining.",
       happens: [

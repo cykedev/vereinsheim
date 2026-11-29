@@ -407,7 +407,7 @@ export function cardShare({ evening }: { evening: string }): Decision {
 export function cardExclude({ evening }: { evening: string }): Decision {
   return {
     title: "Nicht mitzählen?",
-    about: `Du nimmst die Scheibe vom ${spoken(evening)} aus deinen Zahlen.`,
+    about: `Die Scheibe vom ${spoken(evening)} soll nicht mehr mitzählen.`,
     check:
       "Das passt für Scheiben, bei denen es nicht auf das Ergebnis ankam, etwa ein Techniktraining.",
     happens: [

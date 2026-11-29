@@ -20,9 +20,9 @@ import { ShareCard } from "./ShareCard"
 /**
  * Kasten „Diese Scheibe“ am Ende der Seite einer Scheibe, nur für den Besitzer: Eintrag (eingetragene Scheiben), Ausdruck
  * (mit ID oder PDF), der Auftrag an die Anlage (solange es etwas zu sagen gibt), Ort (jede Scheibe ohne Brücke), Belege
- * (jede Scheibe), Disziplin, Zahlen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv. Am
- * Ende statt oben (Ausnahme zu conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und jede
- * Zeile zeigt, was gerade gilt.
+ * (jede Scheibe), Disziplin, Mitzählen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv.
+ * Am Ende statt oben (Ausnahme zu conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und
+ * jede Zeile zeigt, was gerade gilt.
  */
 export function CardActions({
   cardId,

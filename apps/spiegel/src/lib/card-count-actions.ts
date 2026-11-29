@@ -6,7 +6,7 @@ import type { ActionResult } from "@/lib/types"
 
 import { VISIBLE_CARD } from "./db/visible"
 
-// Ob eine Scheibe in den Zahlen zählt ([[spiegel-navigation]] „Zählt nicht“): nur eigene, sichtbare Scheiben, auch für
+// Ob eine Scheibe mitzählt ([[spiegel-navigation]] „Zählt nicht“): nur eigene, sichtbare Scheiben, auch für
 // Admins. Danach rechnet die Seite über `router.refresh()` neu.
 
 /** die Scheibe aus den Zahlen nehmen (`counts: false`) oder wieder hinein */

@@ -957,7 +957,7 @@ async function cardCounts(page: Page, href: string) {
     const asked = await setCounts("Nicht mitzählen", "Wieder mitzählen")
     const shown = await meta()
     check(
-      "Zählt nicht: Rückfrage mit Folgen, danach nennt die Metazeile es und die Zeile „Zahlen“ den Zustand",
+      "Zählt nicht: Rückfrage mit Folgen, danach nennt die Metazeile es und die Zeile „Mitzählen“ den Zustand",
       asked.includes("Die Scheibe bleibt in der Liste") &&
         shown.includes("zählt nicht") &&
         (await page.ev<boolean>(`!!$("[data-card-counts][data-excluded]")`)),

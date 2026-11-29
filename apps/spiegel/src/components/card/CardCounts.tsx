@@ -15,14 +15,14 @@ import { ActionRow } from "./ActionRow"
 const BUTTON =
   "inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
 
-/** Zustand der Zeile „Zahlen“ in Worten */
+/** Zustand der Zeile „Mitzählen“ in Worten */
 export const COUNTS_STATE = {
   counts: "Zählt im Fortschritt, für Rekorde und Ziele.",
   excluded: "Zählt nicht. Die Scheibe bleibt in der Liste und im Tagebuch.",
 } as const
 
 /**
- * Zeile „Zahlen“ im Kasten „Diese Scheibe“: ob die Scheibe in den Zahlen zählt ([[spiegel-navigation]] „Zählt nicht“).
+ * Zeile „Mitzählen“ im Kasten „Diese Scheibe“: ob die Scheibe mitzählt ([[spiegel-navigation]] „Zählt nicht“).
  * Nimmt sie nach der Rückfrage heraus oder wieder hinein; danach rechnet die Seite über `router.refresh()` neu.
  */
 export function CardCounts({
@@ -45,7 +45,7 @@ export function CardCounts({
     <ActionRow
       data-card-counts
       {...(excluded ? { "data-excluded": true } : {})}
-      title="Zahlen"
+      title="Mitzählen"
       state={excluded ? COUNTS_STATE.excluded : COUNTS_STATE.counts}
       action={
         <button

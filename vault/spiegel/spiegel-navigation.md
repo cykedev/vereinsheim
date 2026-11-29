@@ -303,8 +303,8 @@ Die Liste markiert, wohin man kommt, wie der Fortschritt seine Wahl (`bg-accent-
     Darstellung ihres ersten Besuchs, ein Schreiben beim Öffnen überschriebe die zuletzt gewählte.
   - Eine Seite aus dem Cache übernimmt die gemerkte über `useSyncExternalStore` (beim Hydrieren gilt die vom Server).
 - **Kasten „Diese Scheibe“** am Ende (`CardActions`, nur für den Besitzer): Eintrag (eingetragene Scheiben), Ausdruck,
-  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Zahlen (ob
-  die Scheibe zählt, siehe „Zählt nicht“), Teilen und Löschen als Zeilen, je mit Zustand links und Aktion rechts („Ändern“, „Teilen“, „Löschen“; für Screenreader „Disziplin ändern“,
+  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Mitzählen
+  (ob die Scheibe zählt, siehe „Zählt nicht“), Teilen und Löschen als Zeilen, je mit Zustand links und Aktion rechts („Ändern“, „Teilen“, „Löschen“; für Screenreader „Disziplin ändern“,
   „Scheibe teilen“, „Scheibe löschen“). Darüber „Mit der Scheibe davor vergleichen“ als eigener Kasten. Nach
   conventions §2 stünden sie oben (`DetailActionBar`); der Kopf ist aber schon voll, und man braucht sie selten. Siehe
   „Ausdruck und Holen an der Scheibe“, „Disziplin einer Scheibe“, „Teilen per Link“ und „Löschen und Papierkorb“.
@@ -579,7 +579,7 @@ Ignorieren heißt in Spiegel, dass ein Admin eine Disziplin ausblendet und ihre 
 - **Start:** Ein Abend nur aus solchen Scheiben steht wie jeder Abend da, mit „–“ und darunter leise „Zählt nicht“,
   ohne Satz und ohne Rekorde, der kleine Verlauf ohne den Abend. Zählt nur ein Teil nicht, rechnet der Abend über die
   übrigen, die Kachel der Scheibe trägt „zählt nicht“.
-- **Bedienung:** Zeile „Zahlen“ im Kasten „Diese Scheibe“ nach „Disziplin“ (`CardCounts`, `setCardCounts`), mit
+- **Bedienung:** Zeile „Mitzählen“ im Kasten „Diese Scheibe“ nach „Disziplin“ (`CardCounts`, `setCardCounts`), mit
   Rückfrage (`cardExclude`, `cardInclude`): „Nicht mitzählen“ und „Wieder mitzählen“. Die Metazeile nennt „zählt
   nicht“ direkt nach der Art; die geteilte Seite nennt es nie.
 - **Wie es durchgeht:** Der Fachkern lässt `excluded` in `projectedValues` und `recordsInView` immer weg (damit Ø,

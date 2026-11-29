@@ -365,7 +365,7 @@ describe("Zeilen anderer Teile", () => {
     expect(html.indexOf("data-part-line")).toBeLessThan(html.indexOf("data-card-discipline"))
   })
 
-  it("Zahlen: ob die Scheibe zählt, mit der Aktion, die das umstellt", () => {
+  it("Mitzählen: ob die Scheibe zählt, mit der Aktion, die das umstellt", () => {
     const counts = (excluded: boolean) =>
       renderToStaticMarkup(
         createElement(CardActions, {
@@ -389,13 +389,13 @@ describe("Zeilen anderer Teile", () => {
     const counted = counts(false)
     // die Zeile „Teilen“ folgt (`data-share-card`): nur der Anfang zählt
     expect(rowText(counted, "data-card-counts")).toMatch(
-      /^Zahlen Zählt im Fortschritt, für Rekorde und Ziele\. Nicht mitzählen Teilen/
+      /^Mitzählen Zählt im Fortschritt, für Rekorde und Ziele\. Nicht mitzählen Teilen/
     )
     expect(counted).toMatch(/<button[^>]*aria-label="Scheibe nicht mitzählen"/)
     expect(counted).not.toContain("data-excluded")
     const excluded = counts(true)
     expect(rowText(excluded, "data-card-counts")).toMatch(
-      /^Zahlen Zählt nicht\. Die Scheibe bleibt in der Liste und im Tagebuch\. Wieder mitzählen Teilen/
+      /^Mitzählen Zählt nicht\. Die Scheibe bleibt in der Liste und im Tagebuch\. Wieder mitzählen Teilen/
     )
     expect(excluded).toMatch(/<button[^>]*aria-label="Scheibe wieder mitzählen"/)
     expect(excluded).toContain('data-excluded="true"')
