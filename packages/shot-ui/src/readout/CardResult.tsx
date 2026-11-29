@@ -30,20 +30,46 @@ export interface CardResultProps {
    * ganzen Ringen, Serien mit Zehnteln), kommt es aus den Summen, wie in Liste und Fortschritt (`cardValues`)
    */
   sums?: CardSums
-  /** Kreise (Art, Wertung) rechts in der Zeile der großen Zahl */
+  /** der Kreis der Art (Pokal) rechts in der Zeile der großen Zahl */
   actions?: ReactNode
+  /** die Wertung als Chip in Worten, rechts in der Zeile der Schusszahl (`ResultLine`) */
+  scoringChip?: ReactNode
   /** ein Hinweis unten, etwa ein Fehler beim Speichern */
   notice?: ReactNode
   className?: string
 }
 
 /**
+ * Die erste Zeile unter der großen Zahl mit dem Platz der Wertung rechts. Die Zeile bricht nicht um: Der Chip steht in
+ * jeder Wertung und mit jedem Text an derselben Stelle, ein langer Text links bricht in sich um. Ohne Chip nur der Text.
+ */
+export function ResultLine({ scoring, children }: { scoring?: ReactNode; children: ReactNode }) {
+  if (!scoring) return <>{children}</>
+  return (
+    <div data-result-line className="flex items-center justify-between gap-x-3">
+      <div className="min-w-0">{children}</div>
+      <div data-result-scoring className="shrink-0">
+        {scoring}
+      </div>
+    </div>
+  )
+}
+
+/**
  * Ergebnis der ganzen Scheibe: groß aus dem Fachkern, darunter die Schusszahl (wie am Ausdruck ohne Probe), Zehner, Innenzehner
- * und bester Teiler; rechts neben der Zahl die Kreise der Einstellungen. Nicht über die Auswahl.
+ * und bester Teiler; rechts neben der Zahl der Kreis der Art, rechts neben der Schusszahl die Wertung. Nicht über die Auswahl.
  * Auf dem Telefon im Kopf, ab 768 px als Box über der Ablesung (`CardPage`). Ohne Wert ein
  * Strich mit Grund wie die Kachel.
  */
-export function CardResult({ shots, state, sums, actions, notice, className }: CardResultProps) {
+export function CardResult({
+  shots,
+  state,
+  sums,
+  actions,
+  scoringChip,
+  notice,
+  className,
+}: CardResultProps) {
   const fromSums = sumsResult(sums, state.scoring)
   const total =
     computeMetric(inScoring(metricByKey("result.decimal")!, state.scoring), shots) ??
@@ -67,9 +93,11 @@ export function CardResult({ shots, state, sums, actions, notice, className }: C
             </div>
           )}
         </div>
-        <p className="text-[13px] text-muted-foreground">
-          {total !== null ? `${count} Schuss` : noResultReason(shots, state.scoring)}
-        </p>
+        <ResultLine scoring={scoringChip}>
+          <p className="text-[13px] text-muted-foreground">
+            {total !== null ? `${count} Schuss` : noResultReason(shots, state.scoring)}
+          </p>
+        </ResultLine>
         {count > 0 && (
           <dl
             aria-label="Kennzahlen der Scheibe"

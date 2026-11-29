@@ -46,6 +46,28 @@ describe("Ergebnis der Scheibe", () => {
     expect(render({ actions: undefined })).not.toContain("data-result-actions")
   })
 
+  it("die Wertung rechts in der Zeile der Schusszahl, in jeder Wertung an derselben Stelle", () => {
+    const chip = createElement("span", null, "WERTUNG")
+    for (const scoring of ["decimal", "rings"] as const) {
+      const html = render({ scoringChip: chip, state: initialViewState({ scoring }) })
+      // eine Zeile ohne Umbruch: links die Schusszahl, rechts der Chip; der Pokal bleibt in der Zeile der Zahl
+      expect(html, scoring).toMatch(
+        /<div data-result-line="true" class="flex items-center justify-between gap-x-3"><div class="min-w-0"><p class="[^"]*">40 Schuss<\/p><\/div><div data-result-scoring="true" class="shrink-0"><span>WERTUNG<\/span><\/div><\/div>/
+      )
+      expect(html).not.toMatch(/data-result-line="true" class="[^"]*flex-wrap/)
+      expect(html).toMatch(/<div data-result-actions[^>]*><span>UMSCHALTER<\/span><\/div>/)
+      expect(html.indexOf("data-result-actions")).toBeLessThan(html.indexOf("data-result-scoring"))
+    }
+    // ohne Wert steht links der Grund, der Chip bleibt in seiner Zeile
+    const empty = render({ shots: [], scoringChip: chip })
+    expect(empty).toMatch(
+      /<div data-result-line="true"[^>]*><div class="min-w-0"><p[^>]*>[^<]+<\/p><\/div><div data-result-scoring="true"/
+    )
+    // ohne Chip keine eigene Zeile
+    expect(render()).not.toContain("data-result-line")
+    expect(render()).not.toContain("data-result-scoring")
+  })
+
   it("in ganzen Ringen das ganzzahlige Ergebnis", () => {
     const t = text(render({ state: initialViewState({ scoring: "rings" }) }))
     expect(t).toContain(`${formatValue(result("rings"), 0)} Ringe`)

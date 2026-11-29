@@ -24,7 +24,7 @@ import {
 import { formatValue } from "../format"
 import { HelpButton } from "../help/HelpButton"
 import { MpiMark } from "../target/MpiMark"
-import { RESULT_FACTS } from "./CardResult"
+import { RESULT_FACTS, ResultLine } from "./CardResult"
 
 /**
  * was die Seite ohne Einzelschüsse von der Scheibe braucht: ihre Summen, ihre Herkunft und ob sie vom Ausdruck noch auf
@@ -38,8 +38,13 @@ export interface SummaryResultProps {
   /** Serien-Summen, Gesamtergebnis oder nichts; mit Schüssen zeigt die Seite `CardResult` */
   level: Exclude<DetailLevel, "shots">
   scoring: Scoring
-  /** Kreise (Art, Wertung) rechts in der Zeile der großen Zahl */
+  /** der Kreis der Art (Pokal) rechts in der Zeile der großen Zahl */
   actions?: ReactNode
+  /**
+   * die Wertung als Chip in Worten, rechts in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem Grund
+   * (`ResultLine`, wie `CardResult`)
+   */
+  scoringChip?: ReactNode
   /** ein Hinweis unten, etwa ein Fehler beim Speichern */
   notice?: ReactNode
   /** öffnet die Erklärung „Grundlage und Herkunft“; ohne kein „?“ */
@@ -60,6 +65,7 @@ export function SummaryResult({
   level,
   scoring,
   actions,
+  scoringChip,
   notice,
   onHelp,
   className,
@@ -86,28 +92,33 @@ export function SummaryResult({
           )}
         </div>
         {level !== "none" && (
-          <p className="text-[13px] text-muted-foreground">
-            {[
-              `${sumsShots(card.sums)} Schuss`,
-              mean ? `Ø ${formatValue(mean.value, 2)} je Schuss` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <ResultLine scoring={scoringChip}>
+            <p className="text-[13px] text-muted-foreground">
+              {[
+                `${sumsShots(card.sums)} Schuss`,
+                mean ? `Ø ${formatValue(mean.value, 2)} je Schuss` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </ResultLine>
         )}
-        <p
-          data-summary-reason
-          className="flex items-center gap-1.5 text-[13px] text-muted-foreground"
-        >
-          {reasons.join(" · ")}
-          {onHelp && (
-            <HelpButton
-              label="Grundlage und Herkunft"
-              helpId="grundlage"
-              onClick={() => onHelp("grundlage")}
-            />
-          )}
-        </p>
+        {/* ohne Werte gibt es keine Zeile der Schusszahl: Der Chip steht dann neben dem Grund, an derselben Stelle */}
+        <ResultLine scoring={level === "none" ? scoringChip : undefined}>
+          <p
+            data-summary-reason
+            className="flex items-center gap-1.5 text-[13px] text-muted-foreground"
+          >
+            {reasons.join(" · ")}
+            {onHelp && (
+              <HelpButton
+                label="Grundlage und Herkunft"
+                helpId="grundlage"
+                onClick={() => onHelp("grundlage")}
+              />
+            )}
+          </p>
+        </ResultLine>
         {level !== "none" && detail.center?.from === "summary" && (
           <p
             data-center-note
