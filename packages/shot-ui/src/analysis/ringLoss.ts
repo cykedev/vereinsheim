@@ -17,7 +17,10 @@ export interface ShownRingLoss {
  * Streuung den ganzen Verlust, sonst stünde „Lage kostet nichts“ neben einer Streuung über dem Ringverlust. Gerundet
  * wird wie gezeigt (ganze Ringe ohne, Zehntel mit einer Stelle), damit nie „Lage 0,0“ dasteht.
  */
-export function shownRingLoss(split: RingLossSplit, key: "rings" | "decimal"): ShownRingLoss {
+export function shownRingLoss(
+  split: Pick<RingLossSplit, "positionLoss" | "spreadLoss">,
+  key: "rings" | "decimal"
+): ShownRingLoss {
   const scale = key === "rings" ? 1 : 10
   const position = split.positionLoss[key]
   const rounded = Math.round(position * scale)

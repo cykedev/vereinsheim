@@ -55,8 +55,8 @@ export function shapeWords(shape: PeriodShape | null): PatternSentence {
 const positionDirection = (point: { xUm: number; yUm: number }) =>
   directionName(point).replace("oben", "hoch").replace("unten", "tief")
 
-/** die Form als zweiter Satz unter dem Trefferbild; ohne Urteil über die Form keiner */
-function shapeSentence(shape: PeriodShape | null): string | null {
+/** die Form als zweiter Satz unter dem Trefferbild und in „Dein Muster“; ohne Urteil über die Form keiner */
+export function shapeSentence(shape: PeriodShape | null): string | null {
   if (!shape || shape.verdict === "few") return null
   return shape.verdict === "elongated"
     ? `Die Gruppe ist länglich, ${axisWords(shape.angleRad)}.`
