@@ -176,6 +176,7 @@ describe("Wörter der Seite eines Zeitraums", () => {
               timeZone: TZ,
               named: [],
             }).records,
+            usual: { shots: null, series: null },
           },
           scoring: "decimal",
           timeZone: TZ,

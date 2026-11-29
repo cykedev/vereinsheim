@@ -1,12 +1,12 @@
 // Charakterisierung des ganzen Modells eines Zeitraums über eine Saison: Werte, Verlauf, Monate, Wochen, Kalender,
-// Abstände, Vergleich, Rekorde (bis R10/R11) und die neuen Rekorde oben (`NEW_RECORDS`), in mehreren Zuständen. Die
+// Abstände, Vergleich, Rekorde (bis R10/R11) mit ihrer Aufteilung nach Schusszahl, in mehreren Zuständen. Die
 // Schnappschüsse halten fest, was das Modell heute liefert; ein Umbau der Eingabe darf sie nicht ändern.
 
 import { describe, expect, it } from "vitest"
 
 import type { NamedPeriod } from "./calendar"
 import { lightPeriodModel, periodModel, type PeriodModel } from "./model"
-import { NEW_RECORDS, recordRows } from "./records"
+import { recordRows, splitRecords } from "./records"
 import { initialPeriodState, type PeriodState } from "./state"
 import { item, NOW, seasonCards, TZ } from "./testSeason"
 
@@ -100,10 +100,9 @@ describe("das ganze Modell über eine Saison", () => {
       expect({
         model: plain(model),
         records: rows.map((r) => `${r.key} ${r.label}: ${r.value} (${r.record.cardId})`),
-        recent: rows
-          .filter((r) => inPeriod.has(r.record.cardId))
-          .slice(0, NEW_RECORDS)
-          .map((r) => r.key),
+        // was die Karte „Rekorde“ daraus macht: die anderen Schusszahlen und die Rekorde aus dem Zeitraum
+        others: splitRecords(rows, model.usual).others.map((r) => r.key),
+        inPeriod: rows.filter((r) => inPeriod.has(r.record.cardId)).map((r) => r.key),
       }).toMatchSnapshot()
     })
   }

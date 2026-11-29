@@ -97,43 +97,106 @@ describe("Analyse über den Zeitraum", () => {
     expect(html).not.toContain("Platz unter deinen letzten")
   })
 
-  it("Rekorde: oben höchstens fünf aus dem Zeitraum, alle zugeklappt darunter", () => {
-    // nur Scheiben im Zeitraum: jeder Rekord liegt darin, oben stehen trotzdem höchstens fünf
-    const m = model(now)
-    const all = recordRows(m.records, "decimal")
-    const here = new Set(m.cards.map((c) => c.id))
+  /** die Gruppen der Karte in ihrer Folge, je mit den Schlüsseln ihrer Zeilen */
+  const groupsOf = (html: string) =>
+    [...html.matchAll(/<section data-record-group="([^"]+)"[\s\S]*?<\/section>/g)].map((m) => ({
+      key: m[1],
+      html: m[0],
+      records: [...m[0].matchAll(/data-record="([^"]+)"/g)].map((r) => r[1]),
+    }))
+  /** die zugeklappte Liste „Andere Schusszahlen“: offen?, ihr Name, ihr Inhalt */
+  const othersOf = (html: string) =>
+    /<details data-other-records="true"( open="")?><summary[^>]*>([^<]*)<\/summary>([\s\S]*?)<\/details>/.exec(
+      html
+    )
+  // eine längere Scheibe: fünf Schuss sind nicht die übliche Schusszahl (fünf Scheiben zu drei)
+  const long = (daysAgo: number) => periodCard("lang", daysAgo, [100, 100, 100, 100, 100])
+
+  it("vier Gruppen in ihrer Folge mit Titel und Satz, im Kopf die übliche Schusszahl", () => {
     const html = render(now)
-    const top = html.slice(html.indexOf("data-records-new"), html.indexOf("data-all-records"))
-    const topKeys = [...top.matchAll(/data-record="([^"]+)"/g)].map((r) => r[1])
-    const expected = all.filter((r) => here.has(r.record.cardId)).map((r) => r.key)
-    expect(expected.length).toBeGreaterThan(5)
-    expect(topKeys).toEqual(expected.slice(0, 5))
-    // jeder Rekord steht einmal: darunter nur, was oben nicht steht
+    expect(groupsOf(html).map((g) => g.key)).toEqual(["result", "precision", "tens", "consistency"])
+    expect(groupsOf(html)[0].html).toMatch(
+      /^<section data-record-group="result" aria-label="Ergebnis"[^>]*><p[^>]*><span[^>]*>Ergebnis<\/span><span[^>]*>Wie hoch du kommst\.<\/span><\/p>/
+    )
+    expect(groupsOf(html)[3].html).toContain("Wie gleichmäßig du schießt, nicht wie hoch.")
+    // der Kopf der Karte nennt die Schusszahl, die Zeilen darunter nicht mehr
     expect(html).toMatch(
-      /<details data-all-records="true"[^>]*><summary[^>]*>Weitere Rekorde \((\d+)\)<\/summary>/
+      /<h3[^>]*><span>Rekorde<\/span><span[^>]*>Scheiben zu 3 Schuss<\/span><\/h3>/
     )
-    expect(Number(/Weitere Rekorde \((\d+)\)/.exec(html)?.[1])).toBe(all.length - 5)
-    const below = html.slice(html.indexOf("data-all-records"))
-    const belowKeys = [...below.matchAll(/data-record="([^"]+)"/g)].map((r) => r[1])
-    expect(belowKeys).toEqual(all.map((r) => r.key).filter((key) => !topKeys.includes(key)))
-    // ohne Rekord im Zeitraum der Satz, die Rekorde bleiben zugeklappt erreichbar und heißen „Alle“
-    const empty = render(now, { choice: { type: "free", from: "2026-01-01", to: "2026-01-31" } })
-    expect(empty).toContain("Im Zeitraum kein neuer Rekord.")
-    expect(empty).toMatch(
-      /<details data-all-records="true"[^>]*><summary[^>]*>Alle Rekorde \(\d+\)/
-    )
+    expect(groupsOf(html)[0].html).toMatch(/>Beste Scheibe: <\/span>/)
+    expect(
+      groupsOf(html)
+        .map((g) => g.html)
+        .join("")
+    ).not.toContain("Scheibe zu 3 Schuss")
   })
 
-  it("mehr neue Rekorde im Zeitraum, als oben stehen: alle aufgeklappt, sonst zugeklappt", () => {
-    const allOpen = (html: string) => /<details data-all-records="true" open=""/.test(html)
-    const here = recordRows(model(now).records, "decimal")
-    expect(here.length).toBeGreaterThan(5)
-    expect(allOpen(render(now))).toBe(true)
-    // nur eine Scheibe im Zeitraum, die übrigen davor: höchstens fünf neue
-    const one = [periodCard("solo", 10, [30, 30, 30]), ...before]
-    const rows = recordRows(model(one).records, "decimal")
-    expect(rows.filter((r) => r.record.cardId === "solo").length).toBeLessThanOrEqual(5)
-    expect(allOpen(render(one))).toBe(false)
+  it("jeder Rekord steht einmal: der üblichen Schusszahl in seiner Gruppe, andere zugeklappt mit voller Bezeichnung", () => {
+    const cards = [...now, long(12)]
+    const m = model(cards)
+    expect(m.usual.shots).toBe(3)
+    const all = recordRows(m.records, "decimal")
+    const html = render(cards)
+    const top = groupsOf(html).flatMap((g) => g.records)
+    const others = othersOf(html)
+    expect(others).not.toBeNull()
+    const below = [...(others?.[3] ?? "").matchAll(/data-record="([^"]+)"/g)].map((r) => r[1])
+    expect(below.length).toBeGreaterThan(0)
+    expect(below.every((key) => key.endsWith(":5"))).toBe(true)
+    expect(top.some((key) => key.endsWith(":5"))).toBe(false)
+    expect([...top, ...below].sort()).toEqual(all.map((r) => r.key).sort())
+    expect(recordItems(html)).toHaveLength(all.length)
+    expect(others?.[2]).toBe(
+      `Andere Schusszahlen (5 Schuss: ${below.length} ${below.length === 1 ? "Rekord" : "Rekorde"})`
+    )
+    expect(others?.[3]).toContain("Bestes Ergebnis, Scheibe zu 5 Schuss: ")
+    // ohne andere Schusszahl keine Liste darunter
+    expect(render(now)).not.toContain("data-other-records")
+  })
+
+  it("„neu“ trägt ein Rekord aus dem Zeitraum, mit goldenem Punkt; liegt jeder im Zeitraum, keiner", () => {
+    const old = periodCard("alt", 200, [109, 109, 109])
+    const html = render([...now, old])
+    const items = recordItems(html)
+    const fresh = items.filter((r) => r.html.includes("data-record-new"))
+    expect(fresh.length).toBeGreaterThan(0)
+    expect(fresh.length).toBeLessThan(items.length)
+    const mark =
+      /<span data-new="true"[^>]*><span aria-hidden="true" class="[^"]*\bbg-gold\b[^"]*"><\/span>neu<\/span>/
+    for (const r of items) {
+      const isNew = r.card !== "alt"
+      expect(r.html.includes('data-record-new="true"'), r.key).toBe(isNew)
+      expect(mark.test(r.html), r.key).toBe(isNew)
+      expect(r.html.includes("außerhalb"), r.key).toBe(!isNew)
+    }
+    // das Wort in foreground-2, nicht in Gold: Gold ist ein Zeichen, kein Text
+    expect(fresh[0].html).toMatch(/<span data-new="true" class="[^"]*\btext-foreground-2\b/)
+    expect(html).not.toContain("text-gold")
+    // jeder Rekord im Zeitraum: Die Marke unterschiede nichts
+    const allNew = render(now)
+    expect(allNew).not.toContain("data-record-new")
+    expect(allNew).not.toContain("data-new")
+    expect(allNew).not.toContain("Im Zeitraum kein neuer Rekord.")
+    // die eigene Liste der neuen gibt es nicht mehr
+    expect(html).not.toContain("data-records-new")
+  })
+
+  it("ohne neuen Rekord im Zeitraum der Satz, die Rekorde bleiben stehen", () => {
+    const empty = render(now, { choice: { type: "free", from: "2026-01-01", to: "2026-01-31" } })
+    expect(empty).toContain("Im Zeitraum kein neuer Rekord.")
+    expect(empty).not.toContain("data-record-new")
+    expect(groupsOf(empty)).toHaveLength(4)
+  })
+
+  it("„Andere Schusszahlen“ ist offen, wenn darin ein neuer Rekord liegt, sonst zu", () => {
+    const old = periodCard("alt", 200, [109, 109, 109])
+    // die lange Scheibe im Zeitraum, eine alte davor: ihre Rekorde sind neu
+    expect(othersOf(render([...now, old, long(12)]))?.[1]).toBe(' open=""')
+    // die lange Scheibe vor dem Zeitraum: kein neuer darin
+    expect(othersOf(render([...now, long(200)]))).not.toBeNull()
+    expect(othersOf(render([...now, long(200)]))?.[1]).toBeUndefined()
+    // alles im Zeitraum: keine Marke, also zu
+    expect(othersOf(render([...now, long(12)]))?.[1]).toBeUndefined()
   })
 
   it("Rekorde in ganzen Worten, außerhalb des Zeitraums nicht wählbar", () => {
@@ -191,7 +254,8 @@ describe("Analyse über den Zeitraum", () => {
   it("ohne Scheiben: der Hinweis statt einer leeren Karte", () => {
     const html = render([])
     expect(html).toContain("Noch kein Rekord")
-    expect(html).not.toContain("data-all-records")
+    expect(html).not.toContain("data-record-group")
+    expect(html).not.toContain("data-other-records")
   })
 })
 

@@ -46,7 +46,7 @@ export const PERIOD_TABS: readonly { value: PeriodTab; label: string }[] = [
 export interface PeriodAnalysisProps {
   tab: PeriodTab
   onTab: (tab: PeriodTab) => void
-  model: Pick<PeriodModel, "records" | "cards">
+  model: Pick<PeriodModel, "records" | "cards" | "usual">
   /** „Dein Muster“ für den Reiter „Überblick“, fertig vom Server (`ownPattern`) */
   own: OwnPattern
   scoring: Scoring
