@@ -28,6 +28,7 @@ import {
   markShots,
   pooledCenter,
   pooledMean,
+  pooledRingLoss,
   projectCard,
   projectedRecords,
   projectedUsual,
@@ -36,6 +37,7 @@ import {
   projectionVersion,
   recordsInView,
   type ProjectedCard,
+  type ProjectedRingLoss,
 } from "./projection"
 import { seriesCurve } from "./course"
 import { ringLossSplit } from "./position"
@@ -533,6 +535,57 @@ describe("Umfang und Ø über mehrere Scheiben aus der Projektion", () => {
       expect(pooledMean([], scoring)).toBeNull()
     }
   )
+})
+
+describe("Ringverlust über mehrere Scheiben", () => {
+  // 40 Schuss: Lage 3,0 und 2 Ringe, Streuung 48,0 und 46 Ringe; 30 Schuss: Lage −1,2 und 0, Streuung 40,2 und 38
+  const forty = { n: 40, position: [30, 2], spread: [480, 46] } satisfies ProjectedRingLoss
+  const thirty = { n: 30, position: [-12, 0], spread: [402, 38] } satisfies ProjectedRingLoss
+
+  it("Handwerte: die Summen über alle Schüsse, je Wertung", () => {
+    expect(pooledRingLoss([forty, thirty], "decimal")).toEqual({
+      cards: 2,
+      shots: 70,
+      position: 1.8,
+      spread: 88.2,
+    })
+    expect(pooledRingLoss([forty, thirty], "rings")).toEqual({
+      cards: 2,
+      shots: 70,
+      position: 2,
+      spread: 84,
+    })
+  })
+
+  it("in Zehnteln gerechnet und erst am Ende geteilt: keine Reste der Gleitkommazahl", () => {
+    const tenth = { n: 10, position: [1, 0], spread: [2, 0] } satisfies ProjectedRingLoss
+    expect(pooledRingLoss([tenth, tenth, tenth], "decimal")).toMatchObject({
+      position: 0.3,
+      spread: 0.6,
+    })
+  })
+
+  it("Scheiben ohne Ringverlust zählen nicht; ohne eine Scheibe mit Ringverlust null", () => {
+    expect(pooledRingLoss([forty, null, undefined], "rings")).toEqual({
+      cards: 1,
+      shots: 40,
+      position: 2,
+      spread: 46,
+    })
+    expect(pooledRingLoss([], "decimal")).toBeNull()
+    expect(pooledRingLoss([null, undefined], "rings")).toBeNull()
+  })
+
+  it("wie die Summe der Ringverluste der Scheiben aus ihren Schüssen", () => {
+    const losses = generated.map((c) => cardProjection(c, LP_10M).ringLoss)
+    const splits = generated.map((c) => ringLossSplit(asOnPrintout(c.shots), LP_10M)!)
+    const pooled = pooledRingLoss(losses, "rings")
+    expect(pooled?.cards).toBe(generated.length)
+    expect(pooled?.shots).toBe(splits.reduce((sum, s) => sum + s.n, 0))
+    expect((pooled?.position ?? 0) + (pooled?.spread ?? 0)).toBe(
+      splits.reduce((sum, s) => sum + s.total!.rings, 0)
+    )
+  })
 })
 
 describe("Grenzfälle der Projektion", () => {

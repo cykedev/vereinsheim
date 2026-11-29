@@ -352,6 +352,44 @@ export function pooledMean(cards: readonly ProjectedCard[], scoring: Scoring): n
   return pooledValue(projectedValues(cards, metric, scoring), metric)
 }
 
+/** der Ringverlust mehrerer Scheiben zusammen, in Ringen der Wertung (Zehntel: 88,2; ganze Ringe: 84) */
+export interface PooledRingLoss {
+  /** Scheiben mit Ringverlust */
+  cards: number
+  /** ihre Schüsse zusammen: der Bezug der Summen */
+  shots: number
+  position: number
+  spread: number
+}
+
+/**
+ * Der Ringverlust mehrerer Scheiben zusammen: die Summen von Lage und Streuung über alle Schüsse der Scheiben, die
+ * einen Ringverlust tragen (`CardProjection.ringLoss`), in der Wertung. Welche Scheiben zählen (Einschießen, „zählt
+ * nicht“), wählt der Aufrufer. Je Schuss oder auf eine übliche Schusszahl teilt er durch `shots`. null ohne Scheibe
+ * mit Ringverlust.
+ */
+export function pooledRingLoss(
+  entries: readonly (ProjectedRingLoss | null | undefined)[],
+  scoring: Scoring
+): PooledRingLoss | null {
+  const index = scoring === "rings" ? 1 : 0
+  // Zehntel als ganze Zahlen summiert und erst am Ende geteilt: 88,2 statt 88,19999999999999
+  const scale = scoring === "rings" ? 1 : 10
+  let cards = 0
+  let shots = 0
+  let position = 0
+  let spread = 0
+  for (const entry of entries) {
+    if (!entry) continue
+    cards++
+    shots += entry.n
+    position += entry.position[index]
+    spread += entry.spread[index]
+  }
+  if (!cards) return null
+  return { cards, shots, position: position / scale, spread: spread / scale }
+}
+
 /**
  * wie `cardValues` mit `includeProbeOnly` (die Projektion rechnet nur Probe wie Wertung), aus den Projektionen;
  * Einschießen (`warmup`) nur mit `includeWarmup`, eine Scheibe, die nicht zählt (`excluded`), nie
