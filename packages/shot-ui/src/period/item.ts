@@ -14,7 +14,11 @@ import {
   type VolumeBucket,
 } from "@vereinsheim/shot-core/analysis"
 import { inScoring, type MetricDefinition, type Scoring } from "@vereinsheim/shot-core/metrics"
-import { recordsInView, type CardDetail } from "@vereinsheim/shot-core/projection"
+import {
+  recordsInView,
+  type CardDetail,
+  type ProjectedRingLoss,
+} from "@vereinsheim/shot-core/projection"
 
 import type { CardProvenance } from "../detail"
 
@@ -41,6 +45,11 @@ export interface PeriodItem {
   flags: readonly string[]
   /** Grundlage der Werte; fehlt in Treffsicher, dann nennt die Seite keine */
   detail?: CardDetail
+  /**
+   * der Ringverlust nach Lage und Streuung (`CardProjection.ringLoss`); fehlt ohne Lage jedes Schusses, ohne
+   * Scheibenbild und in Treffsicher
+   */
+  ringLoss?: ProjectedRingLoss
   /** woher die Scheibe kommt; nur ohne `measured` */
   provenance?: CardProvenance
   /** vom Ausdruck: `false`, wenn Spiegel die Werte nicht mehr von der Anlage holt; fehlt: wartet */
