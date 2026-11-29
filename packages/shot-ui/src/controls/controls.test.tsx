@@ -4,68 +4,6 @@ import { describe, expect, it } from "vitest"
 
 import { KindToggle } from "./KindToggle"
 import { ScoringChip } from "./ScoringChip"
-import { ScoringToggle } from "./ScoringToggle"
-
-describe("ScoringToggle: der Bruch im weichen Kreis", () => {
-  const html = (props: Partial<Parameters<typeof ScoringToggle>[0]> = {}) =>
-    renderToStaticMarkup(
-      createElement(ScoringToggle, { scoring: "decimal", onChange: () => {}, ...props })
-    )
-
-  it("Zehntel als Bruch der Schrift (1/10 mit diagonal-fractions), ganze Ringe als 1; Name mit Zustand und Wirkung", () => {
-    const decimal = html()
-    expect(decimal).toMatch(/<span[^>]*class="[^"]*\bdiagonal-fractions\b[^"]*"[^>]*>1\/10<\/span>/)
-    expect(decimal).not.toMatch(/<su[pb]/)
-    expect(decimal).toContain('aria-label="Wertung: Zehntel, auf ganze Ringe umstellen"')
-    expect(decimal).toContain('title="Zehntel"')
-    expect(decimal).toContain('data-scoring="decimal"')
-    expect(decimal).toContain("data-scoring-toggle")
-    const rings = html({ scoring: "rings" })
-    expect(rings).toMatch(/<span[^>]*aria-hidden="true"[^>]*>1<\/span>/)
-    expect(rings).toContain('aria-label="Wertung: ganze Ringe, auf Zehntel umstellen"')
-  })
-
-  it("die amtliche nennt sich so, gezeigt im Zustand, sonst in der Wirkung; ein eigener Name für einen Teil der Seite", () => {
-    expect(html({ scoring: "rings", official: "rings" })).toContain(
-      'aria-label="Wertung: ganze Ringe, amtlich, auf Zehntel umstellen"'
-    )
-    expect(html({ scoring: "rings", official: "rings" })).toContain('title="Ganze Ringe, amtlich"')
-    expect(html({ scoring: "decimal", official: "rings" })).toContain(
-      'aria-label="Wertung: Zehntel, auf ganze Ringe (amtlich) umstellen"'
-    )
-    expect(html({ scoring: "decimal", official: "rings" })).toContain('title="Zehntel"')
-    expect(html({ label: "Wertung für Ø und Abstand" })).toContain(
-      'aria-label="Wertung für Ø und Abstand: Zehntel, auf ganze Ringe umstellen"'
-    )
-  })
-
-  it("leise: das Zeichen in muted-foreground, mittelstark (eine Randinformation)", () => {
-    expect(html()).toMatch(/<span[^>]*class="[^"]*\bfont-medium\b[^"]*\btext-muted-foreground\b/)
-    expect(html()).not.toContain("font-semibold")
-  })
-
-  it("die 1 kleiner als der Bruch gesetzt, so ruhig wie seine Ziffern", () => {
-    expect(html({ scoring: "rings" })).toMatch(
-      /<span[^>]*class="[^"]*\btext-\[13px\][^"]*"[^>]*>1<\/span>/
-    )
-    expect(html({ scoring: "rings" })).not.toContain("text-base")
-    // tailwind-merge striche `leading-none` hinter einer Schriftgröße
-    expect(html({ scoring: "rings" })).toMatch(
-      /<span[^>]*class="[^"]*\bleading-none\b[^"]*"[^>]*>1<\/span>/
-    )
-    expect(html({ scoring: "decimal" })).toMatch(
-      /<span[^>]*class="[^"]*\bleading-none\b[^"]*"[^>]*>1\/10<\/span>/
-    )
-    expect(html({ scoring: "decimal" })).toMatch(
-      /<span[^>]*class="[^"]*\btext-base diagonal-fractions\b[^"]*"[^>]*>1\/10<\/span>/
-    )
-  })
-
-  it("keine Schrift unter text-xs, weder im Bruch noch in der 1", () => {
-    expect(html({ scoring: "decimal" })).not.toMatch(/text-\[(?:[0-9]|1[01])px\]/)
-    expect(html({ scoring: "rings" })).not.toMatch(/text-\[(?:[0-9]|1[01])px\]/)
-  })
-})
 
 describe("KindToggle: der Pokal im weichen Kreis", () => {
   const html = (kind: "training" | "competition") =>

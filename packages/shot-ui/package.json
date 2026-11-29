@@ -20,7 +20,6 @@
     "./readout/ShotReadout": "./src/readout/ShotReadout.tsx",
     "./table/ShotTable": "./src/table/ShotTable.tsx",
     "./controls/KindToggle": "./src/controls/KindToggle.tsx",
-    "./controls/ScoringToggle": "./src/controls/ScoringToggle.tsx",
     "./controls/ScoringChip": "./src/controls/ScoringChip.tsx",
     "./help/HelpBody": "./src/help/HelpBody.tsx",
     "./help/HelpButton": "./src/help/HelpButton.tsx",
