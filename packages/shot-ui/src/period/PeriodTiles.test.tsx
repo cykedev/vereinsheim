@@ -136,7 +136,7 @@ describe("Analyse über den Zeitraum", () => {
     expect(allOpen(render(one))).toBe(false)
   })
 
-  it("Rekorde in der Reihenfolge des Katalogs, außerhalb des Zeitraums nicht wählbar", () => {
+  it("Rekorde in ganzen Worten, außerhalb des Zeitraums nicht wählbar", () => {
     const old = periodCard("alt", 200, [109, 109, 109])
     const m = model([...now, old])
     const rows = recordRows(m.records, "decimal")
@@ -220,23 +220,23 @@ describe("Bezeichnungen der Rekorde", () => {
     smallestSeriesSpan: { 40: at(4) },
   }
 
-  it("sagen, ob eine Scheibe oder eine Serie gemeint ist, in der Reihenfolge des Katalogs", () => {
+  it("sagen, ob eine Scheibe oder eine Serie gemeint ist, in der Folge der Gruppen", () => {
     const rows = recordRows(records, "rings")
     expect(rows.map((r) => `${r.key} ${r.label}: ${r.value}`)).toEqual([
       "R1:40 Bestes Ergebnis, Scheibe zu 40 Schuss: 353 Ringe",
       "R2:10 Beste Serie zu 10 Schuss: 94 Ringe",
-      "R3 Bester Teiler: 87,2",
-      "R4s Engste Serie zu 10 Schuss: 28,2 mm Streukreis",
+      "R8 Beste Form (Ø über 5 Scheiben): 8,69",
       "R4:10 Engste Scheibe zu 10 Schuss: 36,6 mm Streukreis",
-      "R5:40 Meiste 10,9 auf einer Scheibe zu 40 Schuss: 1",
+      "R4s Engste Serie zu 10 Schuss: 28,2 mm Streukreis",
+      "R3 Bester Teiler: 87,2",
       "R6z:10 Meiste Zehner auf einer Scheibe zu 10 Schuss: 1",
       "R6z:40 Meiste Zehner auf einer Scheibe zu 40 Schuss: 13",
-      "R6zs:10 Meiste Zehner in einer Serie zu 10 Schuss: 6",
       "R6i:40 Meiste Innenzehner auf einer Scheibe zu 40 Schuss: 10",
+      "R6zs:10 Meiste Zehner in einer Serie zu 10 Schuss: 6",
       "R6is:10 Meiste Innenzehner in einer Serie zu 10 Schuss: 3",
+      "R5:40 Meiste 10,9 auf einer Scheibe zu 40 Schuss: 1",
       "R7 Längste Zehnerfolge: 4 Schuss",
       "R7n Längste Folge ohne Schuss unter 9: 11 Schuss",
-      "R8 Beste Form (Ø über 5 Scheiben): 8,69",
       "R10:40 Bester schwächster Schuss, Scheibe zu 40 Schuss: 7 Ringe",
       "R11:40 Kleinste Spanne der Serien, Scheibe zu 40 Schuss: 4 Ringe",
     ])

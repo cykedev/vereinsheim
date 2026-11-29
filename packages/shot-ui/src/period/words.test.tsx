@@ -18,7 +18,7 @@ import { PeriodInsights } from "./PeriodInsights"
 import { PeriodResult } from "./PeriodResult"
 import { PeriodTiles } from "./PeriodTiles"
 import { PeriodWordsProvider } from "./PeriodWords"
-import { recordRows } from "./records"
+import { recordRows, usualHeading } from "./records"
 import { periodSentence, verdictText } from "./sentence"
 import { initialPeriodState } from "./state"
 import { item, NOW, periodCard, TZ } from "./testSeason"
@@ -149,9 +149,15 @@ describe("Wörter der Seite eines Zeitraums", () => {
     expect(weekText({ key: "2026-W30", label: "20.07.", shots: 40, cards: 3, days: 2 }, UNIT)).toBe(
       "Woche ab 20.07.2026: 40 Schuss, 3 Einheiten, 2 Tage"
     )
-    const labels = recordRows(model.records, "decimal", UNIT).map((r) => r.label)
+    const rows = recordRows(model.records, "decimal", UNIT)
+    const labels = rows.map((r) => r.label)
     expect(labels.some((l) => l.includes("Einheit zu"))).toBe(true)
     expect(labels.join(" ")).not.toMatch(/Scheibe/)
+    // auch die kurze Bezeichnung unter dem Kopf und der Kopf selbst
+    const short = rows.map((r) => r.short)
+    expect(short).toContain("Beste Einheit")
+    expect(short.join(" ")).not.toMatch(/Scheibe/)
+    expect(usualHeading({ shots: 40, series: 10 }, UNIT)).toBe("Einheiten zu 40 Schuss")
   })
 
   it("ohne Rekord sagt die Analyse, welche Einträge zählen", () => {
