@@ -385,6 +385,15 @@ describe("die ganze Adresse", () => {
           section: "history",
         },
       ],
+      [
+        "/progress?family=lg-10m#result",
+        {
+          page: "progress",
+          query: { ...DEFAULT_PROGRESS, family: "lg-10m" },
+          section: "analysis",
+          tab: "result",
+        },
+      ],
       ["/compare", { page: "compare", query: DEFAULT_COMPARE }],
       [
         "/compare?type=cards&a=c1&b=c2",
@@ -395,7 +404,7 @@ describe("die ganze Adresse", () => {
       ["/profile/trash", { page: "trash" }],
       ["/admin/bridges", { page: "admin", section: "bridges" }],
     ]
-    expect(table).toHaveLength(13)
+    expect(table).toHaveLength(14)
     for (const [url, expected] of table) {
       expect(route(url), url).toEqual(expected)
       expect(urlFromRoute(expected), url).toBe(url)
@@ -495,6 +504,17 @@ describe("die ganze Adresse", () => {
       ...progresses.flatMap((query) =>
         [null, "history" as const].map((section) => ({ page: "progress" as const, query, section }))
       ),
+      // mit Reiter: Der Abschnitt ist die Analyse
+      ...progresses
+        .filter((_, i) => i % 97 === 0)
+        .flatMap((query) =>
+          (["overview", "result", "precision", "position"] as const).map((tab) => ({
+            page: "progress" as const,
+            query,
+            section: "analysis" as const,
+            tab,
+          }))
+        ),
     ]
     for (const origin of origins)
       for (const selection of [null, 2] as const)

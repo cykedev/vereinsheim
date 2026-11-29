@@ -1,7 +1,6 @@
 "use client"
 
 import { cn } from "@vereinsheim/lib/utils"
-import { createElement } from "react"
 
 import { HelpButton } from "../help/HelpButton"
 import { RouteLink } from "../nav/RouteLink"
@@ -13,66 +12,38 @@ export const OWN_PATTERN_TITLE = "Dein Muster"
 /** Id der Erklärung in `shot-help` */
 export const OWN_PATTERN_HELP = "dein-muster"
 
-/** ein Weg unter den Sätzen: zu den Belegen (Präzision, Lage) oder in den Fortschritt */
-export interface OwnPatternLink {
-  label: string
-  route: Route
-}
+/**
+ * ein Weg unter den Sätzen: eine Adresse (von Start in den Fortschritt) oder, auf derselben Seite, ein Rückruf (ein
+ * Reiter der Analyse, wie die Reiterleiste)
+ */
+export type OwnPatternLink = { label: string } & ({ route: Route } | { onClick: () => void })
 
-export interface OwnPatternCardProps {
-  pattern: OwnPattern
-  /** wofür das Muster gilt, wenn die Seite es nicht schon sagt: „Luftgewehr · letzte 90 Tage“ */
-  caption?: string
-  /** Rang der Überschrift: 2 als eigene Karte (Start), 3 in der Analyse eines Zeitraums */
-  level?: 2 | 3
-  /** „?“ im Kopf öffnet die Erklärung als Blatt; ohne kein „?“ */
-  onHelp?: (id: string) => void
-  links?: readonly OwnPatternLink[]
-  className?: string
-}
+const LINK =
+  "w-fit cursor-pointer font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
 
 /**
- * Karte „Dein Muster“: höchstens drei Sätze, woran die Ringe hängen (Ringverlust, Lage, Form), darunter die Grundlage
- * und Wege zu den Belegen. Unter der Mindestzahl dieselbe Karte mit einem Satz, der sagt, was fehlt. Die Sätze kommen
- * fertig vom Server (`ownPattern`); hier wird nur gezeichnet.
+ * Inhalt von „Dein Muster“: höchstens drei Sätze, woran die Ringe hängen (Ringverlust, Lage, Form), darunter die
+ * Grundlage und Wege zu den Belegen. Unter der Mindestzahl ein Satz, der sagt, was fehlt. Die Sätze kommen fertig vom
+ * Server (`ownPattern`); hier wird nur gezeichnet. Steht in der Karte auf Start und im Reiter „Überblick“.
  */
-export function OwnPatternCard({
+export function OwnPatternBody({
   pattern,
-  caption,
-  level = 2,
-  onHelp,
   links = [],
-  className,
-}: OwnPatternCardProps) {
+}: {
+  pattern: OwnPattern
+  links?: readonly OwnPatternLink[]
+}) {
   return (
-    <section
-      data-own-pattern={pattern.reason ? "few" : "ready"}
-      aria-label={OWN_PATTERN_TITLE}
-      className={cn("grid gap-3 rounded-2xl border border-border bg-card p-4", className)}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="grid min-w-0 gap-0.5">
-          {createElement(
-            `h${level}`,
-            { className: "font-display text-base leading-tight font-bold" },
-            OWN_PATTERN_TITLE
-          )}
-          {caption && <p className="text-[13px] text-muted-foreground">{caption}</p>}
-        </div>
-        {onHelp && (
-          <HelpButton
-            label={OWN_PATTERN_TITLE}
-            helpId={OWN_PATTERN_HELP}
-            onClick={() => onHelp(OWN_PATTERN_HELP)}
-          />
-        )}
-      </div>
+    <>
       {pattern.reason ? (
-        <p data-own-pattern-reason className="text-[14px] leading-relaxed text-foreground-2">
+        <p
+          data-own-pattern-reason
+          className="max-w-[46rem] text-[14px] leading-relaxed text-foreground-2"
+        >
           {pattern.reason}
         </p>
       ) : (
-        <ul className="grid gap-2 text-[14px] leading-relaxed">
+        <ul className="grid max-w-[46rem] gap-2 text-[14px] leading-relaxed">
           {pattern.sentences.map((sentence) => (
             <li key={sentence.lead} data-own-pattern-sentence>
               <b className="font-semibold">{sentence.lead}</b>
@@ -88,18 +59,75 @@ export function OwnPatternCard({
       )}
       {links.length > 0 && (
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-          {links.map((link) => (
-            <RouteLink
-              key={link.label}
-              route={link.route}
-              data-own-pattern-link={link.label}
-              className="w-fit font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {link.label} <span aria-hidden="true">›</span>
-            </RouteLink>
-          ))}
+          {links.map((link) =>
+            "route" in link ? (
+              <RouteLink
+                key={link.label}
+                route={link.route}
+                data-own-pattern-link={link.label}
+                className={LINK}
+              >
+                {link.label} <span aria-hidden="true">›</span>
+              </RouteLink>
+            ) : (
+              <button
+                key={link.label}
+                type="button"
+                data-own-pattern-link={link.label}
+                onClick={link.onClick}
+                className={LINK}
+              >
+                {link.label} <span aria-hidden="true">›</span>
+              </button>
+            )
+          )}
         </p>
       )}
+    </>
+  )
+}
+
+export interface OwnPatternCardProps {
+  pattern: OwnPattern
+  /** wofür das Muster gilt, wenn die Seite es nicht schon sagt: „Luftgewehr · letzte 90 Tage“ */
+  caption?: string
+  /** „?“ im Kopf öffnet die Erklärung als Blatt; ohne kein „?“ */
+  onHelp?: (id: string) => void
+  links?: readonly OwnPatternLink[]
+  className?: string
+}
+
+/**
+ * Karte „Dein Muster“ als eigener Kasten (Start): Titel mit „?“, wofür es gilt, dann der Inhalt (`OwnPatternBody`).
+ * In der Analyse eines Zeitraums steht derselbe Inhalt in einer `AnalysisCard`.
+ */
+export function OwnPatternCard({
+  pattern,
+  caption,
+  onHelp,
+  links,
+  className,
+}: OwnPatternCardProps) {
+  return (
+    <section
+      data-own-pattern={pattern.reason ? "few" : "ready"}
+      aria-label={OWN_PATTERN_TITLE}
+      className={cn("grid gap-3 rounded-2xl border border-border bg-card p-4", className)}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="grid min-w-0 gap-0.5">
+          <h2 className="font-display text-base leading-tight font-bold">{OWN_PATTERN_TITLE}</h2>
+          {caption && <p className="text-[13px] text-muted-foreground">{caption}</p>}
+        </div>
+        {onHelp && (
+          <HelpButton
+            label={OWN_PATTERN_TITLE}
+            helpId={OWN_PATTERN_HELP}
+            onClick={() => onHelp(OWN_PATTERN_HELP)}
+          />
+        )}
+      </div>
+      <OwnPatternBody pattern={pattern} links={links} />
     </section>
   )
 }

@@ -220,7 +220,8 @@ describe("Start: der letzte Abend", () => {
     expect(all.length).toBeGreaterThan(5)
     expect(block.records.map((r) => r.key)).toEqual(all.slice(0, 5).map((r) => r.key))
     expect(block.moreRecords).toBe(all.length - 5)
-    expect(urlFromRoute(block.recordsRoute)).toBe("/progress?family=lg-freihand#analysis")
+    // der Reiter „Ergebnis“ mit den Rekorden: Die Analyse öffnet sonst mit dem Überblick
+    expect(urlFromRoute(block.recordsRoute)).toBe("/progress?family=lg-freihand#result")
     // ein Abend mit höchstens fünf: nichts übrig
     const few = model([
       lg(periodCard("old2", 0, [104, 104], { startedAtMs: at(20, 18) })),
@@ -239,7 +240,7 @@ describe("Start: der letzte Abend", () => {
       cards: [lg(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) }))],
       family: "lg-freihand",
     })
-    expect(urlFromRoute(rings.blocks[0].recordsRoute)).toBe("/progress?family=lg-freihand#analysis")
+    expect(urlFromRoute(rings.blocks[0].recordsRoute)).toBe("/progress?family=lg-freihand#result")
   })
 
   it("Form der letzten 90 Tage für die zuletzt gewählte Familie, mit Vergleich; ohne Wahl die des ersten Blocks", () => {

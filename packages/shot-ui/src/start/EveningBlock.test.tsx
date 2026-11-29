@@ -264,7 +264,7 @@ describe("Block des letzten Abends auf Start", () => {
   it("mehr als fünf neue Rekorde: der Rest als Link in den Fortschritt, Einzahl und Mehrzahl", () => {
     const more = (moreRecords: number) => render(CARDS, "decimal", { moreRecords })
     expect(more(3)).toMatch(
-      /<a href="\/progress\?family=lp-freihand#analysis"[^>]*data-more-records[^>]*>Noch 3 weitere Rekorde im Fortschritt ›<\/a>/
+      /<a href="\/progress\?family=lp-freihand#result"[^>]*data-more-records[^>]*>Noch 3 weitere Rekorde im Fortschritt ›<\/a>/
     )
     expect(more(1)).toContain(">Noch 1 weiterer Rekord im Fortschritt ›</a>")
     expect(more(0)).not.toContain("data-more-records")

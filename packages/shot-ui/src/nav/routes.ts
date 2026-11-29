@@ -7,9 +7,11 @@ import type { Scoring } from "@vereinsheim/shot-core/metrics"
 import {
   hashFor,
   parseHash,
-  parsePeriodHash,
+  parsePeriodAnchor,
+  periodHash,
   type PageAnchor,
   type PeriodSection,
+  type PeriodTab,
 } from "../layout/sections"
 import { isCardProvenance, type CardProvenance } from "../detail"
 import { DEFAULT_CHOICE, type CompareChoice, type PeriodChoice } from "../period/calendar"
@@ -464,7 +466,8 @@ export type Route =
    */
   | { page: "cards"; query: ListQuery; evening: string | null; pick?: string }
   | CardRoute
-  | { page: "progress"; query: ProgressQuery; section: PeriodSection | null }
+  /** `tab`: ein Reiter der Analyse als Anker (`#result`); der Abschnitt ist dann die Analyse */
+  | { page: "progress"; query: ProgressQuery; section: PeriodSection | null; tab?: PeriodTab }
   | { page: "compare"; query: CompareQuery }
   | { page: "scan" }
   | { page: "open" }
@@ -477,6 +480,12 @@ export type Route =
 
 export type ListRoute = Extract<Route, { page: "cards" }>
 export type ProgressRoute = Extract<Route, { page: "progress" }>
+
+/** Abschnitt und Reiter der Seite eines Zeitraums aus dem Anker; der Reiter nur, wenn der Anker einer ist */
+function progressAnchor(hash: string): Pick<ProgressRoute, "section" | "tab"> {
+  const anchor = parsePeriodAnchor(hash)
+  return { section: anchor?.section ?? null, ...(anchor?.tab ? { tab: anchor.tab } : {}) }
+}
 
 /** Pfad in Teile; ein Schrägstrich am Ende zählt nicht; ein kaputtes `%` ergibt null */
 function segmentsOf(pathname: string): string[] | null {
@@ -518,7 +527,7 @@ export function routeFromUrl(pathname: string, search: string, hash: string): Ro
         ? {
             page: "progress",
             query: progressQueryFromParams(params),
-            section: parsePeriodHash(hash),
+            ...progressAnchor(hash),
           }
         : unknown
     case "compare":
@@ -569,7 +578,7 @@ export function urlFromRoute(route: Route): string {
       return withQuery(
         "/progress",
         progressQueryToParams(route.query),
-        route.section ? `#${route.section}` : ""
+        periodHash(route.section, route.tab)
       )
     case "compare":
       return withQuery("/compare", compareQueryToParams(route.query))

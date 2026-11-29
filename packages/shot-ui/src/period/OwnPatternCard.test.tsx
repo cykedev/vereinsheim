@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { DEFAULT_PROGRESS } from "../nav/routes"
 import type { OwnPattern } from "./ownPattern"
-import { OwnPatternCard, type OwnPatternCardProps } from "./OwnPatternCard"
+import { OwnPatternBody, OwnPatternCard, type OwnPatternCardProps } from "./OwnPatternCard"
 
 const text = (html: string) =>
   html
@@ -98,12 +98,25 @@ describe("Karte „Dein Muster“", () => {
     expect(html).not.toMatch(/σ|Visier|Klick/)
   })
 
-  it("ohne `onHelp` kein „?“; Zusatz und Rang der Überschrift nach der Seite", () => {
+  it("ohne `onHelp` kein „?“, ohne Wege keine; der Zusatz sagt, wofür das Muster gilt", () => {
     const plain = renderToStaticMarkup(h(OwnPatternCard, { pattern: READY }))
     expect(plain).not.toContain("<button")
     expect(plain).not.toContain("<a ")
-    const inTab = render({ pattern: READY, level: 3, caption: "Luftgewehr · letzte 90 Tage" })
-    expect(inTab).toMatch(/<h3[^>]*>Dein Muster<\/h3>/)
-    expect(text(inTab)).toContain("Dein Muster Luftgewehr · letzte 90 Tage")
+    const onStart = render({ pattern: READY, caption: "Luftgewehr · letzte 90 Tage" })
+    expect(text(onStart)).toContain("Dein Muster Luftgewehr · letzte 90 Tage")
+  })
+
+  it("der Inhalt allein (Reiter „Überblick“): ein Weg mit Rückruf ist ein Knopf, kein Link", () => {
+    const html = renderToStaticMarkup(
+      h(OwnPatternBody, {
+        pattern: READY,
+        links: [{ label: "Lage über Zeit", onClick: () => {} }, LINKS![0]],
+      })
+    )
+    expect(html).not.toContain("<section")
+    expect(html).not.toContain("<h2")
+    expect(html).toMatch(/<button type="button" data-own-pattern-link="Lage über Zeit"/)
+    expect(html).toMatch(/<a href="\/progress#analysis"[^>]*data-own-pattern-link="Präzision"/)
+    expect(html.match(/data-own-pattern-sentence/g)).toHaveLength(3)
   })
 })

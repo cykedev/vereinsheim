@@ -3,7 +3,7 @@
 
 import type { Scoring } from "@vereinsheim/shot-core/metrics"
 
-import type { PeriodSection } from "../layout/sections"
+import type { PeriodSection, PeriodTab } from "../layout/sections"
 import { resolveRange, type NamedPeriod } from "../period/calendar"
 import type { PeriodMetricKey, PeriodState } from "../period/state"
 
@@ -150,9 +150,18 @@ export function backLabel(
   return resolveRange(origin.query.choice, { ...context, nowMs: 0, firstMs: null }).label
 }
 
-/** der Zustand der Seite eines Zeitraums als Route; der Abschnitt wird der Anker */
-export function progressRoute(state: PeriodState, section: PeriodSection | null): ProgressRoute {
-  return { page: "progress", query: { ...state }, section }
+/**
+ * der Zustand der Seite eines Zeitraums als Route; der Abschnitt wird der Anker, mit `tab` der Reiter der Analyse
+ * (der Abschnitt ist dann die Analyse)
+ */
+export function progressRoute(
+  state: PeriodState,
+  section: PeriodSection | null,
+  tab?: PeriodTab
+): ProgressRoute {
+  return tab
+    ? { page: "progress", query: { ...state }, section: "analysis", tab }
+    : { page: "progress", query: { ...state }, section }
 }
 
 /** der Zustand der Seite eines Zeitraums aus ihrer Route; ohne Familie die zuletzt benutzte */

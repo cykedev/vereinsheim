@@ -43,8 +43,10 @@ export const COMPARE_SECTIONS = [
 
 export type CompareSection = (typeof COMPARE_SECTIONS)[number]["id"]
 
-/** Reiter der Analyse über den Zeitraum, in der Ordnung der Scheibe */
-export type PeriodTab = Extract<AnalysisTab, "result" | "precision" | "position">
+/** Reiter der Analyse über den Zeitraum, in der Ordnung der Scheibe: der Überblick („Dein Muster“) zuerst */
+export const PERIOD_TAB_IDS = ["overview", "result", "precision", "position"] as const
+
+export type PeriodTab = Extract<AnalysisTab, (typeof PERIOD_TAB_IDS)[number]>
 
 /** Abschnitt und Reiter der Seite eines Zeitraums aus `location.hash`; ein Reiter-Anker führt zur Analyse */
 export function parsePeriodAnchor(
@@ -53,8 +55,13 @@ export function parsePeriodAnchor(
   const section = parsePeriodHash(hash)
   if (section) return { section }
   const word = hash.replace(/^#/, "")
-  const tab = (["result", "precision", "position"] as const).find((t) => TAB_ANCHORS[t] === word)
+  const tab = PERIOD_TAB_IDS.find((t) => TAB_ANCHORS[t] === word)
   return tab ? { section: "analysis", tab } : null
+}
+
+/** Anker der Seite eines Zeitraums: der Abschnitt oder, mit Reiter, der Reiter der Analyse; ohne beides leer */
+export function periodHash(section: PeriodSection | null, tab?: PeriodTab): string {
+  return tab ? `#${TAB_ANCHORS[tab]}` : section ? `#${section}` : ""
 }
 
 /** Abschnitt der Seite eines Zeitraums aus `location.hash`; Unbekanntes null */

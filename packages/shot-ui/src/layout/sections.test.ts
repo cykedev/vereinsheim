@@ -59,8 +59,9 @@ describe("Seite eines Zeitraums", () => {
     expect(periodSections("target")[0].id).toBe("history")
   })
 
-  it("Abschnitte und die drei Reiter der Analyse aus dem Anker", () => {
+  it("Abschnitte und die vier Reiter der Analyse aus dem Anker", () => {
     expect(parsePeriodAnchor("#cards")).toEqual({ section: "cards" })
+    expect(parsePeriodAnchor("#overview")).toEqual({ section: "analysis", tab: "overview" })
     expect(parsePeriodAnchor("#position")).toEqual({ section: "analysis", tab: "position" })
     expect(parsePeriodAnchor("#precision")).toEqual({ section: "analysis", tab: "precision" })
     expect(parsePeriodAnchor("#result")).toEqual({ section: "analysis", tab: "result" })

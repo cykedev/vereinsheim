@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { periodPattern, type PatternCard } from "@vereinsheim/shot-core/analysis"
 
 import { periodModel } from "./model"
+import type { OwnPattern } from "./ownPattern"
 import type { PatternState } from "./PatternPanel"
 import { PeriodAnalysis, type PeriodAnalysisProps } from "./PeriodAnalysis"
 import { RecordsCard } from "./PeriodInsights"
@@ -53,14 +54,55 @@ const render = (props: Partial<PeriodAnalysisProps>) =>
     })
   )
 
+const OWN: OwnPattern = {
+  sentences: [
+    {
+      lead: "Die Ringe hängen an der Streuung.",
+      more: "Auf 40 Schuss fehlen dir im Schnitt 51 Ringe. Sie gehen auf die Streuung, ein Versatz ist nicht belegt.",
+    },
+    { lead: "Die Gruppe ist länglich, eher waagrecht.", more: null },
+  ],
+  headline: "Die Ringe hängen an der Streuung.",
+  reason: null,
+  basis: "Über 12 Scheiben mit 480 Schuss.",
+}
+
 describe("PeriodAnalysis", () => {
-  it("drei Reiter in der Ordnung der Scheibe", () => {
-    const html = render({})
-    expect([...html.matchAll(/role="radio"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
-      "Ergebnis",
-      "Präzision",
-      "Lage",
-    ])
+  const tabsOf = (html: string) =>
+    [...html.matchAll(/role="radio"[^>]*>([^<]+)</g)].map((m) => m[1])
+
+  it("vier Reiter in der Ordnung der Scheibe, der Überblick zuerst", () => {
+    expect(tabsOf(render({ own: OWN }))).toEqual(["Überblick", "Ergebnis", "Präzision", "Lage"])
+  })
+
+  it("Überblick: „Dein Muster“ als Karte der Analyse mit „?“, den Sätzen, der Grundlage und den Belegen", () => {
+    const html = render({ tab: "overview", own: OWN, onHelp: () => {} })
+    expect(html).toContain('aria-label="Thema Überblick"')
+    expect(html).toMatch(/<article data-card="dein-muster" data-wide="true"/)
+    expect(html).toMatch(/<h3[^>]*><span>Dein Muster<\/span><\/h3>/)
+    expect(html.match(/data-help="dein-muster"/g)).toHaveLength(1)
+    expect(html.match(/data-own-pattern-sentence/g)).toHaveLength(2)
+    expect(html).toContain("Über 12 Scheiben mit 480 Schuss.")
+    // die Belege in der Folge der Sätze, je ein Knopf, der den Reiter wechselt
+    expect(
+      [...html.matchAll(/<button type="button" data-own-pattern-link="([^"]+)"/g)].map((m) => m[1])
+    ).toEqual(["Lage über Zeit", "Form über mehrere Scheiben"])
+    expect(html).not.toContain("data-records")
+    expect(html).not.toMatch(/σ|Visier/)
+  })
+
+  it("Überblick mit „Erklärungen“: der Kurzsatz der Erklärung unter dem Titel, wie bei jeder Karte", () => {
+    const html = render({ tab: "overview", own: OWN, explain: true })
+    expect(html).toContain(
+      "Woran deine Ringe hängen: an der Streuung, an der Lage oder an der Form deiner Gruppe."
+    )
+  })
+
+  it("ohne Muster gibt es den Reiter nicht, und sein Anker zeigt das Ergebnis", () => {
+    expect(tabsOf(render({}))).toEqual(["Ergebnis", "Präzision", "Lage"])
+    const html = render({ tab: "overview" })
+    expect(html).toContain('aria-label="Thema Ergebnis"')
+    expect(html).not.toContain('data-card="dein-muster"')
   })
 
   it("Ergebnis: die Rekorde wie bisher", () => {

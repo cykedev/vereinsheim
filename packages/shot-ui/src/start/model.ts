@@ -78,7 +78,7 @@ export interface EveningBlock {
   records: RecordRow[]
   /** wie viele neue Rekorde darüber hinaus im Fortschritt stehen */
   moreRecords: number
-  /** der Fortschritt dieser Familie, Abschnitt Analyse, wo alle Rekorde stehen */
+  /** der Fortschritt dieser Familie, Reiter „Ergebnis“ der Analyse, wo alle Rekorde stehen */
   recordsRoute: ProgressRoute
 }
 
@@ -203,8 +203,8 @@ export function startModel(input: StartInput): StartModel {
       records: newRecords.slice(0, NEW_RECORDS),
       moreRecords: Math.max(0, newRecords.length - NEW_RECORDS),
       // ohne Wertung: Der Fortschritt rechnet ohnehin in der Wertung der Familie, und ein Schlüssel außer der Familie
-      // ließe den gemerkten Zeitraum fallen
-      recordsRoute: progressRoute(initialPeriodState({ family }), "analysis"),
+      // ließe den gemerkten Zeitraum fallen. Auf den Reiter „Ergebnis“: Die Analyse öffnet sonst mit dem Überblick
+      recordsRoute: progressRoute(initialPeriodState({ family }), "analysis", "result"),
     }
   })
 

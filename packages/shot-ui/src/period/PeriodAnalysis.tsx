@@ -14,6 +14,8 @@ import { formatValue } from "../format"
 import { useHelpTexts } from "../help/HelpTexts"
 import type { PeriodTab } from "../layout/sections"
 import type { PeriodModel } from "./model"
+import type { OwnPattern } from "./ownPattern"
+import { OWN_PATTERN_HELP, OwnPatternBody } from "./OwnPatternCard"
 import type { PatternState } from "./PatternPanel"
 import {
   axisWords,
@@ -33,8 +35,9 @@ import { usePeriodWords } from "./PeriodWords"
 import { PositionTimeline, TIMELINE_HEIGHT } from "./PositionTimeline"
 import { ShapeEllipse } from "./ShapeEllipse"
 
-/** die Reiter in der Ordnung der Scheibe, ohne Überblick und Zeit */
+/** die Reiter in der Ordnung der Scheibe, ohne Zeit; der Überblick trägt „Dein Muster“ */
 export const PERIOD_TABS: readonly { value: PeriodTab; label: string }[] = [
+  { value: "overview", label: "Überblick" },
   { value: "result", label: "Ergebnis" },
   { value: "precision", label: "Präzision" },
   { value: "position", label: "Lage" },
@@ -44,6 +47,11 @@ export interface PeriodAnalysisProps {
   tab: PeriodTab
   onTab: (tab: PeriodTab) => void
   model: Pick<PeriodModel, "records" | "cards">
+  /**
+   * „Dein Muster“ für den Reiter „Überblick“, fertig vom Server (`ownPattern`); ohne gibt es den Reiter nicht, und
+   * `tab: "overview"` zeigt das Ergebnis
+   */
+  own?: OwnPattern
   scoring: Scoring
   timeZone: string
   /** das Trefferbild des Zeitraums, geholt, sobald Präzision oder Lage offen ist */
@@ -83,15 +91,18 @@ function Pending({ state, onRetry }: { state: PatternState; onRetry: () => void 
 }
 
 /**
- * Analyse über den Zeitraum in Reitern wie auf der Scheibe: Ergebnis (Rekorde), Präzision (Form über mehrere Scheiben
- * als Ellipse, L9), Lage (Lage über Zeit als zwei Zeitreihen, L10; Ausreißerrichtung, L7). Die Antwort steht unter dem
- * Trefferbild, hier stehen die Belege mit ihren Zahlen.
+ * Analyse über den Zeitraum in Reitern wie auf der Scheibe: Überblick („Dein Muster“: woran die Ringe hängen, in
+ * höchstens drei Sätzen), Ergebnis (Rekorde), Präzision (Form über mehrere Scheiben als Ellipse, L9), Lage (Lage über
+ * Zeit als zwei Zeitreihen, L10; Ausreißerrichtung, L7). Der Überblick gibt die Antwort, die anderen Reiter die Belege
+ * mit ihren Zahlen.
  */
 export function PeriodAnalysis(props: PeriodAnalysisProps) {
-  const { tab, onTab, explain, onHelp, action } = props
+  const { onTab, own, explain, onHelp, action } = props
   const regionId = useId()
   const words = usePeriodWords()
   const texts = useHelpTexts()
+  const tabs = own ? PERIOD_TABS : PERIOD_TABS.filter((t) => t.value !== "overview")
+  const tab: PeriodTab = props.tab === "overview" && !own ? "result" : props.tab
   const label = PERIOD_TABS.find((t) => t.value === tab)?.label ?? ""
   const card = (help: string, children: ReactNode) => (
     <AnalysisCard help={help} texts={texts} explain={explain} onHelp={onHelp}>
@@ -100,61 +111,94 @@ export function PeriodAnalysis(props: PeriodAnalysisProps) {
   )
   const pattern = props.pattern.status === "ready" ? props.pattern.pattern : null
   const cards =
-    tab === "result"
-      ? [{ key: "rekorde", wide: true, element: <RecordsCard {...props} /> }]
-      : !pattern
-        ? [
-            {
-              key: "pending",
-              wide: true,
-              element: card(
-                tab === "precision" ? "form-ueber-scheiben" : "lage-ueber-zeit",
-                <Pending state={props.pattern} onRetry={props.onRetry} />
-              ),
-            },
-          ]
-        : tab === "precision"
-          ? [{ key: "form", element: card("form-ueber-scheiben", <ShapeBody pattern={pattern} />) }]
-          : [
+    tab === "overview" && own
+      ? [
+          {
+            key: "muster",
+            wide: true,
+            element: (
+              <AnalysisCard
+                help={OWN_PATTERN_HELP}
+                texts={texts}
+                wide
+                explain={explain}
+                onHelp={onHelp}
+              >
+                <OwnPatternBody
+                  pattern={own}
+                  // die Belege in der Folge der Sätze: erst die Lage, dann die Form
+                  links={[
+                    { label: texts("lage-ueber-zeit").title, onClick: () => onTab("position") },
+                    {
+                      label: texts("form-ueber-scheiben").title,
+                      onClick: () => onTab("precision"),
+                    },
+                  ]}
+                />
+              </AnalysisCard>
+            ),
+          },
+        ]
+      : tab === "result"
+        ? [{ key: "rekorde", wide: true, element: <RecordsCard {...props} /> }]
+        : !pattern
+          ? [
               {
-                key: "lage",
+                key: "pending",
+                wide: true,
                 element: card(
-                  "lage-ueber-zeit",
-                  <>
-                    <ChartSlot height={TIMELINE_HEIGHT}>
-                      {(width) => (
-                        <PositionTimeline
-                          overTime={pattern.overTime}
-                          width={width}
-                          timeZone={props.timeZone}
-                          chosen={props.chosen ?? null}
-                          onChoose={props.onChoose}
-                        />
-                      )}
-                    </ChartSlot>
-                    <Sentence words={positionWords(pattern.overTime)} />
-                    <Note>{POSITION_NOTE}</Note>
-                  </>
-                ),
-              },
-              {
-                key: "ausreisser",
-                element: card(
-                  "ausreisserrichtung",
-                  <>
-                    {pattern.outliers && (
-                      <ChartSlot height={250}>
-                        {(width) => (
-                          <ClockChart width={width} counts={pattern.outliers?.counts ?? []} />
-                        )}
-                      </ChartSlot>
-                    )}
-                    <Sentence words={outlierWords(pattern.outliers)} />
-                    <Note>{OUTLIER_NOTE}</Note>
-                  </>
+                  tab === "precision" ? "form-ueber-scheiben" : "lage-ueber-zeit",
+                  <Pending state={props.pattern} onRetry={props.onRetry} />
                 ),
               },
             ]
+          : tab === "precision"
+            ? [
+                {
+                  key: "form",
+                  element: card("form-ueber-scheiben", <ShapeBody pattern={pattern} />),
+                },
+              ]
+            : [
+                {
+                  key: "lage",
+                  element: card(
+                    "lage-ueber-zeit",
+                    <>
+                      <ChartSlot height={TIMELINE_HEIGHT}>
+                        {(width) => (
+                          <PositionTimeline
+                            overTime={pattern.overTime}
+                            width={width}
+                            timeZone={props.timeZone}
+                            chosen={props.chosen ?? null}
+                            onChoose={props.onChoose}
+                          />
+                        )}
+                      </ChartSlot>
+                      <Sentence words={positionWords(pattern.overTime)} />
+                      <Note>{POSITION_NOTE}</Note>
+                    </>
+                  ),
+                },
+                {
+                  key: "ausreisser",
+                  element: card(
+                    "ausreisserrichtung",
+                    <>
+                      {pattern.outliers && (
+                        <ChartSlot height={250}>
+                          {(width) => (
+                            <ClockChart width={width} counts={pattern.outliers?.counts ?? []} />
+                          )}
+                        </ChartSlot>
+                      )}
+                      <Sentence words={outlierWords(pattern.outliers)} />
+                      <Note>{OUTLIER_NOTE}</Note>
+                    </>
+                  ),
+                },
+              ]
   return (
     <section aria-label="Analyse" className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -164,7 +208,7 @@ export function PeriodAnalysis(props: PeriodAnalysisProps) {
         </div>
         {action && <div data-analysis-action>{action}</div>}
       </div>
-      <AnalysisStrip value={tab} options={PERIOD_TABS} onChange={onTab} controls={regionId} />
+      <AnalysisStrip value={tab} options={tabs} onChange={onTab} controls={regionId} />
       <div
         id={regionId}
         role="region"
