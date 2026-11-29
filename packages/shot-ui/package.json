@@ -98,6 +98,8 @@
     "./period/PatternPanel": "./src/period/PatternPanel.tsx",
     "./period/PatternTarget": "./src/period/PatternTarget.tsx",
     "./period/patternWords": "./src/period/patternWords.ts",
+    "./period/ownPattern": "./src/period/ownPattern.ts",
+    "./period/OwnPatternCard": "./src/period/OwnPatternCard.tsx",
     "./period/PeriodAnalysis": "./src/period/PeriodAnalysis.tsx",
     "./period/PositionTimeline": "./src/period/PositionTimeline.tsx",
     "./period/ShapeEllipse": "./src/period/ShapeEllipse.tsx",
