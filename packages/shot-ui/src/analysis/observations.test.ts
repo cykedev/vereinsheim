@@ -1,7 +1,9 @@
+import { ringLossSplit } from "@vereinsheim/shot-core/analysis"
 import { scoreFromCoordinates } from "@vereinsheim/shot-core/scoring"
 import { LP_10M } from "@vereinsheim/shot-core/targets"
 import { describe, expect, it } from "vitest"
 
+import { formatValue } from "../format"
 import { analysisInput } from "./input"
 import {
   firstSentence,
@@ -10,6 +12,7 @@ import {
   type Observation,
   type ObservationIcon,
 } from "./observations"
+import { shownRingLoss } from "./ringLoss"
 import { fortyCard } from "./testCard"
 
 const o = (icon: ObservationIcon, notable: boolean): Observation => ({
@@ -69,18 +72,66 @@ describe("was auffällt, an echten Scheiben", () => {
   const all = observations(analysisInput(CARD, "decimal", LP_10M))
   const notable = (icon: ObservationIcon, list = all) => list.find((x) => x.icon === icon)?.notable
 
-  it("Beispielscheibe „40 Schuss“: die Lage und der Ausreißer Schuss 27, sonst nichts", () => {
+  it("Beispielscheibe „40 Schuss“: die Lage, der Ausreißer Schuss 27 und woher die fehlenden Ringe kommen", () => {
     expect(notable("position")).toBe(true)
     expect(notable("outlier")).toBe(true)
-    // da, aber nicht auffällig: Präzision, Pause, Tempo immer; der Trend ist nicht klar
-    for (const icon of ["spread", "pause", "clock", "trend"] as const)
-      expect(notable(icon)).toBe(false)
+    // die Streuung fällt nur mit dem Satz zum Ringverlust auf
+    expect(notable("spread")).toBe(true)
+    // da, aber nicht auffällig: Pause, Tempo immer; der Trend ist nicht klar
+    for (const icon of ["pause", "clock", "trend"] as const) expect(notable(icon)).toBe(false)
     const key = keyObservations(all)
-    expect(key.map((k) => k.icon)).toEqual(["position", "outlier"])
+    // was auf dieser Scheibe besonders war, steht vor dem Ringverlust
+    expect(key.map((k) => k.icon)).toEqual(["position", "outlier", "spread"])
     expect(key[0].text).toMatch(
       /^Deine Gruppe liegt .* neben der Mitte, und das ist sicher kein Zufall\.$/
     )
     expect(key[1].text).toBe("Schuss 27 fällt als Ausreißer aus der Gruppe.")
+    // im Kopf der Satz zum Ringverlust, nicht die Zahl der Streuung
+    expect(key[2].text).toMatch(
+      /^Zum Höchstwert fehlen \d+,\d Ringe: etwa \d+,\d durch die Streuung, \d+,\d durch die Lage\.$/
+    )
+  })
+
+  it("woher die fehlenden Ringe kommen: dieselben Zahlen wie die Kachel, in der Wertung der Seite", () => {
+    const split = ringLossSplit(CARD, LP_10M)!
+    expect(split.reliable).toBe(true)
+    const sentence = (scoring: "rings" | "decimal") =>
+      keyObservations(observations(analysisInput(CARD, scoring, LP_10M))).find(
+        (k) => k.icon === "spread"
+      )?.text
+    const decimal = shownRingLoss(split, "decimal")
+    expect(sentence("decimal")).toBe(
+      `Zum Höchstwert fehlen ${formatValue(split.total!.decimal, 1)} Ringe: etwa ${formatValue(decimal.spread, 1)} durch die Streuung, ${formatValue(decimal.position!, 1)} durch die Lage.`
+    )
+    const rings = shownRingLoss(split, "rings")
+    expect(sentence("rings")).toBe(
+      `Zum Höchstwert fehlen ${split.total!.rings} Ringe: etwa ${rings.spread} durch die Streuung, ${rings.position} durch die Lage.`
+    )
+  })
+
+  it("ohne belegten Versatz geht der Ringverlust auf die Streuung; ohne alle Lagen kein Satz", () => {
+    // die Gruppe um ihren Schwerpunkt in die Mitte geschoben: kein Versatz mehr
+    const match = CARD.filter((s) => s.kind === "match")
+    const mx = match.reduce((sum, s) => sum + (s.xUm as number), 0) / match.length
+    const my = match.reduce((sum, s) => sum + (s.yUm as number), 0) / match.length
+    const centered = match.map((s) => {
+      const xUm = Math.round((s.xUm as number) - mx)
+      const yUm = Math.round((s.yUm as number) - my)
+      const score = scoreFromCoordinates(LP_10M, xUm, yUm)
+      return { ...s, xUm, yUm, decimalTenths: score.decimalTenths, ring: score.ring }
+    })
+    const list = observations(analysisInput(centered, "rings", LP_10M))
+    expect(list.find((x) => x.icon === "position")?.text).toMatch(/Ein Versatz ist nicht belegt\.$/)
+    expect(list.find((x) => x.icon === "spread")?.text).toMatch(
+      / Zum Höchstwert fehlen \d+ Ringe\. Sie gehen auf die Streuung, ein Versatz ist nicht belegt\.$/
+    )
+    // einem Schuss fehlt die Lage: kein Ringverlust der Scheibe, also kein Satz und nichts im Kopf
+    const partial = match.map((s, i) => (i === 5 ? { ...s, xUm: null, yUm: null } : s))
+    const spread = observations(analysisInput(partial, "rings", LP_10M)).find(
+      (x) => x.icon === "spread"
+    )
+    expect(spread?.text).not.toContain("Höchstwert")
+    expect(spread?.notable).toBe(false)
   })
 
   it("ein klarer Trend fällt auf", () => {
@@ -95,7 +146,11 @@ describe("was auffällt, an echten Scheiben", () => {
     const list = observations(analysisInput(shifted, "decimal", LP_10M))
     expect(list.find((x) => x.icon === "trend")?.text).toMatch(/^Über die Scheibe klar fallend/)
     expect(notable("trend", list)).toBe(true)
-    expect(keyObservations(list, 6).map((k) => k.icon)).toEqual(["position", "trend"])
+    expect(
+      keyObservations(list, 6)
+        .map((k) => k.icon)
+        .filter((icon) => icon !== "spread")
+    ).toEqual(["position", "trend"])
   })
 })
 
@@ -107,7 +162,7 @@ describe("Sätze in Alltagsworten", () => {
         expect(text, term).not.toContain(term)
     const spread = texts.find((t) => t.startsWith("Streuung "))
     expect(spread).toMatch(
-      /^Streuung \d+,\d{2} mm, sicher zwischen \d+,\d{2} und \d+,\d{2} mm\. Die Hälfte der Treffer liegt innerhalb von \d+,\d{2} Ringbreiten um die Mitte der Gruppe\.$/
+      /^Streuung \d+,\d{2} mm, sicher zwischen \d+,\d{2} und \d+,\d{2} mm\. Die Hälfte der Treffer liegt innerhalb von \d+,\d{2} Ringbreiten um die Mitte der Gruppe\. Zum Höchstwert fehlen /
     )
     // Ermüdung: die Gruppe weiter oder enger statt R50
     expect(texts.find((t) => t.includes("Die letzten zehn Schuss"))).toMatch(
@@ -222,12 +277,24 @@ describe("was die Pause bewirkt hat", () => {
     expect(pause?.text).toMatch(/genau im Schnitt deiner übrigen Schüsse\.$/)
   })
 
-  it("zwei Pausen: zwei Sätze mit je ihrem Urteil", () => {
-    const text = pauseOf(paused([99, 101, 102], true))?.text ?? ""
-    expect(text.match(/Nach der Pause vor Schuss \d+/g)).toEqual([
+  it("zwei Pausen ohne Urteil: ein Satz für beide, nicht zweimal „kann Zufall sein“", () => {
+    const pause = pauseOf(paused([99, 101, 102], true))
+    expect(pause?.text).toBe(
+      "Nach den Pausen vor Schuss 21 und 31 lagen die Schüsse danach (je bis zu drei) nicht klar anders als deine übrigen Schüsse."
+    )
+    expect(pause?.notable).toBe(false)
+  })
+
+  it("zwei Pausen, eine klar: ihr Satz mit Urteil, die andere einzeln; im Kopf die klare", () => {
+    const shots = paused([70, 70, 70], true)
+    const pause = pauseOf(shots)
+    expect(pause?.text.match(/Nach der Pause vor Schuss \d+/g)).toEqual([
       "Nach der Pause vor Schuss 21",
       "Nach der Pause vor Schuss 31",
     ])
-    expect(text.match(/Das kann Zufall sein\./g)).toHaveLength(2)
+    expect(pause?.text).not.toContain("Nach den Pausen")
+    expect(pause?.headline).toMatch(
+      /^Nach der Pause vor Schuss 21 .* Danach warst du klar schwächer\.$/
+    )
   })
 })

@@ -18,6 +18,7 @@ import { computeMetric, inScoring, metricByKey } from "@vereinsheim/shot-core/me
 
 import { directionWords, formatSigned, formatValue, ringsSigned, ringsText } from "../format"
 import type { AnalysisInput } from "./input"
+import { shownRingLoss } from "./ringLoss"
 
 export type ObservationIcon = "position" | "spread" | "outlier" | "trend" | "pause" | "clock"
 
@@ -25,14 +26,14 @@ export interface Observation {
   icon: ObservationIcon
   text: string
   /**
-   * fällt auf und gehört in den Kopf der Seite: die Lage immer, Ausreißer nur wenn es welche gibt, Trend und
-   * Ermüdung nur wenn sie klar sind, Pausen nur wenn eine klar ist; Präzision und Tempo nie. Probe gegen Wertung gibt
-   * es nicht
+   * fällt auf und gehört in den Kopf der Seite: die Lage immer, die Streuung nur mit dem Satz, woher die fehlenden
+   * Ringe kommen, Ausreißer nur wenn es welche gibt, Trend und Ermüdung nur wenn sie klar sind, Pausen nur wenn eine
+   * klar ist; das Tempo nie. Probe gegen Wertung gibt es nicht
    */
   notable: boolean
   /**
-   * was im Kopf steht, wenn nicht der erste Satz das Auffällige sagt (eine klare Ermüdung ohne klaren Trend, eine
-   * klare Pause)
+   * was im Kopf steht, wenn nicht der erste Satz das Auffällige sagt (woher die fehlenden Ringe kommen, eine klare
+   * Ermüdung ohne klaren Trend, eine klare Pause)
    */
   headline?: string
 }
@@ -44,12 +45,17 @@ export function firstSentence(text: string): string {
 
 /**
  * Die wichtigsten Beobachtungen für den Kopf der Seite: die Lage zuerst, dann die auffälligen in ihrer
- * Reihenfolge, höchstens `max`, je ihr erster Satz oder ihre `headline`. Ohne Lage nur die auffälligen,
- * ohne beides keine.
+ * Reihenfolge, höchstens `max`, je ihr erster Satz oder ihre `headline`. Woher die fehlenden Ringe kommen (an der
+ * Streuung), steht nach dem, was auf dieser Scheibe besonders war (Ausreißer, Trend, Pause): Es gilt für fast jede
+ * Scheibe und soll nichts Besonderes verdrängen. Ohne Lage nur die auffälligen, ohne beides keine.
  */
 export function keyObservations(list: readonly Observation[], max = 3): Observation[] {
   const position = list.find((o) => o.icon === "position")
-  const rest = list.filter((o) => o.icon !== "position" && o.notable)
+  const notable = list.filter((o) => o.icon !== "position" && o.notable)
+  const rest = [
+    ...notable.filter((o) => o.icon !== "spread"),
+    ...notable.filter((o) => o.icon === "spread"),
+  ]
   return [...(position ? [position] : []), ...rest]
     .slice(0, max)
     .map((o) => ({ ...o, text: o.headline ?? firstSentence(o.text) }))
@@ -61,11 +67,11 @@ export function observations(input: AnalysisInput): Observation[] {
   const mm = (um: number) => `${formatValue(um / 1000, 2)} mm`
 
   const confidence = mpiConfidence(base)
+  const split = ringLossSplit(base, target)
   if (confidence) {
     if (confidence.real) {
       // Alltagsworte: „Gruppe“ statt „Schwerpunkt“, „sicher“ statt „mit 95 %“; die Fachbegriffe im Blatt
       let text = `Deine Gruppe liegt ${directionWords(confidence.center)} neben der Mitte, und das ist sicher kein Zufall.`
-      const split = ringLossSplit(base, target)
       if (split?.reliable) {
         // die Summe über alle Schüsse mit Lage, darum mit ihrem n und je Schuss
         const gain = split.positionLoss[scoring === "rings" ? "rings" : "decimal"]
@@ -87,14 +93,17 @@ export function observations(input: AnalysisInput): Observation[] {
   const sigma = sigmaEstimate(base)
   if (sigma) {
     const r50 = computeMetric(inScoring(metricByKey("group.r50")!, scoring), base)
+    // woran die Ringe hängen, sagt, woran zu arbeiten ist: Dieser Satz steht im Kopf, nicht die Zahl der Streuung
+    const loss = ringLossSentence(split, confidence?.real ?? null, scoring)
     out.push({
       icon: "spread",
-      notable: false,
+      notable: loss !== null,
       text: `Streuung ${formatValue(sigma.sigma / 1000, 2)} mm, sicher zwischen ${formatValue(sigma.low / 1000, 2)} und ${formatValue(sigma.high / 1000, 2)} mm.${
         r50 === null
           ? ""
           : ` Die Hälfte der Treffer liegt innerhalb von ${formatValue(ringWidths(r50 * 1000, target), 2)} Ringbreiten um die Mitte der Gruppe.`
-      }`,
+      }${loss ? ` ${loss}` : ""}`,
+      ...(loss ? { headline: loss } : {}),
     })
   }
 
@@ -168,7 +177,11 @@ export function observations(input: AnalysisInput): Observation[] {
     // gegen die übrigen Schüsse und je Schuss, bis zu drei danach; ohne vergleichbaren Wert sagt der Satz das,
     // statt „im Schnitt“
     // je Pause ein Satz, danach ihr Urteil; was als „genau im Schnitt“ erscheint, braucht keins
-    const sentences = recovery.effects.map(({ afterShot, deltaRings: d, direction }) => {
+    const sentenceOf = ({
+      afterShot,
+      deltaRings: d,
+      direction,
+    }: (typeof recovery.effects)[number]) => {
       if (d === null) return `Nach der Pause vor Schuss ${afterShot} fehlen Werte zum Vergleich.`
       const even = Math.abs(d) < 0.005
       const where = even
@@ -183,14 +196,24 @@ export function observations(input: AnalysisInput): Observation[] {
               ? ""
               : " Das kann Zufall sein."
       return `Nach der Pause vor Schuss ${afterShot} lagen die Schüsse danach (bis zu drei) ${where}.${verdict}`
-    })
+    }
+    // mehrere Pausen ohne Urteil in einem Satz: Derselbe Satz je Pause mit „kann Zufall sein“ sagt nichts Neues
+    const unclear = recovery.effects.filter((e) => e.deltaRings !== null && !e.clear)
+    const grouped = unclear.length >= 2
+    const sentences = recovery.effects
+      .filter((e) => !grouped || !unclear.includes(e))
+      .map(sentenceOf)
+    if (grouped)
+      sentences.push(
+        `Nach den Pausen vor Schuss ${listWords(unclear.map((e) => e.afterShot))} lagen die Schüsse danach (je bis zu drei) nicht klar anders als deine übrigen Schüsse.`
+      )
     // fällt eine Pause auf, steht im Kopf ihr Satz, nicht der der ersten Pause
-    const clearAt = recovery.effects.findIndex((e) => e.clear)
+    const clear = recovery.effects.find((e) => e.clear)
     out.push({
       icon: "pause",
-      notable: clearAt >= 0,
+      notable: clear !== undefined,
       text: sentences.join(" "),
-      ...(clearAt >= 0 ? { headline: sentences[clearAt] } : {}),
+      ...(clear ? { headline: sentenceOf(clear) } : {}),
     })
   }
 
@@ -204,4 +227,33 @@ export function observations(input: AnalysisInput): Observation[] {
   }
 
   return out
+}
+
+/** „17 und 24“, „17, 24 und 31“ */
+const listWords = (numbers: readonly number[]) =>
+  numbers.length < 2
+    ? numbers.join("")
+    : `${numbers.slice(0, -1).join(", ")} und ${numbers[numbers.length - 1]}`
+
+/**
+ * Woher die Ringe kommen, die zum Höchstwert fehlen: Lage oder Streuung. Nur, wenn der Ringverlust der ganzen Scheibe
+ * feststeht (`total`) und die Aufteilung trägt: mit sicher versetzter Lage nur belastbar (`reliable`), ohne belegten
+ * Versatz geht alles auf die Streuung. Zahlen wie in der Kachel „Ringverlust“ (`shownRingLoss`).
+ */
+function ringLossSentence(
+  split: ReturnType<typeof ringLossSplit>,
+  offset: boolean | null,
+  scoring: AnalysisInput["scoring"]
+): string | null {
+  if (!split?.total || offset === null) return null
+  const key = scoring === "rings" ? "rings" : "decimal"
+  const digits = scoring === "rings" ? 0 : 1
+  const total = split.total[key]
+  if (Number(total.toFixed(digits)) <= 0) return null
+  const lead = `Zum Höchstwert fehlen ${ringsText(total, digits)}`
+  if (!offset) return `${lead}. Sie gehen auf die Streuung, ein Versatz ist nicht belegt.`
+  if (!split.reliable) return null
+  const shown = shownRingLoss(split, key)
+  if (shown.position === null) return null
+  return `${lead}: etwa ${formatValue(shown.spread, digits)} durch die Streuung, ${formatValue(shown.position, digits)} durch die Lage.`
 }

@@ -73,6 +73,8 @@ app-übergreifende Komponenten gehören in diese Liste (in `MUST_MATCH` des Gate
   `Segmented scroll`: Eine Auswahl, die die Ansicht der Seite umschaltet, gilt als Reiter (die Analyse, die Art des
   Vergleichs). Auswahlen, die nur filtern oder einstellen (`Segmented`, mit `wrap` für viele oder lange Möglichkeiten
   wie Listen und Merkmale), sind keine Reiter und dürfen umbrechen. Entschieden am 29. Oktober 2026.
+- **Sprungleiste:** Anker zu den Abschnitten einer langen Seite (`SectionNav` in `shot-ui`) sind Textlinks auf einer
+  Linie, der aktive unterstrichen. Keine gefüllten Pillen: Die gehören Reitern und Umschaltern, die etwas wechseln.
 - **Leerzustände:** `<EmptyState title description icon actionLabel actionHref />`. Kein inline
   `Keine … vorhanden`.
 - **Bestätigungen:** `<DecisionDialog>` mit den Folgen aus `lib/consequences.ts` der App (§10 „Kein Knopf ohne

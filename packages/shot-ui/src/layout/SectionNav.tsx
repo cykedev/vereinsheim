@@ -34,8 +34,9 @@ const PHONE_COLUMNS: Readonly<Record<number, string>> = {
 
 /**
  * Sprungleiste: klebt unter dem Kopf am oberen Rand, Anker zu den Abschnitten (drei auf der
- * Scheibe, vier im Zeitraum), der sichtbare hervorgehoben. Optik wie die Reiterleiste der Analyse, die sie auf dem
- * Telefon abdeckt. Dort teilen sich die Einträge die Breite, nichts wird angeschnitten.
+ * Scheibe, vier im Zeitraum), der sichtbare unterstrichen. Sie sieht anders aus als Reiter und Umschalter (gefüllte
+ * Pillen): Sie wechselt nichts, sie zeigt, wo man auf der Seite steht. Auf dem Telefon teilen sich die Einträge die
+ * Breite, nichts wird angeschnitten.
  */
 export function SectionNav({
   active,
@@ -54,13 +55,13 @@ export function SectionNav({
       className={cn(
         "sticky top-0 z-20 -mx-4 flex",
         JUMP_BAR.height,
-        "items-center bg-background px-4 focus-within:z-40",
+        "items-end bg-background px-4 focus-within:z-40",
         className
       )}
     >
       <div
         className={cn(
-          "inline-flex rounded-full border border-border bg-surface-2 p-[3px] max-sm:grid max-sm:w-full",
+          "flex w-full gap-6 border-b border-border max-sm:grid max-sm:gap-0",
           PHONE_COLUMNS[sections.length] ?? PHONE_COLUMNS[4]
         )}
       >
@@ -70,7 +71,7 @@ export function SectionNav({
             href={`#${section.id}`}
             onClick={(event) => jumpToSection(event, section.id)}
             aria-current={active === section.id ? "location" : undefined}
-            className="rounded-full px-3.5 py-2 text-center text-[13px] leading-none font-semibold whitespace-nowrap text-foreground-2 max-sm:px-1 focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:bg-primary aria-[current=location]:text-primary-foreground"
+            className="-mb-px border-b-2 border-transparent px-0.5 pt-2 pb-3 text-center text-[13px] leading-none font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:border-primary aria-[current=location]:text-foreground"
           >
             {section.label}
           </a>

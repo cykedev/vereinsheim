@@ -33,6 +33,28 @@ describe("Bedienung über dem Verlauf", () => {
     expect(bar).toMatch(/<button[^>]*data-help="verlauf-und-form"[^>]*class="[^"]*\bml-auto\b/)
   })
 
+  it("mit Hauptbild: höchstens zwei Zeilen, oben Bild und Darstellung, darunter die Kennzahl; am Telefon drei", () => {
+    const bar = html({ show: "history", onShow: () => {} })
+    expect(bar).toMatch(/^<div class="@container min-w-0"><div data-chart-bar="true" class="grid /)
+    // Reihenfolge im Dokument (und für die Tastatur): Bild, Kennzahl, Darstellung, „?“
+    expect(bar).toMatch(
+      /aria-label="Hauptbild"[\s\S]*aria-label="Kennzahl"[\s\S]*aria-label="Darstellung des Verlaufs"[\s\S]*data-help="verlauf-und-form"/
+    )
+    // die Darstellung steht ab 26rem rechts in der ersten Zeile, darunter in der dritten
+    expect(bar).toMatch(
+      /<div class="[^"]*\brow-start-3\b[^"]*@min-\[26rem\]:col-start-2 @min-\[26rem\]:row-start-1"><div role="radiogroup" aria-label="Darstellung des Verlaufs"/
+    )
+    expect(bar).toMatch(
+      /<div class="[^"]*\brow-start-2\b[^"]*"><div role="radiogroup" aria-label="Kennzahl"/
+    )
+    // jede Wahl steht einmal im Dokument
+    expect(bar.match(/aria-label="Darstellung des Verlaufs"/g)).toHaveLength(1)
+    // beim Trefferbild nur der Umschalter und sein „?“
+    const target = html({ show: "target", onShow: () => {}, onPatternHelp: () => {} })
+    expect(target).not.toContain("Kennzahl")
+    expect(target).toContain('data-help="langzeit-trefferbild"')
+  })
+
   it("die Kennzahl bricht nicht um, sie scrollt in sich", () => {
     expect(html()).toMatch(/aria-label="Kennzahl" class="[^"]*\boverflow-x-auto\b/)
   })

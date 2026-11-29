@@ -108,14 +108,20 @@ describe("Analyse über den Zeitraum", () => {
     const expected = all.filter((r) => here.has(r.record.cardId)).map((r) => r.key)
     expect(expected.length).toBeGreaterThan(5)
     expect(topKeys).toEqual(expected.slice(0, 5))
+    // jeder Rekord steht einmal: darunter nur, was oben nicht steht
     expect(html).toMatch(
-      /<details data-all-records="true"[^>]*><summary[^>]*>Alle Rekorde \((\d+)\)<\/summary>/
+      /<details data-all-records="true"[^>]*><summary[^>]*>Weitere Rekorde \((\d+)\)<\/summary>/
     )
-    expect(Number(/Alle Rekorde \((\d+)\)/.exec(html)?.[1])).toBe(all.length)
-    // ohne Rekord im Zeitraum der Satz, die Rekorde bleiben zugeklappt erreichbar
+    expect(Number(/Weitere Rekorde \((\d+)\)/.exec(html)?.[1])).toBe(all.length - 5)
+    const below = html.slice(html.indexOf("data-all-records"))
+    const belowKeys = [...below.matchAll(/data-record="([^"]+)"/g)].map((r) => r[1])
+    expect(belowKeys).toEqual(all.map((r) => r.key).filter((key) => !topKeys.includes(key)))
+    // ohne Rekord im Zeitraum der Satz, die Rekorde bleiben zugeklappt erreichbar und heißen „Alle“
     const empty = render(now, { choice: { type: "free", from: "2026-01-01", to: "2026-01-31" } })
     expect(empty).toContain("Im Zeitraum kein neuer Rekord.")
-    expect(empty).toContain("data-all-records")
+    expect(empty).toMatch(
+      /<details data-all-records="true"[^>]*><summary[^>]*>Alle Rekorde \(\d+\)/
+    )
   })
 
   it("mehr neue Rekorde im Zeitraum, als oben stehen: alle aufgeklappt, sonst zugeklappt", () => {

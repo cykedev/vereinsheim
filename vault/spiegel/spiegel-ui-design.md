@@ -97,7 +97,9 @@ Die Seite einer Scheibe für Telefon, Tablet und Desktop (Begründung und Befund
 unter `@vereinsheim/shot-ui/layout/*` und `readout/*`.
 
 - **Kopf** (`CardHeader`): Titel und Metazeile (Art, Liste aus Meyton, Tag, Uhrzeit), auf dem Telefon das Ergebnis,
-  darunter die wichtigsten Beobachtungen (höchstens drei, die Lage zuerst, je ihr erster Satz; auf dem Telefon nur die
+  darunter die wichtigsten Beobachtungen (höchstens drei, die Lage zuerst, dann was auf der Scheibe besonders war,
+  zuletzt woher die fehlenden Ringe kommen: „Zum Höchstwert fehlen 51 Ringe: etwa 49 durch die Streuung, 2 durch die
+  Lage.“; je ihr erster Satz oder ihre Kopfzeile; auf dem Telefon nur die
   erste, sonst rutscht die Scheibe unter die untere Leiste) und „Alle Beobachtungen ›“; ab 768 px im Raster der Seite
   über der Scheibe (`PAGE_COLUMNS`).
 - **Ergebnis** (`CardResult`): groß, darunter die Schusszahl wie am Ausdruck („40 Schuss“), Zehner, Innenzehner und
@@ -109,6 +111,10 @@ unter `@vereinsheim/shot-ui/layout/*` und `readout/*`.
   dem Telefon gleich breite Felder, nie angeschnitten. Aktiv ist der späteste Abschnitt, dessen Anfang die Leiste
   erreicht hat (bis 40 px darunter, beim Scrollen gemessen); so ist nach einem Sprung genau dieser Abschnitt aktiv,
   auch wenn er kürzer ist als das Fenster. In der Analyse deckt auf dem Telefon ihre Reiterleiste die Sprungleiste ab.
+  Die Sprungleiste sieht anders aus als Reiter und Umschalter: Textlinks auf einer Linie, der aktive unterstrichen, keine
+  gefüllten Pillen. Sie wechselt nichts, sie zeigt, wo man auf der Seite steht. Vorher sahen Bereichsreiter,
+  Sprungleiste und Umschalter gleich aus, im Fortschritt standen bis zu sechs gleiche Zeilen übereinander
+  (Durchsicht vom 29. November 2026).
 - **Schalter in den Ecken der Scheibe** (`TargetControls`, wie an einer DISAG-Anzeige): oben links Lupe (Ausschnitt
   Gruppe/Scheibe) und übrige Schüsse blass oder aus, oben rechts das „?“, unten links Schwerpunkt und Streukreis,
   unten rechts Vertrauensellipse und Nummern; runde Knöpfe zu 28 px nur mit Symbol, Name als Tooltip und für

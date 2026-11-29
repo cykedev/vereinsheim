@@ -69,6 +69,8 @@ export function RecordsCard({
   const provenanceOf = (id: string) => quietProvenance(model.recordProvenance?.[id])
   const inRange = rows.filter((row) => inPeriod.has(row.record.cardId))
   const recent = inRange.slice(0, NEW_RECORDS)
+  // jeder Rekord steht einmal: was oben steht, fehlt in der Liste darunter
+  const rest = rows.filter((row) => !recent.includes(row))
   const row = (r: RecordRow) => {
     const here = inPeriod.has(r.record.cardId)
     const shown = r.record.cardId === chosen
@@ -136,14 +138,18 @@ export function RecordsCard({
             <Note>Im Zeitraum kein neuer Rekord.</Note>
           )}
           {/* aufgeklappt, wenn oben nicht alle neuen stehen: Der Link „Noch N weitere …“ auf Start führt hierher */}
-          <details data-all-records open={inRange.length > NEW_RECORDS}>
-            <summary className="cursor-pointer text-[13px] font-semibold text-primary">
-              {`Alle Rekorde (${rows.length})`}
-            </summary>
-            <ul data-records className={cn(list, "mt-2")}>
-              {rows.map(row)}
-            </ul>
-          </details>
+          {rest.length > 0 && (
+            <details data-all-records open={inRange.length > NEW_RECORDS}>
+              <summary className="cursor-pointer text-[13px] font-semibold text-primary">
+                {recent.length
+                  ? `Weitere Rekorde (${rest.length})`
+                  : `Alle Rekorde (${rest.length})`}
+              </summary>
+              <ul data-records className={cn(list, "mt-2")}>
+                {rest.map(row)}
+              </ul>
+            </details>
+          )}
         </>
       ) : (
         <Note>{words.noRecords}</Note>

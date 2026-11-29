@@ -150,7 +150,8 @@ bleibt der eingebaute Vergleich.
   hängen). Mit Vergleich stehen in jeder Kachel der Wert dort, Δ und das Urteil in Alltagsworten: „deutlich besser“,
   „schwächer“, „kein klarer Unterschied“; die Kacheln heißen „Streuung“ und „Tempo“.
 - **Analyse heute: „Rekorde“** über alle Scheiben der Familie:
-  - oben höchstens fünf aus dem Zeitraum, darunter zugeklappt „Alle Rekorde (n)“; jeder in ganzen Worten.
+  - oben höchstens fünf aus dem Zeitraum, darunter zugeklappt „Weitere Rekorde (n)“ mit den übrigen (ohne Rekord im
+    Zeitraum „Alle Rekorde (n)“); jeder Rekord steht einmal, in ganzen Worten.
   - Die ganze Zeile eines Rekords ist der Knopf, mit Linien dazwischen wie in der Liste der Scheiben.
   - Die Rekorde der gewählten Scheibe sind markiert und sagen „gezeigt“. Liegt die Scheibe außerhalb des Zeitraums,
     steht „außerhalb“ ohne Knopf.
@@ -210,7 +211,10 @@ Ergebnis (I7–I9, Z6, Z7, K2, K4, T4, V3–V5, W2–W4 als Zeilen im Vergleich)
 ### Langzeit-Trefferbild (gebaut)
 
 - **Umschalter** „Verlauf | Trefferbild“ als erste Zeile der Karte des Hauptbilds (`PeriodChartBar`, `show=target` in
-  der Adresse, die Sprungleiste heißt dann „Trefferbild“); beim Trefferbild steht dort nur noch sein „?“.
+  der Adresse, die Sprungleiste heißt dann „Trefferbild“); beim Trefferbild steht dort nur noch sein „?“. Beim
+  Verlauf steht rechts in derselben Zeile seine Darstellung („je Scheibe | je Monat“) mit dem „?“, darunter die
+  Kennzahl: zwei Zeilen Bedienung statt drei. Erst unter 26rem Breite der Karte (Telefon) rutscht die Darstellung in
+  eine dritte Zeile.
 - **Eine Sicht, wo die Schüsse lagen.** Eine zweite Sicht „Form“ (jede Scheibe auf ihre Mitte geschoben) gab es bis
   zum 21. Oktober 2026; sie sah der Lage zu ähnlich, um verstanden zu werden. Die Form steht jetzt als Ellipse im
   Reiter Präzision.

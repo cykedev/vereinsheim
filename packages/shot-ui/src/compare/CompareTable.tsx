@@ -90,7 +90,7 @@ export function CompareTable({
     <div data-compare-table className={cn("grid gap-2", className)}>
       <div className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] items-baseline gap-x-4 rounded-2xl border border-border bg-card px-4 pt-3 pb-1">
         <span className="flex items-center gap-1 pb-1.5 text-[12px] font-semibold text-foreground-2">
-          Zahlen
+          Zahlen im Vergleich
           <HelpButton
             label="Erklärung: Zahlen im Vergleich"
             helpId={help}
