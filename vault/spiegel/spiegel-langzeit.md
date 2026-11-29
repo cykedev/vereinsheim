@@ -155,9 +155,22 @@ bleibt der eingebaute Vergleich.
 - **Zahlen:** sechs Kacheln über den Zeitraum (über alle Schüsse, das Tempo als Mittel je Scheibe; nur Kennzahlen, die nicht an der Schusszahl
   hängen). Mit Vergleich stehen in jeder Kachel der Wert dort, Δ und das Urteil in Alltagsworten: „deutlich besser“,
   „schwächer“, „kein klarer Unterschied“; die Kacheln heißen „Streuung“ und „Tempo“.
-- **Analyse heute: „Rekorde“** über alle Scheiben der Familie:
-  - oben höchstens fünf aus dem Zeitraum, darunter zugeklappt „Weitere Rekorde (n)“ mit den übrigen (ohne Rekord im
-    Zeitraum „Alle Rekorde (n)“); jeder Rekord steht einmal, in ganzen Worten.
+- **Analyse heute: „Rekorde“** über alle Scheiben der Familie (Reihenfolge und Bedeutung entschieden am
+  29. November 2026):
+  - Vier Gruppen nach dem, was ein Rekord sagt, je mit einem Satz: Ergebnis („Wie hoch du kommst.“: R1, R2, R8),
+    Präzision („Wie eng die Gruppe wird.“: R4, R3), Zehner („Wie oft du die Mitte triffst.“: R6, R5, R7) und Konstanz
+    („Wie gleichmäßig du schießt, nicht wie hoch.“: Folge ohne Schuss unter 9, R10, R11).
+  - Oben stehen die Rekorde der **üblichen Schusszahl** und die ohne Schusszahl (bester Teiler, engste Serie zu zehn,
+    die Folgen, beste Form). Der Kopf der Karte nennt sie („Scheiben zu 40 Schuss“), die Zeilen heißen kurz („Beste
+    Scheibe: 394 Ringe“). Eine Serie behält ihre Länge („Beste Serie zu 10 Schuss“).
+  - Üblich ist die häufigste Schusszahl der Scheiben, die für Rekorde zählen, in den 365 Tagen vor heute, bei Gleichstand
+    die größere; ohne Scheibe in diesem Jahr über alle. Für Rekorde je Serie gilt ebenso die übliche Serienlänge. Der
+    Filter „Art“ ändert sie nicht (`usualShots` im Fachkern, eine Zahl für Fortschritt und Start).
+  - Rekorde anderer Schusszahlen liegen zugeklappt unter „Andere Schusszahlen (20 Schuss: 6 Rekorde)“ mit voller
+    Bezeichnung; offen, wenn darin ein neuer liegt. Jeder Rekord steht einmal.
+  - „neu“ (ein Punkt in Gold, das Wort daneben) trägt ein Rekord aus dem gewählten Zeitraum, solange es auch ältere
+    gibt. Liegt jeder Rekord im Zeitraum (etwa „Alles“), steht die Marke nicht, sie unterschiede nichts. Ohne neuen
+    Rekord steht „Im Zeitraum kein neuer Rekord.“.
   - Die ganze Zeile eines Rekords ist der Knopf, mit Linien dazwischen wie in der Liste der Scheiben.
   - Die Rekorde der gewählten Scheibe sind markiert und sagen „gezeigt“. Liegt die Scheibe außerhalb des Zeitraums,
     steht „außerhalb“ ohne Knopf.

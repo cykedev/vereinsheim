@@ -587,18 +587,26 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
   Scheiben davor, ohne sie selbst`
 
 **Rekorde (R1, R2, R3, R4, R5, R6, R7, R8, R10, R11)**
-- *Was:* Bestes Ergebnis, beste Serie, bester Teiler, engste Serie zu zehn und engste Scheibe,
-  meiste 10,9 (nur in Zehnteln), meiste Zehner und Innenzehner auf einer Scheibe und in einer Serie,
-  längste Folge von Zehnern, längste Folge ohne Schuss unter 9, dein bester schwächster Schuss, die
-  kleinste Spanne zwischen bester und schwächster Serie und deine beste Form: der höchste Schnitt je
-  Schuss über fünf Scheiben in Folge, über ihre Schüsse gerechnet. Ergebnis, engste Scheibe, die
-  Zahl der 10,9, Zehner und Innenzehner auf einer Scheibe, der schwächste Schuss und die Spanne der
-  Serien gelten je Schusszahl der Scheibe („Scheibe zu 40 Schuss“), denn 40 und 60 Schuss sind nicht
-  vergleichbar. Die beste Serie und die Zehner einer Serie gelten je Serienlänge („Serie zu 10
-  Schuss“).
-- *So liest du es:* Bei Gleichstand bleibt der frühere Rekord, denn er hat ihn zuerst gesetzt.
-  Rekorde gibt es je Wertung (Zehntel oder ganze Ringe) und wahlweise nur für Training oder nur für
-  Wettkampf; sie gelten über alle deine Scheiben, nicht nur über den gewählten Zeitraum.
+- *Was:* Die Rekorde stehen in vier Gruppen. Ergebnis sagt, wie hoch du kommst: bestes Ergebnis,
+  beste Serie und deine beste Form, der höchste Schnitt je Schuss über fünf Scheiben in Folge, über
+  ihre Schüsse gerechnet. Präzision sagt, wie eng die Gruppe wird: engste Scheibe, engste Serie zu
+  zehn und bester Teiler. Zehner sagt, wie oft du die Mitte triffst: meiste Zehner und Innenzehner
+  auf einer Scheibe und in einer Serie, meiste 10,9 (nur in Zehnteln) und die längste Folge von
+  Zehnern. Konstanz sagt, wie gleichmäßig du schießt, nicht wie hoch: die längste Folge ohne Schuss
+  unter 9, dein bester schwächster Schuss und die kleinste Spanne zwischen bester und schwächster
+  Serie. Ergebnis, engste Scheibe, die Zahl der 10,9, Zehner und Innenzehner auf einer Scheibe, der
+  schwächste Schuss und die Spanne der Serien gelten je Schusszahl der Scheibe („Scheibe zu 40
+  Schuss“), denn 40 und 60 Schuss sind nicht vergleichbar. Die beste Serie und die Zehner einer
+  Serie gelten je Serienlänge („Serie zu 10 Schuss“).
+- *So liest du es:* Oben stehen die Rekorde deiner üblichen Schusszahl. Das ist die Schusszahl, die
+  du in den letzten 365 Tagen am häufigsten geschossen hast, Training und Wettkampf zusammen. Der
+  Kopf der Karte nennt sie („Scheiben zu 40 Schuss“). Rekorde ohne Schusszahl stehen auch oben, etwa
+  der beste Teiler. Rekorde mit anderer Schusszahl liegen zugeklappt unter „Andere Schusszahlen“.
+  Ein goldener Punkt mit „neu“ heißt: Der Rekord stammt aus dem gewählten Zeitraum. Liegt jeder
+  Rekord im Zeitraum, steht die Marke nicht. Bei Gleichstand bleibt der frühere Rekord, denn er hat
+  ihn zuerst gesetzt. Rekorde gibt es je Wertung (Zehntel oder ganze Ringe) und wahlweise nur für
+  Training oder nur für Wettkampf; sie gelten über alle deine Scheiben, nicht nur über den gewählten
+  Zeitraum.
 - *Vorsicht:* Es zählen nur abgeschlossene, vollständige Scheiben. Nicht zählen Scheiben nur aus dem
   Ausdruck, neu gewertete, von dir ausgenommene und jede mit einem verdächtigen Schuss in der
   Wertung. Ein Training ganz im Probe-Modus zählt mit, seine Probe gilt wie Wertung, in Serien zu

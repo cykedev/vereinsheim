@@ -2102,19 +2102,19 @@ async function progress(page: Page) {
     await page.goto(`${BASE}/progress#result`)
     const record = await page.ev<string | null>(`(() => {
       const chosen = (${READOUT})?.dataset.cardReadout
-      const row = $$("[data-records-new] [data-record]").find((r) => r.dataset.recordCard !== chosen)
+      const row = $$("[data-record][data-record-new]").find((r) => visible(r) && r.dataset.recordCard !== chosen)
       return row?.dataset.recordCard ?? null
     })()`)
     if (!record) {
       check(
         `${width} px: „zeigen“ an einem Rekord`,
         false,
-        "kein neuer Rekord in den Daten (nicht belegt)"
+        "kein neuer Rekord neben älteren in den Daten (nicht belegt)"
       )
       continue
     }
     await page.click(
-      `$$("[data-records-new] [data-record]").find((r) => r.dataset.recordCard === ${JSON.stringify(record)}).querySelector("button")`,
+      `$$("[data-record][data-record-new]").find((r) => visible(r) && r.dataset.recordCard === ${JSON.stringify(record)}).querySelector("button")`,
       { settle: 600 }
     )
     const where = await page.ev<{

@@ -179,8 +179,10 @@ Form; auf dem Telefon Offen, Abend, Form untereinander.
   - die Scheiben als Kacheln (12,5 rem breit, kleine Scheibe 56 px), das Ergebnis mit Namen der Wertung („18,8 Zehntel ·
     18 ganze Ringe“); die Kacheln einer Reihe teilen zwei Zeilen (`grid-rows-subgrid`), Uhrzeit und Art oben, das
     Ergebnis darunter, damit die Ergebnisse auf einer Linie stehen, auch wenn „Training nur Probe“ umbricht;
-  - neue Rekorde, nur wenn der Abend welche aufgestellt hat, höchstens fünf in der Reihenfolge des Katalogs, darunter
-    „Noch N weitere Rekorde im Fortschritt ›“ (Fortschritt, Abschnitt Analyse, dort „Weitere Rekorde“ aufgeklappt);
+  - neue Rekorde, nur wenn der Abend welche aufgestellt hat: die der üblichen Schusszahl und die ohne Schusszahl
+    ([[spiegel-langzeit]]), höchstens fünf in der Folge der Gruppen, darunter „Noch N weitere Rekorde im Fortschritt ›“
+    (Fortschritt, Abschnitt Analyse). Liegen neue nur bei anderer Schusszahl, steht nur der Link „N neue Rekorde im
+    Fortschritt ›“;
   - „Abend in Scheiben ›“.
 - **Form:** „Form der letzten 90 Tage“ für die zuletzt gewählte Familie als Titel und ein Satz („Luftgewehr: Ø 10,25 je
   Schuss, deutlich besser als in den 90 Tagen davor (+0,15).“), mit Link in den Fortschritt (`FormLine`).
