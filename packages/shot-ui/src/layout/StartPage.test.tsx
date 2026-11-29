@@ -9,6 +9,7 @@ describe("Rahmen von Start (Breite wie die übrigen Seiten)", () => {
     h(StartPage, {
       open: h("p", null, "OFFEN"),
       evenings: h("p", null, "ABEND"),
+      pattern: h("p", null, "MUSTER"),
       form: h("p", null, "FORM"),
     })
   )
@@ -23,14 +24,22 @@ describe("Rahmen von Start (Breite wie die übrigen Seiten)", () => {
     expect(html).toMatch(/class="[^"]*md:col-start-2 md:row-start-2[^"]*"><p>FORM/)
   })
 
-  it("auf dem Telefon Offen, Abend, Form untereinander (Reihenfolge im DOM)", () => {
+  it("auf dem Telefon Offen, Abend, Muster, Form untereinander (Reihenfolge im DOM)", () => {
     expect(html.indexOf("OFFEN")).toBeLessThan(html.indexOf("ABEND"))
-    expect(html.indexOf("ABEND")).toBeLessThan(html.indexOf("FORM"))
+    expect(html.indexOf("ABEND")).toBeLessThan(html.indexOf("MUSTER"))
+    expect(html.indexOf("MUSTER")).toBeLessThan(html.indexOf("FORM"))
+  })
+
+  it("das Muster steht nach den Abenden in ihrer Spalte", () => {
+    expect(html).toMatch(
+      /class="[^"]*md:col-start-1 md:row-span-2 md:row-start-1[^"]*"><p>ABEND<\/p><p>MUSTER<\/p><\/div>/
+    )
   })
 
   it("ohne Offen und ohne Form nur der Abend", () => {
     const bare = renderToStaticMarkup(h(StartPage, { evenings: h("p", null, "ABEND") }))
     expect(bare).not.toContain("OFFEN")
     expect(bare).toContain("ABEND")
+    expect(bare).toMatch(/<p>ABEND<\/p><\/div><\/div>$/)
   })
 })

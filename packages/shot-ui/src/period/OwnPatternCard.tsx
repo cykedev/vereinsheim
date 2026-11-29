@@ -87,6 +87,31 @@ export function OwnPatternBody({
   )
 }
 
+/**
+ * „Dein Muster“ als Zeile im Kopf eines Zeitraums: die Antwort in einem Satz und, mit `onOpen`, der Weg zum Überblick
+ * der Analyse. In beiden Zuständen dieselbe Zeile, damit der Kopf gleich hoch bleibt.
+ */
+export function OwnPatternLine({ pattern, onOpen }: { pattern: OwnPattern; onOpen?: () => void }) {
+  return (
+    <>
+      <b className="font-semibold text-foreground">{`${OWN_PATTERN_TITLE}:`}</b> {pattern.headline}
+      {onOpen && (
+        <>
+          {" "}
+          <button
+            type="button"
+            data-own-pattern-open
+            onClick={onOpen}
+            className="cursor-pointer font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Ansehen
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
 export interface OwnPatternCardProps {
   pattern: OwnPattern
   /** wofür das Muster gilt, wenn die Seite es nicht schon sagt: „Luftgewehr · letzte 90 Tage“ */

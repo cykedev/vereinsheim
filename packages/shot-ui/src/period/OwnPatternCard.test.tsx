@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest"
 
 import { DEFAULT_PROGRESS } from "../nav/routes"
 import type { OwnPattern } from "./ownPattern"
-import { OwnPatternBody, OwnPatternCard, type OwnPatternCardProps } from "./OwnPatternCard"
+import {
+  OwnPatternBody,
+  OwnPatternCard,
+  OwnPatternLine,
+  type OwnPatternCardProps,
+} from "./OwnPatternCard"
 
 const text = (html: string) =>
   html
@@ -118,5 +123,26 @@ describe("Karte „Dein Muster“", () => {
     expect(html).toMatch(/<button type="button" data-own-pattern-link="Lage über Zeit"/)
     expect(html).toMatch(/<a href="\/progress#analysis"[^>]*data-own-pattern-link="Präzision"/)
     expect(html.match(/data-own-pattern-sentence/g)).toHaveLength(3)
+  })
+})
+
+describe("Zeile „Dein Muster“ im Kopf eines Zeitraums", () => {
+  it("die Antwort in einem Satz und der Weg zum Überblick, in beiden Zuständen dieselbe Zeile", () => {
+    const line = (pattern: OwnPattern) =>
+      renderToStaticMarkup(h(OwnPatternLine, { pattern, onOpen: () => {} }))
+    expect(text(line(READY))).toBe("Dein Muster: Die Ringe hängen an der Streuung. Ansehen")
+    expect(text(line(FEW))).toBe("Dein Muster: Noch zu wenige Scheiben. Ansehen")
+    for (const pattern of [READY, FEW]) {
+      expect(line(pattern)).toMatch(
+        /<button type="button" data-own-pattern-open="true"[^>]*>Ansehen<\/button>$/
+      )
+      expect(line(pattern)).not.toMatch(/σ|Visier/)
+    }
+  })
+
+  it("ohne Weg nur der Satz", () => {
+    const html = renderToStaticMarkup(h(OwnPatternLine, { pattern: READY }))
+    expect(html).not.toContain("<button")
+    expect(text(html)).toBe("Dein Muster: Die Ringe hängen an der Streuung.")
   })
 })

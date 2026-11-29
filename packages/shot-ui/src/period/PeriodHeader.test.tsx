@@ -217,6 +217,7 @@ describe("Filter und Kopf", () => {
     expect(html).toMatch(/<div class="md:hidden"><p>ERGEBNIS/)
     expect(html).toMatch(/data-sentence="true"[^>]*>Ein Satz\./)
     expect(html).not.toContain("WEG")
+    expect(html).not.toContain("data-pattern-line")
     // ein Teil der Metazeile darf ein Knoten sein (die Zahl mit „?“)
     const withNode = renderToStaticMarkup(
       h(PeriodHeader, {
@@ -240,6 +241,24 @@ describe("Filter und Kopf", () => {
     expect(html).toContain('aria-label="Erklärung: Einschießen"')
     const none = renderToStaticMarkup(h(PeriodCount, { cards: 1, warmup: 0, onHelp: () => {} }))
     expect(none).toBe('<span data-period-count="true">1 Scheibe</span>')
+  })
+
+  it("unter dem Satz ein Platz für „Dein Muster“: eine Zeile, auch ohne Satz", () => {
+    const head = (sentence: string | null) =>
+      renderToStaticMarkup(
+        h(PeriodHeader, {
+          title: "Letzte 90 Tage",
+          meta: [],
+          controls: null,
+          result: null,
+          sentence,
+          pattern: h("span", null, "MUSTER"),
+        })
+      )
+    expect(head("Ein Satz.")).toMatch(
+      /data-sentence="true"[^>]*>Ein Satz\.<\/p><p data-pattern-line="true" class="[^"]*md:col-start-1[^"]*"><span>MUSTER<\/span><\/p>/
+    )
+    expect(head(null)).toMatch(/<p data-pattern-line="true"[^>]*><span>MUSTER<\/span><\/p>/)
   })
 
   it("hinter dem Satz ein Weg (in Spiegel „Genauer vergleichen“)", () => {

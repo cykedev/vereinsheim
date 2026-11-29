@@ -126,12 +126,14 @@ export interface PeriodHeaderProps {
   sentence: string | null
   /** ein Weg hinter dem Satz, in Spiegel „Genauer vergleichen“ auf die Seite Vergleichen */
   sentenceAction?: ReactNode
+  /** eine Zeile unter dem Satz: „Dein Muster“ in einem Satz mit dem Weg zum Überblick (`OwnPatternLine`) */
+  pattern?: ReactNode
   className?: string
 }
 
 /**
  * Kopf der Seite eines Zeitraums im Raster der Seite wie `CardHeader`: Titel und Metazeile, die
- * Filter, auf dem Telefon das Ergebnis, darunter ein Satz.
+ * Filter, auf dem Telefon das Ergebnis, darunter ein Satz und die Zeile zu „Dein Muster“.
  */
 export function PeriodHeader({
   title,
@@ -140,6 +142,7 @@ export function PeriodHeader({
   result,
   sentence,
   sentenceAction,
+  pattern,
   className,
 }: PeriodHeaderProps) {
   return (
@@ -174,6 +177,14 @@ export function PeriodHeader({
         >
           {sentence}
           {sentenceAction && <> {sentenceAction}</>}
+        </p>
+      )}
+      {pattern && (
+        <p
+          data-pattern-line
+          className="max-w-[46rem] text-[14px] leading-relaxed text-foreground-2 md:col-start-1"
+        >
+          {pattern}
         </p>
       )}
     </div>
