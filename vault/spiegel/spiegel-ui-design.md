@@ -45,7 +45,7 @@ Start · Scheiben · **Scannen** (Meyton-QR, in der Mitte) · Fortschritt · Pro
 
 ## Wertung: ganze Ringe oder Zehntel
 
-- **Überall umschaltbar:** Wo ein Wert steht (Schuss, Serie, Scheibe, Kacheln, Verläufe, Rekorde, Vergleiche), lässt er sich zwischen ganzen Ringen und Zehnteln umschalten. Der Schalter ist immer erreichbar: auf der Seite einer Scheibe und auf Start als Kreis neben der Zahl, in Liste und Fortschritt als Chip in der Zeile der Filter.
+- **Überall umschaltbar:** Wo ein Wert steht (Schuss, Serie, Scheibe, Kacheln, Verläufe, Rekorde, Vergleiche), lässt er sich zwischen ganzen Ringen und Zehnteln umschalten. Der Schalter ist immer erreichbar: überall als Chip in Worten („Ganze Ringe“, „Zehntel“): auf der Seite einer Scheibe neben der Schusszahl, auf Start am Ø des Abends, in Liste und Fortschritt in der Zeile der Filter ([[spiegel-navigation]] „Art als Symbol, Wertung in Worten“).
 - **Jede Scheibe und jede Familie hat ihre Wertung:** die Scheibe die gewählte, sonst die Wertung der Disziplin (Training und Wettkampf), sonst die wie am Stand, ohne alles Zehntel; die Familie für die Schnitte in Liste, Start und Fortschritt die gewählte, sonst die häufigste ihrer Scheiben. Umschalten speichert ([[spiegel-navigation]], „Wertung je Scheibe und je Familie“). „Amtlich“ nennt der Kreis die Wertung der Disziplin in Namen und Tooltip nur im Wettkampf.
 - Wo Platz ist, steht die andere Wertung klein daneben („10 · 10,5 in Zehnteln“).
 - **Fehlen die Zehntel** (Ganzring-Ausdruck ohne Lage), zeigt die Zehntel-Ansicht „–“ mit Grund, keine Schätzung (SF-18).
@@ -187,7 +187,7 @@ Minimal und scharf, nichts Klobiges, auch stark vergrößert.
 - **Hohle Treffer** (Wertung ohne Wert) sind wie alle über ihre Mitte antippbar, nicht nur am Rand; der Mauszeiger zeigt auch in ihnen die Hand.
 - **Kennzahlen der Auswahl:** Die Analyse rechnet immer über die ganze Scheibe wie am Ausdruck. Für eine gewählte Serie zeigen Streukreis und Schwerpunkt auf der Scheibe, ihr Ergebnis an der kleinen Scheibe und „Serien im Vergleich“ Ergebnis, R50 und Versatz je Serie; weitere Kennzahlen einer Serie fehlen (offen, [[spiegel-durchsicht]]). Das **Ergebnis** (Schusszahl, Zehner, Innenzehner, bester Teiler) bleibt das der ganzen Scheibe, weil es deren Ergebnis zeigt.
 - **Schusstabelle:** neuester Schuss oben, nur die Schüsse der Auswahl; Nummer, Wert mit Farbpunkt, Innenzehner, Teiler und der Abstand zum vorigen Schuss der Karte (nach einer Lücke in der Abgabefolge keiner; eine Pause, relativ zum Takt der Karte, in Minuten und Sekunden mit „Pause“). Jede Zeile wählt ihren Schuss wie das Antippen; der Knopf in der ersten Zelle ist der Weg per Tastatur und Screenreader, denn die Treffer auf der Scheibe sind nur zum Antippen.
-- **Wertung:** Der Kreis der Wertung nennt die amtliche in Namen und Tooltip.
+- **Wertung:** Der Chip der Wertung nennt die amtliche in Namen und Tooltip.
 - **Kein „Visier verstellt“:** Eine Angabe, nach welchem Probeschuss das Visier verstellt wurde, ist zu viel Komplexität für ihren Nutzen. Spiegel fragt sie weder ab noch schlägt sie vor (SF-63). Eine Auswertung der Probe gibt es nicht.
 - Scheibe, Serien, Kacheln, Ablesung, Kopf, Schusstabelle, Wertung und Hilfe sind Bausteine in `packages/shot-ui` mit den Design-2-Tokens ([[adr-030]]); die App setzt sie mit echten Daten ein, `pnpm --filter spiegel pruefen` prüft ihre Bedienung.
 

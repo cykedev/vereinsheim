@@ -172,8 +172,8 @@ Form; auf dem Telefon Offen, Abend, Form untereinander.
   - der Satz: „Im Formband: 0,09 über deinem Schnitt.“, „Über dem Formband: …“, „Unter dem Formband: …“; er ordnet ein
     und wertet nicht;
   - der Ø je Schuss des Abends groß (über alle Wertungsschüsse, nicht das Mittel der Mittel), darunter der Bezug
-    „Schnitt der 5 Scheiben davor: 9,05“; daneben die Wertung der Familie als Kreis (siehe „Art und Wertung als
-    Symbole“);
+    „Schnitt der 5 Scheiben davor: 9,05“; an der Zahl die Wertung der Familie als Chip in Worten (siehe „Art als
+    Symbol, Wertung in Worten“);
   - das Formband als kleiner Verlauf der letzten 20 Scheiben (`FormStrip`): Zeit nach rechts, Band um den gleitenden
     Schnitt, der Abend rechts groß mit Datum, in einem Rahmen, darunter eine Zeile, die Punkte, Linie und Band erklärt;
   - die Scheiben als Kacheln (12,5 rem breit, kleine Scheibe 56 px), das Ergebnis mit Namen der Wertung („18,8 Zehntel ·
@@ -524,35 +524,36 @@ automatisch gespeichert.
   Einschießen (Probe vor einer Wertung desselben Abends) zählt erst mit „Einschießen mitzählen“ ([[spiegel-langzeit]]).
 - Mehrere Scheiben auf einmal umzustellen braucht die Auswahl (siehe „Was noch fehlt“).
 
-## Art und Wertung als Symbole
+## Art als Symbol, Wertung in Worten
 
-Neben einer Zahl stehen Art und Wertung als weiche Kreise, in einer Filterzeile als Chip in Worten.
+Die Art steht neben einer Zahl als weicher Kreis, die Wertung überall als Chip in Worten. Entschieden am 29. November
+2026: Der Kreis mit „1“ und ⅒ (Entscheidung vom 13. Oktober 2026) war für Neue nicht zu verstehen. Liste und Fortschritt
+nutzten den Chip schon.
 
-- **Ein Baustein:** `RoundToggle` (`@vereinsheim/ui/design2/round-toggle`), 32 px, innen die Kartenfläche (hell weiß)
+- **Wertung** (`ScoringChip`): in Worten mit ⇄, neutral umrandet (der blaue Chip öffnet ein Blatt), ein Tippen stellt
+  auf die andere. Ob die gezeigte die amtliche ist, sagen Name und Tooltip; ist die amtliche die andere, nennt der Name
+  sie in der Wirkung („auf ganze Ringe (amtlich) umstellen“).
+- **Art** (`KindToggle`): Pokal im weichen Kreis, Training durchgestrichen (der Strich schneidet über eine Maske eine
+  Lücke, wie die „-off“-Symbole von lucide; `lucide-react` hat keinen solchen Pokal), Wettkampf gold auf goldener Tönung.
+- **Der Kreis:** `RoundToggle` (`@vereinsheim/ui/design2/round-toggle`), 32 px, innen die Kartenfläche (hell weiß)
   mit Rahmen `line-strong`: auf der grauen Seite ein klarer Knopf, auf der Karte ein Ring. Gold (Token `gold`: hell
   `#a87800`, dunkel `#f1c453`) auf `gold-wash` (die goldene Tönung deckend auf der Kartenfläche) mit Rahmen `gold-line`,
-  nur für das Hervorgehobene.
+  nur für das Hervorgehobene. Zeichen im Token `quiet` (mindestens 3,2 : 1 auf der Tönung, auf Seite und Karte, hell und
+  dunkel; nie für Text), Linie 1,75.
   - Warum so: Ohne Rahmen verschwände der Kreis auf der grauen Seite. Eine eigene Fläche (`surface-2`) wäre auf der Karte
     ein Fleck und auf der Seite ein Loch; eine durchscheinende Tönung hätte auf Grau zu wenig Kontrast.
-- **Wertung** (`ScoringToggle`): „1“ für ganze Ringe, ⅒ für Zehntel, gesetzt von Geist selbst (`diagonal-fractions`, das
-  Merkmal `frac`), nie mit `sup`/`sub` (die verschiebt Tailwind schon); die tiefgestellten Zeichen ₀–₉ fehlen in den
-  geladenen Teilen von Geist. Ein Tippen stellt auf die andere. Ob die gezeigte die amtliche ist, sagen Name und Tooltip;
-  ist die amtliche die andere, nennt der Name sie in der Wirkung („auf ganze Ringe (amtlich) umstellen“).
-- **Art** (`KindToggle`): Pokal, Training durchgestrichen (der Strich schneidet über eine Maske eine Lücke, wie die
-  „-off“-Symbole von lucide; `lucide-react` hat keinen solchen Pokal), Wettkampf gold auf goldener Tönung.
-- **Leise:** Zeichen im Token `quiet` (mindestens 3,2 : 1 auf der Tönung, auf Seite und Karte, hell und dunkel; nie für
-  Text), Linie 1,75; „1“ und ⅒ in `muted-foreground`, mittelstark. Die „1“ in 13 px statt 16 px, damit sie so ruhig
-  wirkt wie die kleinen Ziffern des Bruchs.
 - **Ort:**
-  - Seite einer Scheibe: Pokal und Bruch rechts in der Zeile des Ergebnisses (Platz `actions` von `CardResult`, auch nur
-    aus Probe), am Telefon im Kopf, ab 768 px in der Box.
-  - Liste und Fortschritt: kein Kreis, sondern ein Wechsel-Chip direkt nach dem Chip „Filter“ (`ScoringChip` in
-    `ListControls`, `PeriodControls`): in Worten mit Bezug und ⇄, neutral umrandet (der blaue Chip öffnet ein Blatt), ein
-    Tippen stellt um. In der Liste „Ø in ganzen Ringen“ / „Ø in Zehnteln“ (er ändert Ø und Abstand, nicht die Spalten
-    der Ergebnisse), im Fortschritt „In ganzen Ringen“ / „In Zehnteln“ (die ganze Seite). Am Telefon steht er neben dem
-    Chip „Filter“ in der zweiten Zeile; ein Segment-Schalter bräche dort in eine dritte Zeile um.
-  - Start: neben dem Ø je Block (der Block ist eine Karte, keine Filter); dort entfällt „in ganzen Ringen“ im Text.
-  - Regel: in einer Filterzeile ein Chip in Worten, direkt neben einer Zahl der Kreis.
+  - Seite einer Scheibe: der Pokal rechts in der Zeile des Ergebnisses (Platz `actions` von `CardResult`, auch nur aus
+    Probe), die Wertung als „⇄ Ganze Ringe“ oder „⇄ Zehntel“ rechts in der Zeile der Schusszahl (Platz `scoringChip`);
+    am Telefon im Kopf, ab 768 px in der Box.
+  - Start: am Ø je Block mit dem Namen der Wertung; dort entfällt „in ganzen Ringen“ im Text. Ist der Block schmal
+    (unter 26rem), steht der Chip in einer eigenen Zeile links unter der Zahl, sonst rechts daneben.
+  - Liste und Fortschritt: direkt nach dem Chip „Filter“ (`ScoringChip` in `ListControls`, `PeriodControls`), mit Bezug.
+    In der Liste „Ø in ganzen Ringen“ / „Ø in Zehnteln“ (er ändert Ø und Abstand, nicht die Spalten der Ergebnisse), im
+    Fortschritt „In ganzen Ringen“ / „In Zehnteln“ (die ganze Seite). Am Telefon steht er neben dem Chip „Filter“ in der
+    zweiten Zeile; ein Segment-Schalter bräche dort in eine dritte Zeile um.
+  - Regel: Der Chip wechselt beim Umstellen nie die Zeile. Seine Zeile bricht nicht nach dem Inhalt um („Ganze Ringe“
+    ist breiter als „Zehntel“), sondern nach der Breite des Bereichs.
 - **Liste:** der Pokal in der Spalte „Art“ 16 px in Gold, damit er auffällt; nur aus Probe dahinter das Wort „Probe“
   (`KindMark`), bei Einschießen statt „Probe“ das Wort „Einschießen“. Dieses Wort und die Herkunft darunter („vom
   Ausdruck“, „eingetragen“) tragen weiche Trennstellen (`narrowWord`): Ohne sie war die Spalte 60 bis 74 statt 25 px
@@ -627,11 +628,12 @@ Telefon (eine Spalte, untere Leiste immer da; Holen (◉) erhaben in der Mitte)
 │ Offen (1)                       › │    │ [LG | LP] [Alle Scheiben]         │
 │ ┌ Luftgewehr · Di 30.9. ─────┐    │    │ [Ø in Zehnteln ⇄]                 │
 │ │ Im Formband: 0,09 über …   │    │    │ ┌ September 2026 ────────────┐    │
-│ │ Ø je Schuss groß     (⅒)   │    │    │ │ Di 30.9. (◎) Ergebnis …    │    │
-│ │ Schnitt der 5 davor: …     │    │ ─▶ │ │          (◎) Ergebnis …    │    │
-│ │ Formband, 20 Scheiben      │    │    │ │    auch 1 Scheibe LP ›     │    │
-│ │ [Kachel] [Kachel]          │    │    │ │ Do 25.9. (◎) Ergebnis …    │    │
-│ │ Abend in Scheiben ›        │    │    │ └────────────────────────────┘    │
+│ │ Ø je Schuss groß           │    │    │ │ Di 30.9. (◎) Ergebnis …    │    │
+│ │ [⇄ Zehntel]                │    │    │ │          (◎) Ergebnis …    │    │
+│ │ Schnitt der 5 davor: …     │    │ ─▶ │ │    auch 1 Scheibe LP ›     │    │
+│ │ Formband, 20 Scheiben      │    │    │ │ Do 25.9. (◎) Ergebnis …    │    │
+│ │ [Kachel] [Kachel]          │    │    │ └────────────────────────────┘    │
+│ │ Abend in Scheiben ›        │    │    │                                   │
 │ └────────────────────────────┘    │    │                                   │
 │ Form der letzten 90 Tage        › │    │                                   │
 ├───────────────────────────────────┤    ├───────────────────────────────────┤

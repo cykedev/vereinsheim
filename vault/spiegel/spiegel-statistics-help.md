@@ -36,12 +36,12 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
   oder auszuschließen. Mehr Schüsse oder mehrere Scheiben klären es. „Passt“ an der Lage heißt
   dasselbe: kein Versatz belegt. Auf den Karten heißt das auch „nicht klar“ oder „kein Versatz
   nachweisbar“; es ist ein ehrliches Ergebnis, kein Fehler.
-- **Ganze Ringe oder Zehntel.** Auf der Scheibe und auf Start im Kreis neben der großen Zahl
-  umschalten, unter Scheiben und im Fortschritt am Chip neben „Filter“. Ergebnis, Ø, Serien und
-  Quoten gibt es in beiden. Einzelne Schüsse stehen immer in Zehnteln: in den Schüssen, in der
-  Ablesung, im Verlauf je Schuss und in der Zehntelverteilung. In ganzen Ringen gehen Feinheiten
-  verloren (10,0 und 10,9 sind beide eine 10); beim Luftgewehr ist ein Trend dort deshalb etwas
-  seltener „klar“. Gleich bleiben Zehner, Innenzehner und Zehnerquote.
+- **Ganze Ringe oder Zehntel.** Auf der Scheibe und auf Start am Chip „Ganze Ringe“ oder „Zehntel“
+  bei der großen Zahl umschalten, unter Scheiben und im Fortschritt am Chip neben „Filter“.
+  Ergebnis, Ø, Serien und Quoten gibt es in beiden. Einzelne Schüsse stehen immer in Zehnteln: in
+  den Schüssen, in der Ablesung, im Verlauf je Schuss und in der Zehntelverteilung. In ganzen Ringen
+  gehen Feinheiten verloren (10,0 und 10,9 sind beide eine 10); beim Luftgewehr ist ein Trend dort
+  deshalb etwas seltener „klar“. Gleich bleiben Zehner, Innenzehner und Zehnerquote.
 - **Wie am Ausdruck.** Eine Scheibe in Spiegel ist, was der Ausdruck zeigt: Mit dem ersten
   Wertungsschuss löscht die Anlage die Probe, also rechnet Spiegel über die Wertung. Eine Scheibe
   nur mit Probe zeigt Spiegel wie Wertung, mit Schüssen 1, 2, 3 …, Serien zu zehn und Ergebnis; das

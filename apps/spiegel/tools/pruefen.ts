@@ -157,6 +157,57 @@ async function togglesStay(page: Page, href: string, label: string) {
   await page.goto(`${BASE}${href}`)
 }
 
+/**
+ * Die Wertung als Chip in Worten bleibt beim Umstellen an ihrer Stelle, auf Start und an der Scheibe, am Telefon und am
+ * Desktop: dieselbe Zeile unter oder neben der großen Zahl und derselbe Rand, auch wenn „Ganze Ringe“ breiter ist als
+ * „Zehntel“; je danach zurückgestellt
+ */
+async function scoringChipStays(page: Page, href: string) {
+  const chip = `$$("[data-scoring-chip]").find(visible)`
+  // die Lage gegen die große Zahl desselben Kastens: Rechnet Start neu, darf sich darüber etwas ändern
+  const place = `(() => {
+    const el = ${chip}; if (!el) return null
+    let box = el.parentElement
+    while (box && !box.querySelector("[data-result], [data-evening-mean]")) box = box.parentElement
+    const number = box?.querySelector("[data-result], [data-evening-mean]")
+    if (!number) return null
+    const r = el.getBoundingClientRect(), n = number.getBoundingClientRect()
+    return { top: Math.round(r.top - n.top), left: Math.round(r.left), right: Math.round(r.right),
+      text: txt(el), scoring: el.dataset.scoring }
+  })()`
+  type Place = { top: number; left: number; right: number; text: string; scoring: string }
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 1400],
+  ] as const) {
+    await page.viewport(width, height)
+    for (const [where, name] of [
+      ["/", "Start"],
+      [href, "Scheibe"],
+    ] as const) {
+      await page.goto(`${BASE}${where}`)
+      const before = await page.ev<Place | null>(place)
+      if (!before) {
+        check(`${width} px, ${name}: die Wertung als Chip`, false, "kein Chip (nicht belegt)")
+        continue
+      }
+      await page.click(chip, { scroll: false, settle: 1500 })
+      const after = await page.ev<Place | null>(place)
+      check(
+        `${width} px, ${name}: die Wertung steht in Worten da und bleibt beim Umstellen an ihrer Stelle`,
+        !!after &&
+          /^(Ganze Ringe|Zehntel)$/.test(before.text) &&
+          /^(Ganze Ringe|Zehntel)$/.test(after.text) &&
+          after.scoring !== before.scoring &&
+          near(after.top, before.top, 1) &&
+          (near(after.left, before.left, 1) || near(after.right, before.right, 1)),
+        { before, after }
+      )
+      await page.click(chip, { scroll: false, settle: 1500 })
+    }
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Seite einer Scheibe am Desktop (1280 × 900)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3379,6 +3430,7 @@ async function main() {
     const page = await browser.newPage()
     await login(page, BASE)
     const { href } = await pickCard(page, BASE)
+    await section("Wertung als Chip", () => scoringChipStays(page, href))
     await section("Seite einer Scheibe am Desktop", () => desktopCard(page, href))
     await section("Anker und Platz der Scheibe", () => anchorsAndFit(page, href))
     await section("Seite einer Scheibe am Telefon", () => phoneCard(page, href))

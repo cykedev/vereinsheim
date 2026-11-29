@@ -145,12 +145,12 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
     Vorn in Liste und Start steht die Wertung der Scheibe.
   - Umschalten speichert über Server Actions (`src/lib/scoring-actions.ts`, nur eigene Scheiben bzw. Familien mit eigenen
     Scheiben, danach `revalidatePath`): auf der Seite einer Scheibe `setCardScoring`, in Liste und Fortschritt
-    `setFamilyScoring`. Bedient auf der Seite einer Scheibe und auf Start als weicher Kreis neben der großen Zahl
-    (`ScoringToggle` aus `shot-ui`), in Liste und Fortschritt als
-    Wechsel-Chip in Worten nach dem Chip „Filter“ (`ScoringChip`, Fehler unter den Filtern); jede Hülle führt ihre Wahl
+    `setFamilyScoring`. Bedient überall als Wechsel-Chip in Worten (`ScoringChip` aus `shot-ui`): auf der Seite einer Scheibe
+    neben der Schusszahl und auf Start am Abend mit dem Namen der Wertung („Ganze Ringe“, „Zehntel“), in Liste und
+    Fortschritt nach dem Chip „Filter“ mit Bezug (Fehler unter den Filtern); jede Hülle führt ihre Wahl
     einmal über `useSavedChoice` (`src/components/shell/`), Kopf am Telefon und Box teilen sie: gezeigt sofort, ein Fehler (auch
     ein abgelehnter Aufruf, `saveChoice`) steht als Text im Platz `notice` statt im Error-Boundary. Auf Start trägt jeder
-    Block seinen Kreis (`ScoredEveningBlock` in `StartScreen`). Die Seite einer Scheibe öffnet in `route.scoring ?? card.scoring`; die Adresse trägt die Wertung
+    Block seinen Chip (`ScoredEveningBlock` in `StartScreen`). Die Seite einer Scheibe öffnet in `route.scoring ?? card.scoring`; die Adresse trägt die Wertung
     nur, solange sie nicht die der Scheibe ist (`addressScoring`).
 - **Art der Scheibe wie die Wertung:** `Card.kind` ist die Art
   der Quelle (jeder Stand schreibt sie: der Adapter aus `Status`, `seed:own` „training“), `Card.kindChoice` die Wahl des
@@ -160,9 +160,9 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
   Zuordnung gilt beim Lesen, keine Scheibe wird umgeschrieben. In der Oberfläche heißt sie „Liste“
   (`OLD_WORDS` hält „Rangliste“ fern): Die Zugriffe liefern sie als `list` (`OverviewCard`, `PageCard`), die Seite einer
   Scheibe nennt sie im Kopf, Scheiben filtern nach ihr (`list=<id>`). Bei einer Scheibe nur aus Probe ohne Wahl zählt die
-  Liste nicht. Umstellen auf der Seite jeder eigenen Scheibe, auch nur aus Probe (`KindToggle`, Pokal im weichen Kreis vor
-  dem der Wertung, `setCardKind` in `src/lib/card-kind-actions.ts`). Die Art ändert die Wertung nicht, außer bei einer
-  Scheibe nur aus Probe ohne gewählte Wertung (im Wettkampf gilt dann die der Disziplin, SF-01); `ScoringToggle` nennt die Wertung der Disziplin nur im Wettkampf „amtlich“. Ändert der Admin die
+  Liste nicht. Umstellen auf der Seite jeder eigenen Scheibe, auch nur aus Probe (`KindToggle`, Pokal im weichen Kreis neben
+  dem Ergebnis, `setCardKind` in `src/lib/card-kind-actions.ts`). Die Art ändert die Wertung nicht, außer bei einer
+  Scheibe nur aus Probe ohne gewählte Wertung (im Wettkampf gilt dann die der Disziplin, SF-01); `ScoringChip` nennt die Wertung der Disziplin nur im Wettkampf „amtlich“. Ändert der Admin die
   Wertung der Disziplin, folgt die Seite (`seenScoring` in `CardScreen`). `Status` der SSMDB2 ist an der Vereinsanlage leer
   ([[meyton-ssmdb2]]). Sitzung und
   Kennung prüfen die Actions über `src/lib/action-guards.ts`.
