@@ -27,10 +27,13 @@ import { pooledValue } from "./levels"
 import { cardValues, type CardValue, type PeriodCard, type VolumeBucket } from "./period"
 import {
   RECORD_EXCLUDING_FLAGS,
+  USUAL_WINDOW_MS,
   cardRecordCandidates,
   combineRecords,
+  usualShots,
   type PeriodRecords,
   type RecordCandidates,
+  type UsualShots,
 } from "./records"
 
 /**
@@ -373,5 +376,27 @@ export function projectedRecords(
       const candidates = card.projection.records[scoring]
       return candidates ? [{ id: card.id, atMs: card.startedAtMs, candidates }] : []
     })
+  )
+}
+
+/**
+ * übliche Schusszahl und Serienlänge (`usualShots`) aus den Projektionen, im Fenster vor `nowMs`: über die Scheiben, die
+ * für Rekorde zählen, ohne Filter nach Art (sie soll mit dem Filter nicht wechseln); Einschießen nur mit
+ * `includeWarmup`, eine Scheibe, die nicht zählt, nie (`recordsInView`)
+ */
+export function projectedUsual(
+  cards: readonly ProjectedCard[],
+  scoring: Scoring,
+  nowMs: number,
+  options: { includeWarmup?: boolean } = {}
+): UsualShots {
+  return usualShots(
+    cards.flatMap((card) => {
+      if (!projectedEligible(card)) return []
+      if (!recordsInView(card, options)) return []
+      const candidates = card.projection.records[scoring]
+      return candidates ? [{ id: card.id, atMs: card.startedAtMs, candidates }] : []
+    }),
+    nowMs - USUAL_WINDOW_MS
   )
 }

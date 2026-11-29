@@ -4,10 +4,13 @@
 
 import {
   combineRecords,
+  USUAL_WINDOW_MS,
+  usualShots,
   type CardValue,
   type PeriodCard,
   type PeriodRecords,
   type RecordCandidates,
+  type UsualShots,
   type VolumeBucket,
 } from "@vereinsheim/shot-core/analysis"
 import { inScoring, type MetricDefinition, type Scoring } from "@vereinsheim/shot-core/metrics"
@@ -88,6 +91,26 @@ export function itemRecords(
       const candidates = item.records[scoring]
       return candidates ? [{ id: item.id, atMs: item.startedAtMs, candidates }] : []
     })
+  )
+}
+
+/**
+ * wie `projectedUsual`, aus den Einträgen: übliche Schusszahl und Serienlänge im Fenster vor `nowMs`, über alle Arten;
+ * Einschießen nur mit dem Schalter, ein Eintrag, der nicht zählt, nie
+ */
+export function itemUsual(
+  items: readonly PeriodItem[],
+  scoring: Scoring,
+  nowMs: number,
+  options: { includeWarmup?: boolean } = {}
+): UsualShots {
+  return usualShots(
+    items.flatMap((item) => {
+      if (!recordsInView(item, options)) return []
+      const candidates = item.records[scoring]
+      return candidates ? [{ id: item.id, atMs: item.startedAtMs, candidates }] : []
+    }),
+    nowMs - USUAL_WINDOW_MS
   )
 }
 

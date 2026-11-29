@@ -30,6 +30,7 @@ import {
   pooledMean,
   projectCard,
   projectedRecords,
+  projectedUsual,
   projectedValues,
   projectedVolume,
   projectionVersion,
@@ -37,7 +38,7 @@ import {
   type ProjectedCard,
 } from "./projection"
 import { seriesCurve } from "./course"
-import { FLAG_COUNTED_AS_MATCH, periodRecords } from "./records"
+import { FLAG_COUNTED_AS_MATCH, periodRecords, USUAL_WINDOW_MS } from "./records"
 import { scoreFromCoordinates } from "../scoring"
 import { LP_10M } from "../targets"
 
@@ -607,5 +608,48 @@ describe("Projektion von Scheiben mit Angaben ohne Einzelschüsse ([[adr-033]])"
     expect(pooled?.yUm ?? null).not.toBeNull()
     expect(pooled?.yUm).toBe(0)
     expect(pooledCenter([projectCard(EMPTY).projection.detail?.center])).toBeNull()
+  })
+})
+
+describe("Übliche Schusszahl aus den Projektionen", () => {
+  const NOW = 500 * DAY
+  const tens = (count: number) => Array.from({ length: count }, () => 100)
+  const forty = [card("a", 400, tens(40)), card("b", 410, tens(40))]
+  const twenty = [
+    card("c", 420, tens(20), { kind: "competition" }),
+    card("d", 430, tens(20), { kind: "competition" }),
+    card("e", 440, tens(20), { kind: "competition" }),
+  ]
+  const project = (cards: readonly PeriodCard[], mark: Partial<ProjectedCard> = {}) =>
+    cards.map((c) => ({ ...projectCard(c), ...mark }))
+
+  it("über alle Arten: die häufigste Schusszahl und Serienlänge der Scheiben, die zählen", () => {
+    for (const scoring of ["decimal", "rings"] as const) {
+      expect(projectedUsual(project(forty), scoring, NOW)).toEqual({ shots: 40, series: 10 })
+      // drei Wettkämpfe zu 20 gegen zwei Trainings zu 40: Die Art teilt nicht
+      expect(projectedUsual(project([...forty, ...twenty]), scoring, NOW).shots).toBe(20)
+    }
+    expect(projectedUsual([], "decimal", NOW)).toEqual({ shots: null, series: null })
+  })
+
+  it("das Fenster endet heute und reicht 365 Tage zurück", () => {
+    const cards = project([...forty, ...twenty])
+    // ein Jahr nach der letzten Scheibe zu 40 liegen nur noch die zu 20 im Fenster, davor beide
+    expect(projectedUsual(cards, "decimal", 410 * DAY + USUAL_WINDOW_MS).shots).toBe(20)
+    const late = [...project(forty), ...project(twenty.slice(0, 1))]
+    expect(projectedUsual(late, "decimal", 410 * DAY + USUAL_WINDOW_MS).shots).toBe(40)
+    expect(projectedUsual(late, "decimal", 411 * DAY + USUAL_WINDOW_MS).shots).toBe(20)
+  })
+
+  it("Einschießen nur mit dem Schalter, eine Scheibe, die nicht zählt, nie; ohne Rekorde keine Stimme", () => {
+    const warmup = [...project(forty), ...project(twenty, { warmup: true })]
+    expect(projectedUsual(warmup, "decimal", NOW).shots).toBe(40)
+    expect(projectedUsual(warmup, "decimal", NOW, { includeWarmup: true }).shots).toBe(20)
+    const excluded = [...project(forty), ...project(twenty, { excluded: true })]
+    expect(projectedUsual(excluded, "decimal", NOW).shots).toBe(40)
+    expect(projectedUsual(excluded, "decimal", NOW, { includeWarmup: true }).shots).toBe(40)
+    // neu gewertet: zählt nicht für Rekorde, also auch nicht hier
+    const rescored = [...project(forty), ...project(twenty, { flags: ["neu-gewertet"] })]
+    expect(projectedUsual(rescored, "decimal", NOW).shots).toBe(40)
   })
 })
