@@ -13,6 +13,7 @@ import {
   type PeriodComparison,
   type PeriodRecords,
   type TrendPoint,
+  type UsualShots,
   type VolumeBucket,
 } from "@vereinsheim/shot-core/analysis"
 import type { ProjectedCard } from "@vereinsheim/shot-core/projection"
@@ -39,7 +40,7 @@ import {
   type DateRange,
   type NamedPeriod,
 } from "./calendar"
-import { byStart, itemRecords, itemValues, itemVolume, type PeriodItem } from "./item"
+import { byStart, itemRecords, itemUsual, itemValues, itemVolume, type PeriodItem } from "./item"
 import { recordRows } from "./records"
 import type { PeriodMetricKey, PeriodState } from "./state"
 import { WARMUP_REASON } from "./warmup"
@@ -157,6 +158,11 @@ export interface PeriodModel {
    */
   newest: string | null
   records: PeriodRecords
+  /**
+   * übliche Schusszahl und Serienlänge der Familie (`itemUsual`): über alle Arten und die 365 Tage vor heute, nicht über
+   * den Zeitraum der Seite; ihre Rekorde stehen oben
+   */
+  usual: UsualShots
   summary: {
     mean: number | null
     cards: number
@@ -526,6 +532,7 @@ export function periodModel(input: {
     calendar,
     newest: perShot.at(-1)?.id ?? null,
     records,
+    usual: itemUsual(input.items, scoring, nowMs, { includeWarmup: state.includeWarmup }),
     summary: {
       mean: pooledValue(perShot, inScoring(summaryMetric, scoring)),
       cards: perShot.length,

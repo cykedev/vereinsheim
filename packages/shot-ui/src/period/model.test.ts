@@ -104,6 +104,38 @@ describe("Modell der Seite: Zeitraum, Werte, Ergebnis", () => {
   it("Rekorde über alle Scheiben der Familie, auch vor dem Zeitraum", () => {
     expect(model(THREE).records.bestCard[2].cardId).toBe("alt")
   })
+
+  it("übliche Schusszahl über die Familie und alle Arten, nicht über den Zeitraum oder den Filter", () => {
+    const tens = (n: number) => Array.from({ length: n }, () => 100)
+    // im Zeitraum (30 Tage) zwei Trainings zu 20 Schuss, davor im selben Jahr drei Wettkämpfe zu 40
+    const cards = [
+      periodCard("t1", 3, tens(20)),
+      periodCard("t2", 5, tens(20)),
+      ...[100, 110, 120].map((ago, i) =>
+        periodCard(`w${i}`, ago, tens(40), { kind: "competition" })
+      ),
+    ]
+    expect(model(cards).cards.map((c) => c.id)).toEqual(["t2", "t1"])
+    for (const kind of ["all", "training", "competition"] as const)
+      expect(model(cards, { kind }).usual, kind).toEqual({ shots: 40, series: 10 })
+    // älter als ein Jahr zählt nicht mehr: dann sind 20 Schuss üblich
+    const old = cards.map((c) =>
+      c.kind === "competition" ? { ...c, startedAtMs: c.startedAtMs - 366 * 86_400_000 } : c
+    )
+    expect(model(old).usual.shots).toBe(20)
+    expect(model([]).usual).toEqual({ shots: null, series: null })
+  })
+
+  it("Einschießen zählt für die übliche Schusszahl nur mit dem Schalter", () => {
+    const tens = (n: number) => Array.from({ length: n }, () => 100)
+    const items = [
+      item(periodCard("a", 3, tens(40))),
+      warm(periodCard("w1", 4, tens(10), { probe: true })),
+      warm(periodCard("w2", 5, tens(10), { probe: true })),
+    ]
+    expect(modelOf(items).usual.shots).toBe(40)
+    expect(modelOf(items, { includeWarmup: true }).usual.shots).toBe(10)
+  })
 })
 
 describe("Vergleich und Satz", () => {
