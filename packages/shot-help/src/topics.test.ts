@@ -58,14 +58,14 @@ describe("HELP_TOPICS: Bezüge und Ordnung", () => {
     }
   })
 
-  it("31 Themen: 21 einer Scheibe (ohne Lageanteil und ohne Probe), 7 über viele Scheiben, 3 zum Vergleichen", () => {
-    expect(HELP_TOPICS).toHaveLength(31)
+  it("32 Themen: 21 einer Scheibe (ohne Lageanteil und ohne Probe), 8 über viele Scheiben, 3 zum Vergleichen", () => {
+    expect(HELP_TOPICS).toHaveLength(32)
     for (const id of ["probe-umfang", "probe-gegen-wertung", "eingeschossen"])
       expect(
         HELP_TOPICS.some((topic) => topic.id === id),
         id
       ).toBe(false)
-    expect(HELP_TOPICS.filter((topic) => topic.theme === "period")).toHaveLength(7)
+    expect(HELP_TOPICS.filter((topic) => topic.theme === "period")).toHaveLength(8)
     expect(HELP_TOPICS.filter((topic) => topic.theme === "compare")).toHaveLength(3)
     expect(HELP_TOPICS.some((topic) => topic.id === "lageanteil")).toBe(false)
   })
@@ -101,6 +101,16 @@ describe("Zahlen in Texten, exakt nachgerechnet", () => {
     expect(text("quoten")).toContain(
       "Bei 20 Zehnern aus 40 Schuss reicht er etwa von 35 % bis 65 %."
     )
+  })
+})
+
+describe("Dein Muster", () => {
+  it("jedes Feld steht, und die Erklärung sagt, wogegen der Lage-Anteil misst", () => {
+    const topic = HELP_TOPICS.find((t) => t.id === "dein-muster")!
+    for (const field of ["short", "what", "read", "act", "caution", "minimum", "formula"] as const)
+      expect(topic[field], field).toBeTruthy()
+    expect(topic.caution).toContain("Der Lage-Anteil misst je Scheibe gegen ihre eigene Mitte")
+    expect(topic.minimum).toBe("Ab 10 Scheiben mit Lage je Schuss im Zeitraum.")
   })
 })
 

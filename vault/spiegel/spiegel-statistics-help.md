@@ -451,6 +451,32 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
 
 ## Über viele Scheiben
 
+**Dein Muster (E9, L4, L9, L10)**
+- *Was:* Höchstens drei Sätze über alle Scheiben des Zeitraums. Der erste sagt, wie viele Ringe dir
+  im Schnitt zum Höchstwert fehlen, gerechnet auf deine übliche Schusszahl, und wie viele davon die
+  Streuung kostet und wie viele die Lage. Der zweite sagt, ob deine Lage über den Zeitraum versetzt
+  ist und wohin. Der dritte sagt, ob deine Gruppe länglich ist und in welche Richtung.
+- *So liest du es:* Ein Satz steht nur da, wenn deine Schüsse ihn tragen. Fehlt der Satz zur Lage,
+  ist ein Versatz nicht belegt. Fehlt der Satz zur Form, zieht deine Gruppe in keine klare Richtung.
+  „Auf 40 Schuss fehlen dir im Schnitt 51 Ringe“ heißt: So viel fehlt einer Scheibe deiner üblichen
+  Länge im Mittel zum Höchstwert (10 je Schuss, in Zehnteln 10,9). Die Zahlen für Streuung und Lage
+  ergeben zusammen diesen Ringverlust.
+- *Was du tun kannst:* Hängen die Ringe an der Streuung, zählt alles, was deine Gruppe enger macht.
+  Die Belege stehen in der Analyse unter „Präzision“ und „Lage“, das Trefferbild zeigt Lage und Form
+  auf der Scheibe.
+- *Vorsicht:* Der Lage-Anteil misst je Scheibe gegen ihre eigene Mitte: Er schätzt, was es brächte,
+  die Gruppe jeder einzelnen Scheibe in die Mitte zu schieben. Der Satz zur Lage misst dagegen die
+  Mitte aller Schüsse des Zeitraums. Liegen deine Abende an verschiedenen Stellen, kann der
+  Lage-Anteil deshalb über null liegen, auch wenn deine Lage über den Zeitraum nicht versetzt ist.
+  Spiegel nennt ihn nur bei belegtem Versatz. Sonst gehen die fehlenden Ringe auf die Streuung. Es
+  zählen nur Scheiben, bei denen jeder Schuss eine Lage hat, Einschießen nur mit dem Schalter im
+  Filter. Nie amtlich.
+- *Mindestzahl:* Ab 10 Scheiben mit Lage je Schuss im Zeitraum.
+- *Formel:* `Ringverlust auf N Schuss = N · Σ Vⱼ / Σ nⱼ über die Scheiben j mit Ringverlust, N die
+  übliche Schusszahl (die häufigste deiner Scheiben in den 365 Tagen vor heute); Vⱼ nach Lage und
+  Streuung wie „Ringverlust nach Ursache“; Lage wie „Lage über Zeit“, Form wie „Form über mehrere
+  Scheiben“`
+
 **Verlauf und Form (T1, T2, T5)**
 - *Was:* Jeder Punkt ist eine Scheibe, mit dem Wert der gewählten Zahl über ihre Wertungsschüsse.
   Die Linie ist der Schnitt der letzten fünf Scheiben, über ihre Schüsse gerechnet (gestrichelt,
