@@ -10,6 +10,9 @@ import {
   recordEligible,
   RECORD_EXCLUDING_FLAGS,
   type RecordCandidates,
+  type RecordEntry,
+  USUAL_WINDOW_MS,
+  usualShots,
 } from "./records"
 
 const tens = (count: number, tenths = 100) => Array<number>(count).fill(tenths)
@@ -420,5 +423,103 @@ describe("Rekorde je Serie, Folge ab 9, schwächster Schuss, Spanne (R6, R7, R10
     expect(records.longestNineRun).toBeNull()
     expect(records.bestWeakestShot).toEqual({})
     expect(records.smallestSeriesSpan).toEqual({})
+  })
+})
+
+describe("Übliche Schusszahl", () => {
+  const NOW = 800 * DAY
+  const SINCE = NOW - USUAL_WINDOW_MS
+  /** Einträge wie für `combineRecords`: Scheiben an ihrem Tag mit Zehnern, Serien zu zehn */
+  const entries = (list: readonly (readonly [day: number, shots: number])[]): RecordEntry[] =>
+    list.map(([day, shots], i) => ({
+      id: `c${i}`,
+      atMs: day * DAY,
+      candidates: cardRecordCandidates(
+        card(`c${i}`, day, tens(shots)),
+        "decimal"
+      ) as RecordCandidates,
+    }))
+
+  it("das Fenster reicht 365 Tage zurück", () => {
+    expect(USUAL_WINDOW_MS).toBe(365 * DAY)
+  })
+
+  it("die häufigste Schusszahl im Fenster, nicht die höchste", () => {
+    const list = entries([
+      [700, 40],
+      [710, 40],
+      [720, 20],
+      [730, 60],
+    ])
+    expect(usualShots(list, SINCE)).toEqual({ shots: 40, series: 10 })
+  })
+
+  it("was vor dem Fenster liegt, zählt nicht: früher 20, im letzten Jahr 40", () => {
+    const list = entries([
+      [100, 20],
+      [200, 20],
+      [300, 20],
+      [434, 20],
+      [435, 40],
+      [700, 40],
+    ])
+    expect(usualShots(list, SINCE).shots).toBe(40)
+  })
+
+  it("an der Grenze des Fensters: genau 365 Tage vor heute zählt, der Tag davor nicht", () => {
+    const list = entries([
+      [433, 20],
+      [434, 20],
+      [435, 40],
+    ])
+    expect(usualShots(list, SINCE).shots).toBe(40)
+    expect(usualShots(list, SINCE - DAY).shots).toBe(40)
+    expect(usualShots(list, SINCE - 2 * DAY).shots).toBe(20)
+  })
+
+  it("bei Gleichstand die größere", () => {
+    const list = entries([
+      [700, 20],
+      [710, 40],
+      [720, 40],
+      [730, 20],
+    ])
+    expect(usualShots(list, SINCE).shots).toBe(40)
+  })
+
+  it("ohne Scheibe im Fenster zählen alle", () => {
+    const list = entries([
+      [100, 20],
+      [200, 20],
+      [300, 40],
+    ])
+    expect(usualShots(list, SINCE)).toEqual({ shots: 20, series: 10 })
+  })
+
+  it("ohne Scheibe gibt es keine übliche Schusszahl", () => {
+    expect(usualShots([], SINCE)).toEqual({ shots: null, series: null })
+  })
+
+  it("die übliche Serienlänge kommt aus den vollen Serien, unabhängig von der Schusszahl", () => {
+    const five = (id: string, day: number): RecordEntry => {
+      const base = card(id, day, tens(20), { shot: (i) => ({ series: Math.floor(i / 5) + 1 }) })
+      return {
+        id,
+        atMs: day * DAY,
+        candidates: cardRecordCandidates(base, "decimal") as RecordCandidates,
+      }
+    }
+    const list = [five("f1", 700), five("f2", 710), ...entries([[720, 20]])]
+    expect(usualShots(list, SINCE)).toEqual({ shots: 20, series: 5 })
+  })
+
+  it("eine Scheibe ohne Serie zählt für die Schusszahl, nicht für die Serienlänge", () => {
+    const [withSeries, bare] = entries([
+      [300, 40],
+      [700, 30],
+    ])
+    const noSeries = { ...bare, candidates: { ...bare.candidates, bestSeries: null } }
+    // im Fenster liegt nur die Scheibe ohne Serie: die Serienlänge fällt auf alle zurück
+    expect(usualShots([withSeries, noSeries], SINCE)).toEqual({ shots: 30, series: 10 })
   })
 })

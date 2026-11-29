@@ -454,3 +454,34 @@ export function periodRecords(
     })
   )
 }
+
+/** Fenster für die übliche Schusszahl: die 365 Tage vor heute */
+export const USUAL_WINDOW_MS = 365 * 86_400_000
+
+export interface UsualShots {
+  /** häufigste Schusszahl der Wertung; null ohne Scheibe */
+  shots: number | null
+  /** häufigste Serienlänge (Schüsse der vollen Serie, wie bei R2); null ohne Scheibe mit Serien */
+  series: number | null
+}
+
+/**
+ * Übliche Schusszahl und übliche Serienlänge einer Disziplin: die häufigste unter den Scheiben, die für Rekorde
+ * zählen, ab `sinceMs` (der Aufrufer gibt heute minus `USUAL_WINDOW_MS`). Liegt keine Scheibe im Fenster, zählen alle.
+ * Bei Gleichstand die größere. Die Einträge sind die der Rekorde über alle Arten (`combineRecords`): Training und
+ * Wettkampf zählen zusammen, damit die übliche Schusszahl nicht mit einem Filter wechselt.
+ */
+export function usualShots(entries: readonly RecordEntry[], sinceMs: number): UsualShots {
+  const usual = (lengthOf: (candidates: RecordCandidates) => number | null) => {
+    const lengths = entries.flatMap(({ atMs, candidates }) => {
+      const length = lengthOf(candidates)
+      return length === null || length < 1 ? [] : [{ atMs, length }]
+    })
+    const recent = lengths.filter(({ atMs }) => atMs >= sinceMs)
+    return modalLength((recent.length ? recent : lengths).map(({ length }) => length))
+  }
+  return {
+    shots: usual((candidates) => candidates.n),
+    series: usual((candidates) => candidates.bestSeries?.length ?? null),
+  }
+}

@@ -57,6 +57,8 @@ export const ANALYSIS_CATALOG: Readonly<Record<string, readonly string[]>> = Obj
   periodRecords: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R10", "R11"],
   cardRecordCandidates: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R10", "R11"],
   combineRecords: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R10", "R11"],
+  // übliche Schusszahl und Serienlänge: welche Rekorde oben stehen
+  usualShots: ["R1", "R2"],
   // Trefferbild über viele Scheiben
   periodShape: ["L9"],
   periodPattern: ["L9"],
