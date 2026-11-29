@@ -88,7 +88,7 @@ describe("KindToggle: der Pokal im weichen Kreis", () => {
   })
 })
 
-describe("ScoringChip: die Wertung als Wechsel-Chip in einer Filterzeile", () => {
+describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
   const TEXTS = { rings: "Ø in ganzen Ringen", decimal: "Ø in Zehnteln" } as const
   const html = (scoring: "rings" | "decimal") =>
     renderToStaticMarkup(
@@ -98,6 +98,11 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in einer Filterzeile", () =>
         label: "Wertung für Ø und Abstand",
         onChange: () => {},
       })
+    )
+  /** neben einer Zahl: ohne eigene Texte und ohne eigenen Namen */
+  const plain = (props: Partial<Parameters<typeof ScoringChip>[0]> = {}) =>
+    renderToStaticMarkup(
+      createElement(ScoringChip, { scoring: "decimal", onChange: () => {}, ...props })
     )
 
   it("in Worten mit Bezug, ⇄ davor, Name mit Zustand und Wirkung", () => {
@@ -112,6 +117,40 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in einer Filterzeile", () =>
     expect(html("decimal")).toContain(
       'aria-label="Wertung für Ø und Abstand: Zehntel, auf ganze Ringe umstellen"'
     )
+  })
+
+  it("neben einer Zahl der Name der Wertung: „Ganze Ringe“, „Zehntel“; Name „Wertung“ mit Zustand und Wirkung", () => {
+    const decimal = plain()
+    expect(decimal).toMatch(/<\/svg>Zehntel<\/button>$/)
+    expect(decimal).toContain('aria-label="Wertung: Zehntel, auf ganze Ringe umstellen"')
+    expect(decimal).toContain('title="Zehntel"')
+    expect(decimal).toContain('data-scoring="decimal"')
+    expect(decimal).toContain("data-scoring-chip")
+    const rings = plain({ scoring: "rings" })
+    expect(rings).toMatch(/<\/svg>Ganze Ringe<\/button>$/)
+    expect(rings).toContain('aria-label="Wertung: ganze Ringe, auf Zehntel umstellen"')
+    expect(rings).toContain('title="Ganze Ringe"')
+    // kein Zeichen, das sich nicht erklärt: weder die 1 noch der Bruch des früheren Kreises
+    expect(rings).not.toMatch(/>1<|1\/10|diagonal-fractions/)
+    expect(decimal).not.toMatch(/>1<|1\/10|diagonal-fractions/)
+  })
+
+  it("die amtliche nennt sich so, gezeigt im Zustand, sonst in der Wirkung; ein eigener Name für einen Teil der Seite", () => {
+    expect(plain({ scoring: "rings", official: "rings" })).toContain(
+      'aria-label="Wertung: ganze Ringe, amtlich, auf Zehntel umstellen"'
+    )
+    expect(plain({ scoring: "rings", official: "rings" })).toContain('title="Ganze Ringe, amtlich"')
+    expect(plain({ scoring: "decimal", official: "rings" })).toContain(
+      'aria-label="Wertung: Zehntel, auf ganze Ringe (amtlich) umstellen"'
+    )
+    expect(plain({ scoring: "decimal", official: "rings" })).toContain('title="Zehntel"')
+    // ohne amtliche Wertung nennt der Name keine
+    expect(plain()).not.toContain("amtlich")
+    expect(plain({ label: "Wertung für Ø (Luftgewehr)" })).toContain(
+      'aria-label="Wertung für Ø (Luftgewehr): Zehntel, auf ganze Ringe umstellen"'
+    )
+    // der Tooltip nennt die Wertung, auch wenn der Chip sie mit Bezug zeigt
+    expect(html("rings")).toContain('title="Ganze Ringe"')
   })
 
   it("so groß wie der Chip „Filter“, neutral umrandet (der blaue öffnet ein Blatt), bricht nicht um", () => {
