@@ -45,8 +45,17 @@ Code.
 
 | Teil | Plan | Branch | Session | Status |
 | --- | --- | --- | --- | --- |
-| A „Dein Muster“ | [`2026-11-29-spiegel-dein-muster.md`](2026-11-29-spiegel-dein-muster.md) | `feat/woran-muster` | offen | Plan freigegeben (29.11.2026), Kindsession vorgeschlagen |
-| B, C, D Rekorde, Wertung, Trend, Vergleichen | [`2026-11-29-spiegel-rekorde-wertung.md`](2026-11-29-spiegel-rekorde-wertung.md) | `feat/woran-rekorde` | offen | Plan freigegeben (29.11.2026), Kindsession vorgeschlagen |
+| A „Dein Muster“ | [`2026-11-29-spiegel-dein-muster.md`](2026-11-29-spiegel-dein-muster.md) | `feat/woran-muster` | „Dein Muster“ auf Start und Fortschritt | läuft seit 29.11.2026; sitzt auf der Basis; wartet vor Task 6 auf B2 (`itemUsual`, `projectedUsual`) |
+| B, C, D Rekorde, Wertung, Trend, Vergleichen | [`2026-11-29-spiegel-rekorde-wertung.md`](2026-11-29-spiegel-rekorde-wertung.md) | `feat/woran-rekorde` | Rekorde, Wertung, Trend, Vergleichen | läuft seit 29.11.2026; B1 (c081f92f) auf der Basis; B2 als nächste Teilübernahme |
+
+## Entscheidungen unterwegs
+
+- 29.11.2026, B5: „neu“ an einem Rekord steht nur, wenn es etwas unterscheidet, also nicht, wenn alle Rekorde im
+  gewählten Zeitraum liegen (etwa „Alles“).
+- 29.11.2026, B3: Kurze Bezeichnungen nur, wo der Kopf „Scheiben zu 40 Schuss“ die Schusszahl schon sagt. Zeilen über
+  Serien behalten ihre Länge („Beste Serie zu 10 Schuss“).
+- 29.11.2026: Teil A nimmt für die übliche Schusszahl die Helfer aus B2 (`itemUsual`, `projectedUsual`), keinen
+  eigenen Aufruf von `usualShots`.
 
 ## Abschluss
 
