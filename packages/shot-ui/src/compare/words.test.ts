@@ -52,6 +52,7 @@ const row = (
   a: 9.5,
   b: 9.3,
   comparison: c,
+  basis: null,
 })
 
 const model = (over: Partial<CompareModel> = {}): CompareModel => ({

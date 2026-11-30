@@ -35,6 +35,10 @@ const row = (key: string, a: number | null, unit: CompareRow["unit"] = "Ringe"):
   a,
   b: 9,
   comparison,
+  basis: {
+    a: { counted: 7, of: 13, missing: [{ reason: "noPositions", count: 6 }] },
+    b: { counted: 9, of: 9, missing: [] },
+  },
 })
 const MODEL: CompareModel = {
   type: "periods",

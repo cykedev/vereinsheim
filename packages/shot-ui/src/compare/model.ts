@@ -36,6 +36,7 @@ import {
 } from "../detail"
 import { metricLabel } from "../labels"
 import type { CompareType } from "../nav/routes"
+import { periodBasis, type Basis } from "../period/basis"
 import { itemValues, type PeriodItem } from "../period/item"
 import { PERIOD_TILE_KEYS } from "../period/model"
 import { shownShots } from "../shots"
@@ -70,6 +71,11 @@ export interface CompareRow {
   a: number | null
   b: number | null
   comparison: PeriodComparison | null
+  /**
+   * über wie viele Scheiben jede Seite rechnet und warum die übrigen nicht zählen (`periodBasis`; zählen alle, ohne
+   * Gründe); nur bei Gruppen, bei zwei Scheiben null
+   */
+  basis: { a: Basis; b: Basis } | null
 }
 
 export interface CompareModel {
@@ -104,7 +110,10 @@ function compareAB(
 }
 
 /** eine Zeile ohne Werte: Name, Einheit, Stellen und Richtung der Kennzahl in der Wertung */
-function rowOf(key: string, scoring: Scoring): Omit<CompareRow, "a" | "b" | "comparison"> {
+function rowOf(
+  key: string,
+  scoring: Scoring
+): Omit<CompareRow, "a" | "b" | "comparison" | "basis"> {
   const shown = inScoring(metric(key), scoring)
   return {
     key,
@@ -164,6 +173,7 @@ export function groupCompareModel(input: {
       a: pooledValue(va, shown),
       b: pooledValue(vb, shown),
       comparison: compareAB(va, vb, shown),
+      basis: { a: sideBasis(a, va, shown), b: sideBasis(b, vb, shown) },
     }
   }
   const pa = positionsOf(a)
@@ -183,6 +193,24 @@ export function groupCompareModel(input: {
       pb.flatMap((card) => card.points)
     ),
   }
+}
+
+/**
+ * die Grundlage einer Seite für eine Kennzahl: wie im Fortschritt (`periodBasis`), und wenn dort keine steht (alle zählen
+ * oder kein Eintrag trägt eine Grundlage), nur die Zahl der Scheiben mit Wert
+ */
+function sideBasis(
+  items: readonly PeriodItem[],
+  values: readonly CardValue[],
+  shown: Readonly<MetricDefinition>
+): Basis {
+  return (
+    periodBasis(items, new Set(values.map((v) => v.id)), shown) ?? {
+      counted: values.length,
+      of: items.length,
+      missing: [],
+    }
+  )
 }
 
 /** ein Eintrag ohne Werte (weder Schüsse noch Summen): Er zählt in keiner Zahl, auch nicht als Scheibe ohne Lage */
@@ -221,6 +249,8 @@ export function cardCompareModel(input: {
     a: valueOf(input.a, key),
     b: valueOf(input.b, key),
     comparison,
+    // zwei Scheiben: Jede Seite ist eine Scheibe, eine Grundlage über Scheiben gibt es nicht
+    basis: null,
   })
   const pa = drawn(input.a)
   const pb = drawn(input.b)

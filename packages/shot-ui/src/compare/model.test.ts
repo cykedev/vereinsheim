@@ -211,4 +211,32 @@ describe("Vergleichen ohne Einzelschüsse", () => {
     const model = group([...cardsOf("a", 3, 104), ...sums, waiting], cardsOf("b", 5, 90, 30))
     expect(model.a).toMatchObject({ cards: 6, withoutValues: 1, withoutPosition: 2 })
   })
+
+  it("je Zeile die Grundlage jeder Seite: wie viele Scheiben zählen und warum die übrigen nicht", () => {
+    const sums = [1, 2].map((i) => ({ ...periodCard(`s${i}`, 20 + i, []), sums: SERIES }))
+    const model = group([...cardsOf("a", 3, 104), ...sums], cardsOf("b", 5, 90, 30))
+    // der Ø zählt die Summen mit, die Streuung braucht Lagen je Schuss
+    expect(model.result.basis).toEqual({
+      a: { counted: 5, of: 5, missing: [] },
+      b: { counted: 5, of: 5, missing: [] },
+    })
+    expect(model.spread.basis?.a).toEqual({
+      counted: 3,
+      of: 5,
+      // derselbe Grund wie an der Kachel im Fortschritt
+      missing: [{ reason: "noPositions", count: 2 }],
+    })
+    expect(model.spread.basis?.b).toEqual({ counted: 5, of: 5, missing: [] })
+    // jede Kennzahl trägt sie, auch die übrigen Zeilen
+    for (const row of model.metrics) expect(row.basis, row.key).not.toBeNull()
+    // dieselbe Grundlage wie die Kachel im Fortschritt
+    const sigma = model.metrics.find((row) => row.key === "group.sigma")
+    expect(sigma?.basis).toEqual(model.spread.basis)
+  })
+
+  it("zwei Scheiben tragen keine Grundlage über Scheiben", () => {
+    const model = cardCompareModel({ a: measured, b: measured, scoring: "decimal", names })
+    expect(model.result.basis).toBeNull()
+    for (const row of model.metrics) expect(row.basis, row.key).toBeNull()
+  })
 })
