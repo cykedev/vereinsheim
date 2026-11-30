@@ -9,12 +9,15 @@ import { initialViewState } from "../view-state"
 import { CardResult, RESULT_FACTS } from "./CardResult"
 
 const CARD = fortyCard()
+/** Anfang der Zeile der Schusszahl und der Platz der Chips, als Teile eines regulären Ausdrucks */
+const LINE = String.raw`<div data-result-line="true" class="@container"><div class="grid items-center gap-x-3 gap-y-1.5 @min-\[20rem\]:grid-cols-\[minmax\(0,1fr\)_auto\]"><div class="min-w-0">`
+const CHIPS = String.raw`<div data-result-chips="true" class="flex items-center gap-1.5 justify-self-start @min-\[20rem\]:justify-self-end">`
 const render = (props: Partial<Parameters<typeof CardResult>[0]> = {}) =>
   renderToStaticMarkup(
     createElement(CardResult, {
       shots: CARD,
       state: initialViewState(),
-      actions: createElement("span", null, "UMSCHALTER"),
+      chips: createElement("span", null, "CHIPS"),
       ...props,
     })
   )
@@ -34,38 +37,38 @@ describe("Ergebnis der Scheibe", () => {
     const html = render()
     expect(text(html)).toContain(`${formatValue(result("decimal"), 1)} Ringe`)
     expect(html).toMatch(/<p class="[^"]*">40 Schuss<\/p>/)
-    expect(text(html)).toContain("UMSCHALTER")
+    expect(text(html)).toContain("CHIPS")
   })
 
-  it("die Kreise in der Zeile der Zahl, rechts; ein Hinweis unten", () => {
+  it("rechts neben der großen Zahl nichts; ein Hinweis unten", () => {
     const html = render({ notice: createElement("p", { role: "alert" }, "HINWEIS") })
+    // die Zahl steht allein in ihrer Zeile, die Chips stehen eine Zeile tiefer
     expect(html).toMatch(
-      /<div class="flex[^"]*justify-between[^"]*"><p data-result[\s\S]*?<\/p><div data-result-actions[^>]*><span>UMSCHALTER<\/span><\/div><\/div>/
+      /<div class="grid gap-1"><p data-result[^>]*>[\s\S]*?<\/p><div data-result-line/
     )
+    expect(html).not.toContain("data-result-actions")
     expect(html.indexOf("HINWEIS")).toBeGreaterThan(html.indexOf("bester Teiler"))
-    expect(render({ actions: undefined })).not.toContain("data-result-actions")
   })
 
-  it("die Wertung rechts in der Zeile der Schusszahl, in jeder Wertung an derselben Stelle", () => {
-    const chip = createElement("span", null, "WERTUNG")
+  it("die Chips rechts in der Zeile der Schusszahl, schmal darunter, nach der Breite des Bereichs", () => {
     for (const scoring of ["decimal", "rings"] as const) {
-      const html = render({ scoringChip: chip, state: initialViewState({ scoring }) })
-      // eine Zeile ohne Umbruch: links die Schusszahl, rechts der Chip; der Pokal bleibt in der Zeile der Zahl
+      const html = render({ state: initialViewState({ scoring }) })
+      // links die Schusszahl, rechts beide Chips beisammen; ob daneben oder darunter, sagt die Container-Abfrage
       expect(html, scoring).toMatch(
-        /<div data-result-line="true" class="flex items-center justify-between gap-x-3"><div class="min-w-0"><p class="[^"]*">40 Schuss<\/p><\/div><div data-result-scoring="true" class="shrink-0"><span>WERTUNG<\/span><\/div><\/div>/
+        new RegExp(
+          `${LINE}<p class="[^"]*">40 Schuss</p></div>${CHIPS}<span>CHIPS</span></div></div></div>`
+        )
       )
-      expect(html).not.toMatch(/data-result-line="true" class="[^"]*flex-wrap/)
-      expect(html).toMatch(/<div data-result-actions[^>]*><span>UMSCHALTER<\/span><\/div>/)
-      expect(html.indexOf("data-result-actions")).toBeLessThan(html.indexOf("data-result-scoring"))
+      // nie nach dem Inhalt umbrechen: Sonst spränge ein Chip mit der Länge seines Worts die Zeile
+      expect(html).not.toMatch(/data-result-line="true"[^>]*class="[^"]*flex-wrap/)
+      expect(html).not.toMatch(/data-result-chips="true"[^>]*class="[^"]*flex-wrap/)
     }
-    // ohne Wert steht links der Grund, der Chip bleibt in seiner Zeile
-    const empty = render({ shots: [], scoringChip: chip })
-    expect(empty).toMatch(
-      /<div data-result-line="true"[^>]*><div class="min-w-0"><p[^>]*>[^<]+<\/p><\/div><div data-result-scoring="true"/
-    )
-    // ohne Chip keine eigene Zeile
-    expect(render()).not.toContain("data-result-line")
-    expect(render()).not.toContain("data-result-scoring")
+    // ohne Wert steht links der Grund, die Chips bleiben in ihrer Zeile
+    const empty = render({ shots: [] })
+    expect(empty).toMatch(new RegExp(`${LINE}<p[^>]*>[^<]+</p></div>${CHIPS}`))
+    // ohne Chips keine eigene Zeile
+    expect(render({ chips: undefined })).not.toContain("data-result-line")
+    expect(render({ chips: undefined })).not.toContain("data-result-chips")
   })
 
   it("in ganzen Ringen das ganzzahlige Ergebnis", () => {
@@ -94,8 +97,8 @@ describe("Ergebnis der Scheibe", () => {
   it("ohne Probe nur die Wertung; ohne Wert ein Strich mit Grund, ohne Schuss keine Kennzahlen", () => {
     const match = CARD.filter((s) => s.kind === "match")
     expect(render({ shots: match })).toMatch(/<p class="[^"]*">40 Schuss<\/p>/)
-    // ohne Kreise: der Grund folgt dem Strich
-    const plain = (shots: typeof match) => text(render({ shots, actions: undefined }))
+    // ohne Chips: der Grund folgt dem Strich
+    const plain = (shots: typeof match) => text(render({ shots, chips: undefined }))
     const blind = match.map((s, i) => (i === 20 ? { ...s, decimalTenths: null, ring: null } : s))
     expect(plain(blind)).toContain("– nicht jeder Schuss mit Wert")
     expect(plain([])).toContain("– ab 1 Schuss")
@@ -114,14 +117,14 @@ describe("Ergebnis der Scheibe", () => {
       total: null,
       center: null,
     }
-    const html = text(render({ shots: rings, sums, actions: undefined }))
+    const html = text(render({ shots: rings, sums, chips: undefined }))
     expect(html).toContain("97,5 Ringe")
     expect(html).not.toContain("ohne Zehntel")
   })
 
   it("in Zehnteln: Schüsse nur mit Ring heißen „ohne Zehntel“, fehlen sie einem Teil, bleibt der Rat", () => {
     const match = CARD.filter((s) => s.kind === "match").slice(0, 10)
-    const plain = (shots: typeof match) => text(render({ shots, actions: undefined }))
+    const plain = (shots: typeof match) => text(render({ shots, chips: undefined }))
     expect(plain(match.map((s) => ({ ...s, decimalTenths: null })))).toContain("– ohne Zehntel")
     const half = match.map((s, i) => (i < 5 ? { ...s, decimalTenths: null } : s))
     expect(plain(half)).toContain("– nicht jeder Schuss mit Zehntel · auf ganze Ringe schalten")

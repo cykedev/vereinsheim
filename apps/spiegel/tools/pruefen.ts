@@ -158,52 +158,82 @@ async function togglesStay(page: Page, href: string, label: string) {
 }
 
 /**
- * Die Wertung als Chip in Worten bleibt beim Umstellen an ihrer Stelle, auf Start und an der Scheibe, am Telefon und am
- * Desktop: dieselbe Zeile unter oder neben der großen Zahl und derselbe Rand, auch wenn „Ganze Ringe“ breiter ist als
- * „Zehntel“; je danach zurückgestellt
+ * Die Chips in Worten bleiben beim Umstellen an ihrer Stelle, am Telefon und am Desktop: auf Start die Wertung, an der
+ * Scheibe Art und Wertung zusammen in der Zeile der Schusszahl, erst die Art. Nach jedem Tipp stehen beide Chips in
+ * derselben Zeile wie vorher, der getippte an demselben Rand, auch wenn „Wettkampf“ breiter ist als „Training“ und
+ * „Zehntel“ breiter als „Ganze“; je danach zurückgestellt
  */
 async function scoringChipStays(page: Page, href: string) {
-  const chip = `$$("[data-scoring-chip]").find(visible)`
-  // die Lage gegen die große Zahl desselben Kastens: Rechnet Start neu, darf sich darüber etwas ändern
-  const place = `(() => {
-    const el = ${chip}; if (!el) return null
-    let box = el.parentElement
-    while (box && !box.querySelector("[data-result], [data-evening-mean]")) box = box.parentElement
-    const number = box?.querySelector("[data-result], [data-evening-mean]")
-    if (!number) return null
-    const r = el.getBoundingClientRect(), n = number.getBoundingClientRect()
-    return { top: Math.round(r.top - n.top), left: Math.round(r.left), right: Math.round(r.right),
-      text: txt(el), scoring: el.dataset.scoring }
+  const KIND = "[data-kind-chip]"
+  const SCORING = "[data-scoring-chip]"
+  const chipOf = (selector: string) => `$$(${JSON.stringify(selector)}).find(visible)`
+  // die Lage jedes Chips gegen die große Zahl desselben Kastens: Rechnet Start neu, darf sich darüber etwas ändern
+  const places = `(() => {
+    const at = (selector) => {
+      const el = $$(selector).find(visible); if (!el) return null
+      let box = el.parentElement
+      while (box && !box.querySelector("[data-result], [data-evening-mean]")) box = box.parentElement
+      const number = box?.querySelector("[data-result], [data-evening-mean]")
+      if (!number) return null
+      const r = el.getBoundingClientRect(), n = number.getBoundingClientRect()
+      return { top: Math.round(r.top - n.top), left: Math.round(r.left), right: Math.round(r.right),
+        text: txt(el), value: el.dataset.kind ?? el.dataset.scoring }
+    }
+    return { kind: at(${JSON.stringify(KIND)}), scoring: at(${JSON.stringify(SCORING)}) }
   })()`
-  type Place = { top: number; left: number; right: number; text: string; scoring: string }
+  type Place = { top: number; left: number; right: number; text: string; value: string }
+  type Places = { kind: Place | null; scoring: Place | null }
+  const TEXT = { kind: /^(Training|Wettkampf)$/, scoring: /^(Ganze|Zehntel)$/ } as const
   for (const [width, height] of [
     [390, 844],
     [1440, 1400],
   ] as const) {
     await page.viewport(width, height)
-    for (const [where, name] of [
-      ["/", "Start"],
-      [href, "Scheibe"],
+    for (const [where, name, chips] of [
+      ["/", "Start", ["scoring"]],
+      [href, "Scheibe", ["kind", "scoring"]],
     ] as const) {
       await page.goto(`${BASE}${where}`)
-      const before = await page.ev<Place | null>(place)
-      if (!before) {
-        check(`${width} px, ${name}: die Wertung als Chip`, false, "kein Chip (nicht belegt)")
-        continue
+      for (const tapped of chips) {
+        const before = await page.ev<Places>(places)
+        if (!before[tapped]) {
+          check(`${width} px, ${name}: Chip ${tapped}`, false, "kein Chip (nicht belegt)")
+          continue
+        }
+        await page.click(chipOf(tapped === "kind" ? KIND : SCORING), {
+          scroll: false,
+          settle: 1500,
+        })
+        const after = await page.ev<Places>(places)
+        const was = before[tapped]
+        const now = after[tapped]
+        // jeder gezeigte Chip in derselben Zeile wie vorher, in Worten
+        const stayed = chips.every((c) => {
+          const b = before[c]
+          const a = after[c]
+          return !!b && !!a && near(a.top, b.top, 1) && TEXT[c].test(b.text) && TEXT[c].test(a.text)
+        })
+        // an der Scheibe beide in einer Zeile, erst die Art
+        const together =
+          chips.length === 1 ||
+          (!!after.kind &&
+            !!after.scoring &&
+            near(after.kind.top, after.scoring.top, 1) &&
+            after.kind.right <= after.scoring.left)
+        check(
+          `${width} px, ${name}: ${tapped === "kind" ? "die Art" : "die Wertung"} steht in Worten da und bleibt beim Umstellen an ihrer Stelle${chips.length > 1 ? ", beide Chips in einer Zeile" : ""}`,
+          !!now &&
+            now.value !== was.value &&
+            stayed &&
+            together &&
+            (near(now.left, was.left, 1) || near(now.right, was.right, 1)),
+          { before, after }
+        )
+        await page.click(chipOf(tapped === "kind" ? KIND : SCORING), {
+          scroll: false,
+          settle: 1500,
+        })
       }
-      await page.click(chip, { scroll: false, settle: 1500 })
-      const after = await page.ev<Place | null>(place)
-      check(
-        `${width} px, ${name}: die Wertung steht in Worten da und bleibt beim Umstellen an ihrer Stelle`,
-        !!after &&
-          /^(Ganze Ringe|Zehntel)$/.test(before.text) &&
-          /^(Ganze Ringe|Zehntel)$/.test(after.text) &&
-          after.scoring !== before.scoring &&
-          near(after.top, before.top, 1) &&
-          (near(after.left, before.left, 1) || near(after.right, before.right, 1)),
-        { before, after }
-      )
-      await page.click(chip, { scroll: false, settle: 1500 })
     }
   }
 }
@@ -1702,7 +1732,7 @@ async function sharing(browser: Browser, page: Page, href: string) {
         leaving: $$("a[href]").map((a) => a.getAttribute("href")).filter((h) => !h.startsWith("#")),
         frame: !!$("[data-app-frame]"),
         buttons: ["Scheibe löschen", "Scheibe teilen", "Teilen beenden", "Link kopieren"].filter((b) => !!button(b)),
-        toggles: $$("[data-result-actions], [data-share-card], [data-delete-card]").length,
+        toggles: $$("[data-result-chips], [data-share-card], [data-delete-card]").length,
         status: r.status,
         email: html.includes(${JSON.stringify(DEMO_EMAIL)}),
       }
@@ -3511,7 +3541,7 @@ async function main() {
     const page = await browser.newPage()
     await login(page, BASE)
     const { href } = await pickCard(page, BASE)
-    await section("Wertung als Chip", () => scoringChipStays(page, href))
+    await section("Art und Wertung als Chips", () => scoringChipStays(page, href))
     await section("Seite einer Scheibe am Desktop", () => desktopCard(page, href))
     await section("Anker und Platz der Scheibe", () => anchorsAndFit(page, href))
     await section("Seite einer Scheibe am Telefon", () => phoneCard(page, href))

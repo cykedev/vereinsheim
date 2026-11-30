@@ -172,8 +172,8 @@ Form; auf dem Telefon Offen, Abend, Form untereinander.
   - der Satz: „Im Formband: 0,09 über deinem Schnitt.“, „Über dem Formband: …“, „Unter dem Formband: …“; er ordnet ein
     und wertet nicht;
   - der Ø je Schuss des Abends groß (über alle Wertungsschüsse, nicht das Mittel der Mittel), darunter der Bezug
-    „Schnitt der 5 Scheiben davor: 9,05“; an der Zahl die Wertung der Familie als Chip in Worten (siehe „Art als
-    Symbol, Wertung in Worten“);
+    „Schnitt der 5 Scheiben davor: 9,05“; an der Zahl die Wertung der Familie als Chip in Worten (siehe „Art und
+    Wertung als Chips“);
   - das Formband als kleiner Verlauf der letzten 20 Scheiben (`FormStrip`): Zeit nach rechts, Band um den gleitenden
     Schnitt, der Abend rechts groß mit Datum, in einem Rahmen, darunter eine Zeile, die Punkte, Linie und Band erklärt;
   - die Scheiben als Kacheln (12,5 rem breit, kleine Scheibe 56 px), das Ergebnis mit Namen der Wertung („18,8 Zehntel ·
@@ -466,7 +466,7 @@ Eine eigene Scheibe lässt sich per Link zeigen, ohne dass die andere Seite ein 
   Geräts) und „Teilen beenden“ (`cardShareStop`). Ein Link je Scheibe, ohne Ablauf; die UUID kommt aus `randomUUID()`
   und steht an der Scheibe (`Card.shareId`, `sharedAt`).
 - **Die geteilte Seite** (`src/app/share/[shareId]`, frei in `proxy.ts`) ist die Seite einer Scheibe mit `own={null}`:
-  ohne Rahmen der App, Rückweg, Blättern, den Kreis der Art, den Chip der Wertung und ohne den Kasten „Diese Scheibe“. Sie öffnet in
+  ohne Rahmen der App, Rückweg, Blättern, die Chips der Art und der Wertung und ohne den Kasten „Diese Scheibe“. Sie öffnet in
   der Wertung der Scheibe; Ebenen, Ausschnitt, Serie, Schuss, Lineal, Reiter, Sprungleiste und Hilfe gehen, ändern aber
   nur die Ansicht. Die Adresse bleibt die des Links, nur der Anker des Reiters wechselt. `noindex`, kein Referrer.
 - **Wann der Link nicht geht** (Hinweis aus `not-found.tsx`, 404): Teilen beendet, Scheibe gelöscht (`deleteCard`
@@ -516,7 +516,7 @@ automatisch gespeichert.
   „nur Wettkampf“ und ob der Umschalter die Wertung „amtlich“ nennt. Die Wertung selbst ändert die Art nicht.
   Bei einer Scheibe nur aus Probe sagt die Art auch, ob die Wertung der Disziplin gilt: im Wettkampf ja, im Training
   nicht (dann wie am Stand). Ohne gewählte Wertung wechselt die gezeigte Wertung dort mit der Art (SF-01).
-- **Bedienung:** auf der Seite jeder eigenen Scheibe als Pokal im weichen Kreis (siehe unten), auch nur aus Probe,
+- **Bedienung:** auf der Seite jeder eigenen Scheibe als Chip in Worten (siehe unten), auch nur aus Probe,
   automatisch gespeichert wie die Wertung.
 - **Nur Probe bleibt ein Merkmal neben der Art:** „Training nur Probe“ und „Wettkampf nur Probe“ in Metazeile, Kachel
   auf Start, Namen der Links und Ablesung im Fortschritt („40 Schuss (Probe als Wettkampf)“); in der Liste Pokal und
@@ -524,36 +524,33 @@ automatisch gespeichert.
   Einschießen (Probe vor einer Wertung desselben Abends) zählt erst mit „Einschießen mitzählen“ ([[spiegel-langzeit]]).
 - Mehrere Scheiben auf einmal umzustellen braucht die Auswahl (siehe „Was noch fehlt“).
 
-## Art als Symbol, Wertung in Worten
+## Art und Wertung als Chips
 
-Die Art steht neben einer Zahl als weicher Kreis, die Wertung überall als Chip in Worten. Entschieden am 29. November
-2026: Der Kreis mit „1“ und ⅒ (Entscheidung vom 13. Oktober 2026) war für Neue nicht zu verstehen. Liste und Fortschritt
-nutzten den Chip schon.
+Art und Wertung stehen als zwei gleiche Chips in Worten da. Entschieden am 29. November 2026 für die Wertung (der Kreis
+mit „1“ und ⅒, Entscheidung vom 13. Oktober 2026, war für Neue nicht zu verstehen; Liste und Fortschritt nutzten den
+Chip schon) und am 30. November 2026 für die Art (der Pokal im Kreis neben dem Chip der Wertung wirkte unruhig).
 
-- **Wertung** (`ScoringChip`): in Worten mit ⇄, neutral umrandet (der blaue Chip öffnet ein Blatt), ein Tippen stellt
-  auf die andere. Ob die gezeigte die amtliche ist, sagen Name und Tooltip; ist die amtliche die andere, nennt der Name
-  sie in der Wirkung („auf ganze Ringe (amtlich) umstellen“).
-- **Art** (`KindToggle`): Pokal im weichen Kreis, Training durchgestrichen (der Strich schneidet über eine Maske eine
-  Lücke, wie die „-off“-Symbole von lucide; `lucide-react` hat keinen solchen Pokal), Wettkampf gold auf goldener Tönung.
-- **Der Kreis:** `RoundToggle` (`@vereinsheim/ui/design2/round-toggle`), 32 px, innen die Kartenfläche (hell weiß)
-  mit Rahmen `line-strong`: auf der grauen Seite ein klarer Knopf, auf der Karte ein Ring. Gold (Token `gold`: hell
-  `#a87800`, dunkel `#f1c453`) auf `gold-wash` (die goldene Tönung deckend auf der Kartenfläche) mit Rahmen `gold-line`,
-  nur für das Hervorgehobene. Zeichen im Token `quiet` (mindestens 3,2 : 1 auf der Tönung, auf Seite und Karte, hell und
-  dunkel; nie für Text), Linie 1,75.
-  - Warum so: Ohne Rahmen verschwände der Kreis auf der grauen Seite. Eine eigene Fläche (`surface-2`) wäre auf der Karte
-    ein Fleck und auf der Seite ein Loch; eine durchscheinende Tönung hätte auf Grau zu wenig Kontrast.
+- **Ein Bau** (`SwitchChip` in `shot-ui`): so groß wie der Chip „Filter“, ⇄ davor, ein Tippen stellt auf das andere,
+  er bricht nie um. Neutral umrandet (der blaue Chip öffnet ein Blatt), für das Hervorgehobene golden getönt (Fläche
+  `gold-wash`, Rahmen `gold-line`, der Text bleibt `foreground`).
+- **Wertung** (`ScoringChip`): neben einer Zahl kurz wie die Spalten der Liste, „⇄ Ganze“ oder „⇄ Zehntel“. Name und
+  Tooltip bleiben voll; ob die gezeigte die amtliche ist, sagen sie, ist die amtliche die andere, nennt der Name sie in
+  der Wirkung („Wertung: Zehntel, auf ganze Ringe (amtlich) umstellen“).
+- **Art** (`KindChip`): „⇄ Training“ neutral, „⇄ Wettkampf“ golden getönt; Name „Art: Training, auf Wettkampf
+  umstellen“.
 - **Ort:**
-  - Seite einer Scheibe: der Pokal rechts in der Zeile des Ergebnisses (Platz `actions` von `CardResult`, auch nur aus
-    Probe), die Wertung als „⇄ Ganze Ringe“ oder „⇄ Zehntel“ rechts in der Zeile der Schusszahl (Platz `scoringChip`);
-    am Telefon im Kopf, ab 768 px in der Box.
-  - Start: am Ø je Block mit dem Namen der Wertung; dort entfällt „in ganzen Ringen“ im Text. Ist der Block schmal
+  - Seite einer Scheibe: beide zusammen rechts in der Zeile der Schusszahl, erst die Art („40 Schuss … [⇄ Training]
+    [⇄ Ganze]“, Platz `chips` von `CardResult` und `SummaryResult`, auch nur aus Probe); rechts neben der großen Zahl
+    steht nichts. Ist der Bereich schmaler als 20rem, stehen beide zusammen unter „40 Schuss“, nie einzeln. Am Telefon im
+    Kopf, ab 768 px in der Box. Die geteilte Seite hat keine Chips.
+  - Start: am Ø je Block die Wertung kurz; dort entfällt „in ganzen Ringen“ im Text. Ist der Block schmal
     (unter 26rem), steht der Chip in einer eigenen Zeile links unter der Zahl, sonst rechts daneben.
   - Liste und Fortschritt: direkt nach dem Chip „Filter“ (`ScoringChip` in `ListControls`, `PeriodControls`), mit Bezug.
     In der Liste „Ø in ganzen Ringen“ / „Ø in Zehnteln“ (er ändert Ø und Abstand, nicht die Spalten der Ergebnisse), im
     Fortschritt „In ganzen Ringen“ / „In Zehnteln“ (die ganze Seite). Am Telefon steht er neben dem Chip „Filter“ in der
     zweiten Zeile; ein Segment-Schalter bräche dort in eine dritte Zeile um.
-  - Regel: Der Chip wechselt beim Umstellen nie die Zeile. Seine Zeile bricht nicht nach dem Inhalt um („Ganze Ringe“
-    ist breiter als „Zehntel“), sondern nach der Breite des Bereichs.
+  - Regel: Kein Chip wechselt beim Umstellen die Zeile. Die Zeile bricht nicht nach dem Inhalt um („Wettkampf“ ist
+    breiter als „Training“, „Zehntel“ breiter als „Ganze“), sondern nach der Breite des Bereichs.
 - **Liste:** der Pokal in der Spalte „Art“ 16 px in Gold, damit er auffällt; nur aus Probe dahinter das Wort „Probe“
   (`KindMark`), bei Einschießen statt „Probe“ das Wort „Einschießen“. Dieses Wort und die Herkunft darunter („vom
   Ausdruck“, „eingetragen“) tragen weiche Trennstellen (`narrowWord`): Ohne sie war die Spalte 60 bis 74 statt 25 px

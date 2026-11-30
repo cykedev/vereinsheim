@@ -2,27 +2,49 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { KindToggle } from "./KindToggle"
+import { KindChip } from "./KindChip"
 import { ScoringChip } from "./ScoringChip"
+import { SWITCH_CHIP } from "./SwitchChip"
 
-describe("KindToggle: der Pokal im weichen Kreis", () => {
+/** die Klassen eines Chips im Markup, wie im Quelltext (ohne `&amp;`) */
+const classOf = (html: string) => (/class="([^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&")
+
+describe("KindChip: die Art als Wechsel-Chip in Worten", () => {
   const html = (kind: "training" | "competition") =>
-    renderToStaticMarkup(createElement(KindToggle, { kind, onChange: () => {} }))
+    renderToStaticMarkup(createElement(KindChip, { kind, onChange: () => {} }))
 
-  it("Training gedämpft, Wettkampf in Gold; Name mit Zustand und Wirkung", () => {
+  it("„Training“ oder „Wettkampf“ mit ⇄, Name mit Zustand und Wirkung", () => {
     const training = html("training")
+    expect(training).toMatch(/^<button type="button"/)
     expect(training).toContain('aria-label="Art: Training, auf Wettkampf umstellen"')
-    expect(training).toContain('data-kind="training"')
-    expect(training).toContain("text-quiet")
-    // Training durchgestrichen: der Strich schneidet eine Lücke in den Pokal (Maske), wie die „-off“-Symbole von lucide
-    expect(training).toContain("lucide-trophy-off")
-    expect(training).toMatch(/<mask id="[^"]+">[\s\S]*<\/mask><g mask="url\(#[^)]+\)">/)
-    expect(training).toMatch(/<path d="m2 2 20 20"><\/path><\/svg>/)
+    expect(training).toContain('title="Training"')
+    expect(training).toMatch(/lucide-arrow-right-left[\s\S]*<\/svg>Training<\/button>$/)
+    expect(training).toContain('data-kind-chip="" data-kind="training"')
     const competition = html("competition")
     expect(competition).toContain('aria-label="Art: Wettkampf, auf Training umstellen"')
-    expect(competition).toMatch(/class="[^"]*\bbg-gold-wash\b[^"]*\btext-gold\b/)
-    expect(competition).toContain("data-kind-toggle")
-    expect(competition).not.toContain("<mask")
+    expect(competition).toMatch(/<\/svg>Wettkampf<\/button>$/)
+    expect(competition).toContain('data-kind="competition"')
+    // kein Pokal mehr, kein Zeichen, das sich nicht erklärt
+    expect(training + competition).not.toMatch(/trophy|<mask/)
+  })
+
+  it("Gold nur beim Wettkampf: Fläche und Rahmen golden, der Text bleibt in seiner Farbe", () => {
+    const competition = classOf(html("competition"))
+    expect(competition).toContain("bg-gold-wash")
+    expect(competition).toContain("border-gold-line")
+    expect(competition).toContain("text-foreground")
+    expect(competition).not.toMatch(/\btext-gold\b|border-line-strong|bg-card/)
+    const training = classOf(html("training"))
+    expect(training).not.toMatch(/gold/)
+    expect(training).toContain("border-line-strong bg-card")
+  })
+
+  it("im selben Bau wie der Chip der Wertung", () => {
+    const scoring = renderToStaticMarkup(
+      createElement(ScoringChip, { scoring: "rings", onChange: () => {} })
+    )
+    for (const chip of [html("training"), html("competition"), scoring])
+      expect(classOf(chip).startsWith(SWITCH_CHIP)).toBe(true)
   })
 })
 
@@ -57,7 +79,7 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
     )
   })
 
-  it("neben einer Zahl der Name der Wertung: „Ganze Ringe“, „Zehntel“; Name „Wertung“ mit Zustand und Wirkung", () => {
+  it("neben einer Zahl kurz wie die Spalten der Liste: „Ganze“, „Zehntel“; Name und Tooltip voll", () => {
     const decimal = plain()
     expect(decimal).toMatch(/<\/svg>Zehntel<\/button>$/)
     expect(decimal).toContain('aria-label="Wertung: Zehntel, auf ganze Ringe umstellen"')
@@ -65,7 +87,7 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
     expect(decimal).toContain('data-scoring="decimal"')
     expect(decimal).toContain("data-scoring-chip")
     const rings = plain({ scoring: "rings" })
-    expect(rings).toMatch(/<\/svg>Ganze Ringe<\/button>$/)
+    expect(rings).toMatch(/<\/svg>Ganze<\/button>$/)
     expect(rings).toContain('aria-label="Wertung: ganze Ringe, auf Zehntel umstellen"')
     expect(rings).toContain('title="Ganze Ringe"')
     // kein Zeichen, das sich nicht erklärt: weder eine 1 noch ein Bruch
@@ -92,10 +114,19 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
   })
 
   it("so groß wie der Chip „Filter“, neutral umrandet (der blaue öffnet ein Blatt), bricht nicht um", () => {
-    const rings = html("rings")
-    expect(rings).toMatch(
-      /class="[^"]*\brounded-full border border-line-strong bg-card px-3 py-1\.5 text-\[13px\] leading-tight font-semibold\b/
-    )
+    const rings = classOf(html("rings")).split(" ")
+    for (const token of [
+      "rounded-full",
+      "border",
+      "border-line-strong",
+      "bg-card",
+      "px-3",
+      "py-1.5",
+      "text-[13px]",
+      "leading-tight",
+      "font-semibold",
+    ])
+      expect(rings, token).toContain(token)
     expect(rings).toContain("whitespace-nowrap")
     expect(rings).not.toContain("border-primary")
   })

@@ -38,13 +38,11 @@ export interface SummaryResultProps {
   /** Serien-Summen, Gesamtergebnis oder nichts; mit Schüssen zeigt die Seite `CardResult` */
   level: Exclude<DetailLevel, "shots">
   scoring: Scoring
-  /** der Kreis der Art (Pokal) rechts in der Zeile der großen Zahl */
-  actions?: ReactNode
   /**
-   * die Wertung als Chip in Worten, rechts in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem Grund
-   * (`ResultLine`, wie `CardResult`)
+   * die Chips der Einstellungen (Art, dann Wertung) in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem
+   * Grund (`ResultLine`, wie `CardResult`)
    */
-  scoringChip?: ReactNode
+  chips?: ReactNode
   /** ein Hinweis unten, etwa ein Fehler beim Speichern */
   notice?: ReactNode
   /** öffnet die Erklärung „Grundlage und Herkunft“; ohne kein „?“ */
@@ -64,8 +62,7 @@ export function SummaryResult({
   detail,
   level,
   scoring,
-  actions,
-  scoringChip,
+  chips,
   notice,
   onHelp,
   className,
@@ -76,23 +73,16 @@ export function SummaryResult({
   return (
     <div data-card-summary={level} className={cn("grid content-start gap-3", className)}>
       <div className="grid gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p data-result className="font-display text-[2.6rem] leading-none font-bold tabular-nums">
-            {result === null ? "–" : formatValue(result.tenths / 10, scoring === "rings" ? 0 : 1)}
-            {result !== null && (
-              <small className="ml-2 font-sans text-[15px] font-medium text-muted-foreground">
-                Ringe
-              </small>
-            )}
-          </p>
-          {actions && (
-            <div data-result-actions className="ml-auto flex shrink-0 items-center gap-1.5">
-              {actions}
-            </div>
+        <p data-result className="font-display text-[2.6rem] leading-none font-bold tabular-nums">
+          {result === null ? "–" : formatValue(result.tenths / 10, scoring === "rings" ? 0 : 1)}
+          {result !== null && (
+            <small className="ml-2 font-sans text-[15px] font-medium text-muted-foreground">
+              Ringe
+            </small>
           )}
-        </div>
+        </p>
         {level !== "none" && (
-          <ResultLine scoring={scoringChip}>
+          <ResultLine chips={chips}>
             <p className="text-[13px] text-muted-foreground">
               {[
                 `${sumsShots(card.sums)} Schuss`,
@@ -103,8 +93,8 @@ export function SummaryResult({
             </p>
           </ResultLine>
         )}
-        {/* ohne Werte gibt es keine Zeile der Schusszahl: Der Chip steht dann neben dem Grund, an derselben Stelle */}
-        <ResultLine scoring={level === "none" ? scoringChip : undefined}>
+        {/* ohne Werte gibt es keine Zeile der Schusszahl: Die Chips stehen dann neben dem Grund, an derselben Stelle */}
+        <ResultLine chips={level === "none" ? chips : undefined}>
           <p
             data-summary-reason
             className="flex items-center gap-1.5 text-[13px] text-muted-foreground"

@@ -70,12 +70,12 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
       disciplines: [],
       fetch: { hex: "ff914420", printouts: [], request: null },
     })
-    expect(html).toContain("data-result-actions")
-    // die Wertung als Chip in Worten in der Zeile der Schusszahl, nicht neben dem Pokal
+    // Art und Wertung als zwei Chips in Worten zusammen in der Zeile der Schusszahl, erst die Art
     expect(html).toMatch(
-      /<div data-result-scoring="true"[^>]*><button type="button" aria-label="Wertung: [^"]+ umstellen"[^>]*data-scoring-chip=""[^>]*>[\s\S]*?<\/svg>(Zehntel|Ganze Ringe)<\/button><\/div>/
+      /<div data-result-chips="true"[^>]*><button type="button" aria-label="Art: Training, auf Wettkampf umstellen"[^>]*data-kind-chip=""[^>]*>[\s\S]*?<\/svg>Training<\/button><button type="button" aria-label="Wertung: [^"]+ umstellen"[^>]*data-scoring-chip=""[^>]*>[\s\S]*?<\/svg>(Zehntel|Ganze)<\/button><\/div>/
     )
-    expect(html).not.toMatch(/data-result-actions[^>]*>(?:(?!<\/div>)[\s\S])*data-scoring-chip/)
+    // rechts neben der großen Zahl nichts
+    expect(html).not.toContain("data-result-actions")
     expect(html).toContain('data-printed-id="ff914420"')
     expect(html).toContain("data-card-actions")
     expect(html).toContain("data-card-discipline")
@@ -99,8 +99,8 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
     const html = render(null)
     expect(html).toContain(`id="shot-table"`)
     for (const part of [
-      "data-result-actions",
-      "data-result-scoring",
+      "data-result-chips",
+      "data-kind-chip",
       "data-scoring-chip",
       "data-card-actions",
       "data-card-discipline",
@@ -236,28 +236,28 @@ describe("Seite einer Scheibe je Detailtiefe", () => {
     expect(html).toMatch(/data-series-missing="true"[^>]*>Noch keine Serien\.</)
   })
 
-  it("Probe neben Serien-Summen: die Summen, und die Art ist Training mit Kreis", () => {
+  it("Probe neben Serien-Summen: die Summen, und die Art ist Training mit Chip", () => {
     const html = render(OWN, {
       ...entered,
       shots: shots.slice(0, 3).map((shot) => ({ ...shot, kind: "probe", series: null })),
     })
     expect(html).toContain('data-card-summary="series"')
-    expect(html).toContain("data-kind-toggle")
+    expect(html).toContain("data-kind-chip")
     expect(meta(html)).toMatch(/^Training ·/)
     expect(meta(html)).not.toContain("nur Probe")
   })
 
-  it("nur aus Probe: der Kreis der Art wie bei jeder eigenen Scheibe, Training ohne Wahl", () => {
+  it("nur aus Probe: der Chip der Art wie bei jeder eigenen Scheibe, Training ohne Wahl", () => {
     const probe = shots.map((shot) => ({ ...shot, kind: "probe" as const, series: null }))
     const html = render(OWN, { ...card, shots: probe })
-    expect(html).toContain('data-kind-toggle=""')
-    expect(html).toMatch(/data-kind-toggle="" data-kind="training"/)
+    expect(html).toContain('data-kind-chip=""')
+    expect(html).toMatch(/data-kind-chip="" data-kind="training"/)
     expect(meta(html)).toMatch(/^Training nur Probe ·/)
     // die geteilte zeigt keinen
-    expect(render(null, { ...card, shots: probe })).not.toContain("data-kind-toggle")
+    expect(render(null, { ...card, shots: probe })).not.toContain("data-kind-chip")
   })
 
-  it("Wettkampf nur aus Probe: Pokal gesetzt, die Wertung der Disziplin heißt amtlich", () => {
+  it("Wettkampf nur aus Probe: Wettkampf golden, die Wertung der Disziplin heißt amtlich", () => {
     const probe = shots.map((shot) => ({ ...shot, kind: "probe" as const, series: null }))
     const html = render(OWN, {
       ...card,
@@ -266,7 +266,7 @@ describe("Seite einer Scheibe je Detailtiefe", () => {
       official: "rings",
       competitionOfficial: "rings",
     })
-    expect(html).toMatch(/data-kind-toggle="" data-kind="competition"/)
+    expect(html).toMatch(/data-kind-chip="" data-kind="competition" class="[^"]*\bbg-gold-wash\b/)
     expect(html).toContain("Wertung: ganze Ringe, amtlich")
     expect(meta(html)).toMatch(/^Wettkampf nur Probe ·/)
     expect(html).toContain("10 Probeschüsse als Wettkampf")

@@ -43,7 +43,7 @@ import {
   siblingRoute,
 } from "@vereinsheim/shot-ui/nav/navigate"
 import { urlFromRoute, type CardRoute } from "@vereinsheim/shot-ui/nav/routes"
-import { KindToggle } from "@vereinsheim/shot-ui/controls/KindToggle"
+import { KindChip } from "@vereinsheim/shot-ui/controls/KindChip"
 import { ScoringChip } from "@vereinsheim/shot-ui/controls/ScoringChip"
 import { cardMeta } from "@vereinsheim/shot-ui/readout/cardMeta"
 import { CardHeader } from "@vereinsheim/shot-ui/readout/CardHeader"
@@ -364,15 +364,17 @@ export function CardScreen({
     save: (kind) => setCardKind(card.id, kind),
     notSaved: "Die Art ließ sich nicht speichern.",
   })
-  // die Art als Kreis neben der Zahl, die Wertung als Chip in Worten neben der Schusszahl, auch bei einer Scheibe nur
-  // aus Probe: gezeigt sofort, gespeichert an der Scheibe
-  const actions = <KindToggle kind={kindChoice.shown} onChange={kindChoice.change} />
-  const scoringChip = (
-    <ScoringChip
-      scoring={state.scoring}
-      official={toggleOfficial(kindChoice.shown, card.competitionOfficial)}
-      onChange={scoringChoice.change}
-    />
+  // Art und Wertung als zwei Chips in Worten neben der Schusszahl, erst die Art, auch bei einer Scheibe nur aus Probe:
+  // gezeigt sofort, gespeichert an der Scheibe
+  const chips = (
+    <>
+      <KindChip kind={kindChoice.shown} onChange={kindChoice.change} />
+      <ScoringChip
+        scoring={state.scoring}
+        official={toggleOfficial(kindChoice.shown, card.competitionOfficial)}
+        onChange={scoringChoice.change}
+      />
+    </>
   )
   const saveError = kindChoice.error ?? scoringChoice.error
   const notice = saveError && (
@@ -386,8 +388,7 @@ export function CardScreen({
       shots={shots}
       state={state}
       sums={card.sums}
-      actions={own ? actions : undefined}
-      scoringChip={own ? scoringChip : undefined}
+      chips={own ? chips : undefined}
       notice={notice}
     />
   )
@@ -402,8 +403,7 @@ export function CardScreen({
       detail={detail}
       level={level}
       scoring={state.scoring}
-      actions={own ? actions : undefined}
-      scoringChip={own ? scoringChip : undefined}
+      chips={own ? chips : undefined}
       notice={notice}
       onHelp={onHelp}
     />

@@ -463,8 +463,9 @@ Ganze Karte ist Link auf die Detailseite; keine „Details →"-Buttons. Ausnahm
 - Auch in Design 2 **keine Palette-Klassen und keine `dark:`-Varianten**: Farbe kommt aus den Tokens.
 - **Allgemeine Bausteine** unter `@vereinsheim/ui/design2/*` (Segment-Umschalter, mit `wrap` mehrzeilig für viele oder lange
   Möglichkeiten wie Listen und Merkmale, Schalter-Chip, weicher Kreis
-  `round-toggle` für eine Einstellung neben einer großen Zahl oder in einer Filterzeile: 32 px, innen die Kartenfläche, Rahmen
-  `line-strong`, Gold nur für das Hervorgehobene; dazu für jede App: Darstellung `theme` und `theme-switch` mit eigenem
+  `round-toggle` für eine Einstellung als Zeichen: 32 px, innen die Kartenfläche, Rahmen `line-strong`, Gold nur für das
+  Hervorgehobene. Spiegel zeigt Art und Wertung seit dem 30. November 2026 als Chips in Worten (`SwitchChip` in
+  `shot-ui`), nicht als Kreis: Ein Zeichen allein verstand man nicht; dazu für jede App: Darstellung `theme` und `theme-switch` mit eigenem
   Schlüssel je App, `toaster`, Rahmen `app-frame`, Reiter `tab-bar`, Seite `page`, `decision-dialog`, `undo`, Hilfe `help` und
   `help-sheet`, das Maß der Leisten `bar`, Ringwert-Farben als Hex `score-colors`; Liste in `packages/ui/CLAUDE.md`).
   Die Schreibregeln teilen alle Apps über `@vereinsheim/lib/wording` (Semikolon, drei Punkte), die Skriptprüfung über

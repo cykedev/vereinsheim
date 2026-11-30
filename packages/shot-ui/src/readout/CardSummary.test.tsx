@@ -114,9 +114,8 @@ describe("Ergebnis einer Scheibe ohne Einzelschüsse, gebaut wie CardResult", ()
     expect(result).toMatch(/data-summary-reason="true"[^>]*>ohne Werte</)
   })
 
-  it("die Wertung rechts in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem Grund", () => {
-    const chip = h("span", null, "WERTUNG")
-    const withChip = (
+  it("die Chips rechts in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem Grund", () => {
+    const withChips = (
       sums: CardSums | undefined,
       d: CardDetail,
       level: "series" | "total" | "none"
@@ -127,26 +126,22 @@ describe("Ergebnis einer Scheibe ohne Einzelschüsse, gebaut wie CardResult", ()
           detail: d,
           level,
           scoring: "decimal",
-          actions: h("span", null, "POKAL"),
-          scoringChip: chip,
+          chips: h("span", null, "CHIPS"),
         })
       )
-    const series = withChip(SERIES, detail({ rings: "series", tenths: "series" }), "series")
+    const series = withChips(SERIES, detail({ rings: "series", tenths: "series" }), "series")
     expect(series).toMatch(
-      /<div data-result-line="true"[^>]*><div class="min-w-0"><p[^>]*>40 Schuss · Ø 9,18 je Schuss<\/p><\/div><div data-result-scoring="true" class="shrink-0"><span>WERTUNG<\/span><\/div><\/div>/
+      /<div data-result-line="true" class="@container"><div class="grid[^"]*"><div class="min-w-0"><p[^>]*>40 Schuss · Ø 9,18 je Schuss<\/p><\/div><div data-result-chips="true"[^>]*><span>CHIPS<\/span><\/div><\/div><\/div>/
     )
-    expect(series.match(/data-result-scoring/g)).toHaveLength(1)
-    // der Pokal bleibt in der Zeile der großen Zahl
-    expect(series).toMatch(/<div data-result-actions[^>]*><span>POKAL<\/span><\/div>/)
-    expect(series.indexOf("data-result-actions")).toBeLessThan(
-      series.indexOf("data-result-scoring")
-    )
-    const none = withChip(undefined, detail({}), "none")
+    expect(series.match(/data-result-chips/g)).toHaveLength(1)
+    // rechts neben der großen Zahl nichts
+    expect(series).not.toContain("data-result-actions")
+    const none = withChips(undefined, detail({}), "none")
     expect(none).toMatch(
-      /<div data-result-line="true"[^>]*><div class="min-w-0"><p data-summary-reason="true"[^>]*>ohne Werte<\/p><\/div><div data-result-scoring="true"/
+      /<div data-result-line="true"[^>]*><div class="grid[^"]*"><div class="min-w-0"><p data-summary-reason="true"[^>]*>ohne Werte<\/p><\/div><div data-result-chips="true"/
     )
-    expect(none.match(/data-result-scoring/g)).toHaveLength(1)
-    // ohne Chip keine eigene Zeile
+    expect(none.match(/data-result-chips/g)).toHaveLength(1)
+    // ohne Chips keine eigene Zeile
     expect(render(SERIES, detail({ rings: "series", tenths: "series" }), "series")).not.toContain(
       "data-result-line"
     )
