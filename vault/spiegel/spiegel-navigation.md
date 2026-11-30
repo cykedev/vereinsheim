@@ -98,7 +98,9 @@ und über `nav/navigate`.
     `23`), `scoring`.
   - Anker englisch, die Beschriftungen auf der Seite deutsch: Scheibe `#target`, `#shots`, `#analysis`, Reiter
     `#overview`, `#result`, `#precision`, `#position`, `#time`; Fortschritt `#history`, `#cards`, `#numbers`,
-    `#analysis`, dazu die Reiter seiner Analyse `#result`, `#precision`, `#position`; die Liste trägt den Abend (`#2026-09-25`).
+    `#analysis`, dazu die Reiter seiner Analyse `#overview` („Überblick“ mit „Dein Muster“, Vorgabe), `#result`,
+    `#precision`, `#position` (`ProgressRoute.tab`; ein Reiter-Anker holt die Analyse ins Bild); die Liste trägt den
+    Abend (`#2026-09-25`). Der Weg zu allen Rekorden von Start zielt auf `#result`.
 - **Nicht in der Adresse:** wie gezeichnet wird (Ebenen, Ausschnitt, Thema, Erklärungen). Das bleibt Einstellung im
   Gerät.
 

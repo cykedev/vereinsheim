@@ -57,6 +57,11 @@ Gesamtergebnis und eine Trefferlage als Summe tragen (`PeriodCard.sums`, `CardSu
   Schusszahl und Summe in ganzen Ringen und in Zehnteln, wie unter der Scheibe (`seriesCurve` über die Schüsse wie am
   Ausdruck, ohne Schüsse die Serien-Summen). So zählen Ziele des Tagebuchs („Serie ab X“) ohne Schüsse zu lesen
   ([[spiegel-diary]]).
+- **Ringverlust in der Projektion** (`CardProjection.ringLoss`, `ProjectedRingLoss`, `PROJECTION_VERSION` 8): Lage
+  und Streuung je Scheibe wie die Kachel „Ringverlust“ (`ringLossSplit`), je als [Zehntel, ganze Ringe] in ganzen
+  Zahlen, nur wenn jeder Wertungsschuss eine Lage hat (`total`) und die Disziplin ein Scheibenbild. `pooledRingLoss`
+  summiert sie über viele Scheiben und alle ihre Schüsse; „Dein Muster“ rechnet daraus den Ringverlust auf die übliche
+  Schusszahl ([[spiegel-langzeit]]). Der Lage-Anteil misst je Scheibe gegen ihre eigene Mitte.
 - **Schusszahl:** `shotCountOf` zählt die Schüsse wie am Ausdruck, ohne sie die Schusszahl der Summen (Umfang,
   `printedShots`). „Nur Probe“ ist eine Scheibe erst mit mindestens einem Schuss; eine ohne Werte zählt in keiner Zahl.
   Probe neben Summen der Wertung (Probe je Schuss, Wertung nur als Summe) zählt nicht; es zählt die Wertung aus den

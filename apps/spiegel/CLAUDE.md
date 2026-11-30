@@ -76,7 +76,10 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
   70 ms und 5 KB statt 8 MB an den Browser ([[spiegel-db-schema]]). Nur die Seite einer Scheibe lädt Schüsse
   (`cardWithShots`, immer mit `ownerId`; die geteilte über `sharedCard`, nur mit ihrem Link).
 - **Fortschritt** (`/progress`): Der Server rechnet `periodModel` über `progressPageData` (`src/lib/overview.ts`, wie
-  Start und Liste) und gibt `lightPeriodModel` weiter. Filter gehen über `router.push`; die Wahl (Verlauf, Liste, Rekord)
+  Start und Liste) und gibt `lightPeriodModel` weiter, dazu „Dein Muster“ (`own`, `ownPattern` über die Scheiben des
+  Zeitraums mit `patternVerdicts` und der üblichen Schusszahl der Familie aus `itemUsual`; Start ebenso über die letzten
+  90 Tage mit `projectedUsual`, [[spiegel-langzeit]] „Dein Muster“). Die Analyse öffnet mit dem Reiter „Überblick“; ein
+  Reiter-Anker (`#result`) holt sie ins Bild. Filter gehen über `router.push`; die Wahl (Verlauf, Liste, Rekord)
   bleibt im Browser und schreibt `pick` mit `replaceState`, die Lagen der Ablesung holt `cardMarksAction`
   (`src/lib/marks-actions.ts`) nach. Das Trefferbild (`show=target`) und die Reiter Präzision und Lage holt
   `periodPatternAction` (`src/lib/pattern-actions.ts`, über `usePeriodPattern`) erst bei Bedarf: Lagen der Projektion
@@ -186,7 +189,9 @@ Stand mit `past` (`MAX_OBSERVED_LAG_MS`, SF-79).
   keine eigene Abfrage hat außer `family` und `metric` (die Familie hängt die Navigation an, die Kennzahl der Weg von σ
   auf der Seite einer Scheibe, `sigmaRoute`). Ein benannter Zeitraum, den es nicht mehr gibt,
   gilt als keiner.
-- **Projektion nur aus dem Fachkern.** `cardProjection` und `cardMarks` rechnen, die App speichert. Steigt eine
+- **Projektion nur aus dem Fachkern.** `cardProjection` und `cardMarks` rechnen, die App speichert. Den Ringverlust
+  rechnet `cardProjection` mit dem Scheibenbild der Disziplin: `saveProjection(tx, cardId, revisionId, shots, targetId,
+sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   Kennzahl-`version` oder `PROJECTION_VERSION`, holt `refreshProjections` die veralteten nach (auch die einer früheren
   Revision), je Scheibe unter der Sperre ihrer Zeile; beim Start des Servers `refreshStaleProjections` im Hintergrund.
 - **Revisionen sind Korrekturen der Wertung** (SF-67, `shotChange`): Eine neue entsteht nur, wenn sich eine

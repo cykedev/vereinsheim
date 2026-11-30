@@ -3,7 +3,7 @@ id: spiegel-langzeit
 type: concept
 title: "Spiegel über viele Scheiben — Langzeit-Konzept"
 aliases: [spiegel-zeitraum, langzeit-konzept, fortschritt-konzept]
-keywords: [analyse über den zeitraum, erkenntnisse, trefferbild als hauptbild, langzeit, zeitraum, saison, fortschritt, verlauf, formband, gleitender schnitt, rekorde, kalender, vergleich, zeitraum gegen zeitraum, besser werden, form, langzeit-trefferbild, dichte, umrisse, heatmap, filter, disziplin-familie, training, wettkampf, benannter zeitraum, auswahl, navigation, drill-down, ablesung, scheiben-liste, erkenntnisse, mindestzahl, nicht nachweisbar, grundlage, herkunft, trefferlage als summe, versatz, ohne lage je schuss]
+keywords: [analyse über den zeitraum, dein muster, woran arbeiten, ringverlust über den zeitraum, überblick, erkenntnisse, trefferbild als hauptbild, langzeit, zeitraum, saison, fortschritt, verlauf, formband, gleitender schnitt, rekorde, kalender, vergleich, zeitraum gegen zeitraum, besser werden, form, langzeit-trefferbild, dichte, umrisse, heatmap, filter, disziplin-familie, training, wettkampf, benannter zeitraum, auswahl, navigation, drill-down, ablesung, scheiben-liste, erkenntnisse, mindestzahl, nicht nachweisbar, grundlage, herkunft, trefferlage als summe, versatz, ohne lage je schuss]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-030]]"]
 relates_to: ["[[spiegel-vergleichen]]", "[[spiegel-ui-design]]", "[[spiegel-roadmap]]", "[[spiegel-statistics]]", "[[spiegel-metrics]]", "[[spiegel-mobile]]", "[[spiegel-data-model]]", "[[statistics-visualization]]"]
@@ -17,7 +17,8 @@ Seite ([[spiegel-vergleichen]]); bis dahin ist der Vergleich mit einem zweiten Z
 Test. Die Analyse über den Zeitraum zeigt im Überblick nur Belegtes, das Trefferbild ist ein zweites Hauptbild neben
 dem Verlauf (Konzept vom 21. Oktober 2026). Gebaut sind Fachkern (`shot-core/analysis/period.ts`, `records.ts`,
 `pattern.ts`) und Seite (`shot-ui/period/*`, `PeriodPage`, in der App `/progress`) samt Trefferbild und den Reitern
-Ergebnis, Präzision und Lage; offen sind Überblick und Zeit mit Erkenntnissen und das Anlegen benannter Zeiträume. Treffsicher zeigt seine Statistik mit denselben Bausteinen
+Überblick („Dein Muster“), Ergebnis, Präzision und Lage; offen sind die Erkenntnisse im Überblick, der Reiter Zeit
+und das Anlegen benannter Zeiträume. Treffsicher zeigt seine Statistik mit denselben Bausteinen
 ([[statistics-visualization]]).
 
 ## Grundentscheidungen
@@ -81,7 +82,9 @@ bleibt der eingebaute Vergleich.
 
 - **Fortschritt** in der Navigation öffnet den zuletzt übernommenen Zeitraum (gemerkt je Gerät,
   [[spiegel-navigation]]); ohne ihn die letzten 90 Tage der zuletzt geschossenen Familie.
-- **Von Start:** „Form der letzten 90 Tage“ führt in den Fortschritt mit Vergleich.
+- **Von Start:** „Form der letzten 90 Tage“ führt in den Fortschritt mit Vergleich, „Dein Muster“ mit „Im
+  Fortschritt ansehen“ in die letzten 90 Tage mit dem Trefferbild als Hauptbild (`show=target`). „Noch N weitere
+  Rekorde im Fortschritt“ öffnet den Reiter „Ergebnis“ (`#result`).
 - **Aus der Scheiben-Liste:** „Im Fortschritt zeigen“ im Blatt „Filter“ nimmt Familie, Art und Zeitraum mit;
   umgekehrt „Alle in Scheiben zeigen“.
 - **Aus einer Scheibe:** Der Rückweg einer aus dem Fortschritt geöffneten Scheibe führt in ihren Zeitraum, ihr Punkt
@@ -111,6 +114,9 @@ bleibt der eingebaute Vergleich.
   gewählt ist.
 - **Wertung:** Der Fortschritt rechnet in der Wertung der Familie; umgestellt wird sie über den Chip, automatisch
   gespeichert.
+- **Zeile „Dein Muster“** unter dem Satz: die Antwort in einem kurzen Satz ohne Zahl („Die Ringe hängen an der
+  Streuung.“, unter zehn Scheiben „Noch zu wenige Scheiben.“) und „Ansehen“, das den Reiter „Überblick“ öffnet und die
+  Analyse ins Bild holt. Die Zeile ist in beiden Zuständen gleich hoch (unter 768 px zwei Zeilen frei).
 
 ### Sprungleiste
 
@@ -185,7 +191,7 @@ Drei Grundsätze:
 
 | Reiter | Inhalt | Katalog |
 |---|---|---|
-| Überblick | höchstens drei belegte Erkenntnisse, darunter, was ohne klaren Unterschied blieb | – |
+| Überblick | „Dein Muster“ (gebaut, unten); später höchstens drei belegte Erkenntnisse, darunter, was ohne klaren Unterschied blieb | E9, L4, L9, L10 |
 | Ergebnis | Rekorde, Verteilung der Serien und Ringanteile über die Zeit, Abstandskurve | R1–R8, R10, R11, V3–V5 |
 | Präzision | Form über mehrere Scheiben als Ellipse (gepoolt, rund oder länglich) | L9 |
 | Lage | Lage über Zeit (Schwerpunkt je Scheibe als zwei Zeitreihen), Ausreißerrichtung | L10, L7 |
@@ -207,6 +213,38 @@ Dichtebild (L9) und nie in der Ausreißerrichtung (L7).
 **Gebaut wird in drei Plänen:** 1. Trefferbild und Lage (L9, L10, L7, Reiter Ergebnis, Präzision, Lage); 2. die Seite
 „Vergleichen“ samt Umzug des Vergleichs aus dem Fortschritt (C2, C3, W1); 3. Überblick und die Reiter Zeit und
 Ergebnis (I7–I9, Z6, Z7, K2, K4, T4, V3–V5, W2–W4 als Zeilen im Vergleich).
+
+### Dein Muster (gebaut)
+
+Konzept „Woran arbeiten“ vom 29. November 2026, mit dem User abgestimmt. Start und Fortschritt sagen, woran die Ringe
+hängen, in höchstens drei Sätzen in fester Folge (`ownPattern` in `shot-ui/period/ownPattern.ts`, Karte
+`OwnPatternCard`, Erklärung `dein-muster` in `shot-help`):
+
+1. **Ringverlust:** „Die Ringe hängen an der Streuung. Auf 40 Schuss fehlen dir im Schnitt 51 Ringe, etwa 48 durch die
+   Streuung, 3 durch die Lage.“ Die Summe über alle Schüsse der Scheiben mit Ringverlust (`pooledRingLoss`), gerechnet
+   auf die übliche Schusszahl der Familie (`itemUsual`/`projectedUsual`, dieselbe wie bei den Rekorden). Den Lage-Anteil
+   nennt der Satz nur bei belegtem Versatz und wenn er gerundet über null liegt (`shownRingLoss`, wie die Kachel einer
+   Scheibe); sonst „Sie gehen auf die Streuung, ein Versatz ist nicht belegt.“ bzw. „…, die Lage kostet nichts.“
+   „An der Lage“ heißt es nur, wenn der Lage-Anteil größer ist als die Streuung. Der Lage-Anteil je Scheibe misst gegen
+   ihre eigene Mitte; das sagt die Erklärung. Ohne übliche Schusszahl (keine Scheibe, die für Rekorde zählt) kein Satz.
+2. **Lage:** „Deine Lage ist versetzt: links hoch, im Mittel 2,7 mm.“ nur bei `positionOverTime().verdict === "offset"`.
+3. **Form:** „Die Gruppe ist länglich, eher waagrecht.“ nur bei „länglich“ (`periodShape`).
+
+Lage und Form urteilen wie das Trefferbild (`patternVerdicts`, dieselben Scheiben wie `patternIds`), keine eigenen
+Tests. Trägt kein Urteil einen Satz: „Kein klares Muster.“ Darunter die Grundlage („Über 12 Scheiben mit Lage je Schuss,
+zusammen 480 Schuss.“). Gezählt werden Scheiben mit Ringverlust (jeder Schuss mit Lage, Scheibenbild der Disziplin),
+ohne „zählt nicht“, Einschießen nur mit dem Schalter. **Ab zehn** solchen Scheiben im Zeitraum, darunter dieselbe Karte
+mit einem Satz: „Für dein Muster braucht es zehn Scheiben mit Lage je Schuss, im Zeitraum sind es N.“ Keine Hinweise
+zum Visier, keine Fachbegriffe (`JARGON` der Skriptprüfung prüft Karte und Kopfzeile).
+
+- **Start:** die Karte nach den Abenden in ihrer Spalte, für die Familie der Form und fest die letzten 90 Tage, in der
+  Wertung der Familie.
+- **Fortschritt:** die Zeile im Kopf und der erste Reiter „Überblick“ der Analyse (Vorgabe-Reiter). Die Belege führen
+  in die Reiter Lage und Präzision.
+- **Rechnen:** auf dem Server (`startPageData`, `progressPageData`), die Sätze gehen fertig an den Browser; unter der
+  Mindestzahl liest der Server keine Lagen. Der Ringverlust je Scheibe steht in der Projektion (`CardProjection.ringLoss`,
+  [[spiegel-db-schema]]). Gemessen bei 1.564 Scheiben (`pnpm --filter spiegel measure`): Start 111 → 129 ms, Fortschritt
+  „Alles“ 129 → 169 ms auf dem Server.
 
 ### Langzeit-Trefferbild (gebaut)
 
@@ -351,5 +389,5 @@ Eingabe ist `PeriodItem`; was Spiegel anders braucht als Treffsicher, sind Param
 
 | Inhalt | Roadmap |
 |---|---|
-| Überblick mit belegten Erkenntnissen, Reiter Zeit und Ergebnis; Trendsteigung (T4) | SP-2.7, Plan 3 |
+| Erkenntnisse im Überblick neben „Dein Muster“, Reiter Zeit und Ergebnis; Trendsteigung (T4) | SP-2.7, Plan 3 |
 | Benannte Zeiträume anlegen, ändern und löschen; Vergleich nach Merkmal nach SP-2.3 | SP-2.2, SP-2.3 |
