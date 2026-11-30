@@ -2785,10 +2785,9 @@ const sheetChoice = (label: string) =>
 const activeJump = `$$('nav[aria-label="Abschnitte"] [aria-current]').map(txt).join()`
 
 /**
- * Sprungleiste auf Vergleichen (zwei Zeiträume), am Telefon und am Desktop: oben „Bild“, ein Tipp auf „Vergleich“
- * markiert „Vergleich“ (am Desktop in einer Zeile mit dem Bild), „Zahlen“ markiert „Zahlen“, „Bild“ führt zurück und
- * markiert „Bild“,
- * Scrollen zum Verlauf markiert „Verlauf“
+ * Sprungleiste auf Vergleichen (zwei Zeiträume), am Telefon und am Desktop: oben „Bild“, ein Tipp auf „Zahlen“ markiert
+ * „Zahlen“ (am Desktop in einer Zeile mit dem Bild), „Bild“ führt zurück und markiert „Bild“, Scrollen zum Verlauf
+ * markiert „Verlauf“
  */
 async function compareJumps(page: Page): Promise<Check[]> {
   const checks: Check[] = []
@@ -2797,8 +2796,6 @@ async function compareJumps(page: Page): Promise<Check[]> {
     await page.viewport(width, width < 768 ? 844 : 900)
     await page.goto(`${BASE}${url}`)
     const top = await page.ev<string>(activeJump)
-    await page.click(`$('nav[aria-label="Abschnitte"] a[href="#comparison"]')`, { settle: 400 })
-    const comparison = await page.ev<string>(activeJump)
     await page.click(`$('nav[aria-label="Abschnitte"] a[href="#numbers"]')`, { settle: 400 })
     const numbers = await page.ev<string>(activeJump)
     await page.click(`$('nav[aria-label="Abschnitte"] a[href="#picture"]')`, { settle: 400 })
@@ -2809,15 +2806,95 @@ async function compareJumps(page: Page): Promise<Check[]> {
     await page.wait(200)
     const history = await page.ev<string>(activeJump)
     checks.push({
-      name: `Vergleichen ${width} px: die Sprungleiste folgt (oben Bild, Vergleich, Zahlen, zurück zu Bild, Verlauf)`,
+      name: `Vergleichen ${width} px: die Sprungleiste folgt (oben Bild, Zahlen, zurück zu Bild, Verlauf)`,
       ok:
         top === "Bild" &&
-        comparison === "Vergleich" &&
         numbers === "Zahlen" &&
         picture.active === "Bild" &&
         near(picture.top, 56, 3) &&
         history === "Verlauf",
-      detail: JSON.stringify({ top, comparison, numbers, picture, history }),
+      detail: JSON.stringify({ top, numbers, picture, history }),
+    })
+  }
+  await page.viewport(1280, 900)
+  await page.goto(`${BASE}${url}`)
+  return checks
+}
+
+/**
+ * Zeilen der Tabelle auf Vergleichen (Gruppen), am Telefon und am Desktop: Jede Zeile ist ein Knopf, der darunter ihr
+ * Feld aufklappt. Ein Tipp öffnet und schließt, Enter und Leertaste ebenso; der Knopf zeigt über `aria-controls` auf
+ * das Feld, offen steht darin die Grundlage je Seite und das „?“ der Kennzahl. Die Seite springt dabei nicht
+ */
+async function compareRows(page: Page): Promise<Check[]> {
+  const checks: Check[] = []
+  const url = await page.ev<string>(`location.pathname + location.search`)
+  const row = `$$("[data-compare-row] > button[aria-expanded]").find(visible)`
+  const state = `(() => {
+    const b = ${row}; if (!b) return null
+    const field = document.getElementById(b.getAttribute("aria-controls") ?? "")
+    return { key: b.parentElement.dataset.compareRow, expanded: b.getAttribute("aria-expanded"),
+      open: !!field && !field.hidden && field.getBoundingClientRect().height > 0,
+      text: field ? txt(field) : null, help: !!field?.querySelector("[data-help]"),
+      inside: !!field && b.parentElement.contains(field), y: Math.round(scrollY),
+      top: Math.round(b.getBoundingClientRect().top) }
+  })()`
+  type RowState = {
+    key: string
+    expanded: string
+    open: boolean
+    text: string | null
+    help: boolean
+    inside: boolean
+    y: number
+    top: number
+  }
+  for (const width of [390, 1280]) {
+    await page.viewport(width, width < 768 ? 844 : 900)
+    await page.goto(`${BASE}${url}`)
+    await page.ev(`${row}?.scrollIntoView({ block: "center", behavior: "instant" })`)
+    await page.wait(150)
+    const closed = await page.ev<RowState | null>(state)
+    if (!closed) {
+      checks.push({
+        name: `Vergleichen ${width} px: Zeilen der Tabelle klappen auf`,
+        ok: false,
+        detail: "keine Zeile mit Knopf",
+      })
+      continue
+    }
+    await page.click(row, { scroll: false, settle: 200 })
+    const tapped = await page.ev<RowState | null>(state)
+    await page.click(row, { scroll: false, settle: 200 })
+    const tappedBack = await page.ev<RowState | null>(state)
+    await page.ev(`${row}.focus()`)
+    await page.key("Enter")
+    await page.wait(150)
+    const enter = await page.ev<RowState | null>(state)
+    await page.key(" ")
+    await page.wait(150)
+    const space = await page.ev<RowState | null>(state)
+    checks.push({
+      name: `Vergleichen ${width} px: eine Zeile klappt auf Tipp, Enter und Leertaste auf und zu, mit Grundlage je Seite und „?“`,
+      ok:
+        closed.expanded === "false" &&
+        !closed.open &&
+        closed.inside &&
+        tapped?.expanded === "true" &&
+        tapped.open &&
+        tapped.help &&
+        /^\S.* (über \d+ von \d+|\d+ Scheiben?|keine Scheibe mit Wert) · /.test(
+          tapped.text ?? ""
+        ) &&
+        // die Zeile bleibt, wo sie war: Aufklappen schiebt nur, was darunter steht
+        near(tapped.top, closed.top, 2) &&
+        tappedBack?.expanded === "false" &&
+        !tappedBack.open &&
+        enter?.expanded === "true" &&
+        enter.open &&
+        space?.expanded === "false" &&
+        !space.open,
+      detail: JSON.stringify({ closed, tapped, tappedBack, enter, space }),
     })
   }
   await page.viewport(1280, 900)
@@ -2933,28 +3010,29 @@ async function compare(page: Page, href: string) {
     legend: string[]
     a: number
     b: number
+    table: boolean
     tiles: number
-    compared: number
   }>(`({
     sections: $$('nav[aria-label="Abschnitte"] a').map(txt).join(" · "),
     legend: $$("[data-compare-history] [data-side-legend] > span").map(txt),
     a: $$("[data-compare-history] [data-card-point]").length,
     b: $$("[data-compare-history] [data-compare-point]").length,
-    tiles: $$('[data-section="numbers"] [data-period-tile]').length,
-    compared: $$('[data-section="numbers"] [data-tile-compare]').length,
+    table: !!$('[data-section="numbers"] [data-compare-table]'),
+    tiles: $$("[data-period-tile]").length,
   })`)
   check(
-    "Zwei Zeiträume: Sprungleiste, Verlauf mit beiden Zeiträumen, Zahlen mit Vergleich",
-    trend.sections === "Bild · Vergleich · Verlauf · Zahlen" &&
+    "Zwei Zeiträume: Sprungleiste „Bild · Zahlen · Verlauf“, Verlauf mit beiden Zeiträumen, jede Zahl einmal in der Tabelle",
+    trend.sections === "Bild · Zahlen · Verlauf" &&
       trend.legend.length === 2 &&
       trend.a > 0 &&
       trend.b > 0 &&
-      trend.tiles > 0 &&
-      trend.compared > 0,
+      trend.table &&
+      trend.tiles === 0,
     trend
   )
   await compareTrend(page)
   record(await compareJumps(page))
+  record(await compareRows(page))
   const before = await page.ev<string | null>(
     `$("[data-compare-picture]")?.getAttribute("viewBox") ?? null`
   )
@@ -3021,10 +3099,13 @@ async function compare(page: Page, href: string) {
     await page.click(`$("[data-compare-previous] a")`, { settle: 800 })
     await page.waitFor(`!!$("[data-compare-sentence]") || !!$("[data-compare-problem]")`, 15_000)
     const cards = await page.ev<CompareState>(compareState())
+    const expandable = await page.ev<number>(
+      `$$("[data-compare-row] button[aria-expanded]").length`
+    )
     check(
-      "Zwei Scheiben: Punkte, alle Zahlen in einer Tabelle, keine Fachbegriffe",
-      cards.picture === "dots" && cards.rows >= 7 && cards.jargon === null,
-      cards
+      "Zwei Scheiben: Punkte, alle Zahlen in einer Tabelle, keine Fachbegriffe, keine Zeile klappt auf",
+      cards.picture === "dots" && cards.rows >= 7 && cards.jargon === null && expandable === 0,
+      { ...cards, expandable }
     )
     await collect()
     const head = await page.ev<{ scoring: string; family: boolean; families: number }>(`({

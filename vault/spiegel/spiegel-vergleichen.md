@@ -77,6 +77,13 @@ Fortschritt und am Desktop über einen Untereintrag. Der Vergleich aus dem Forts
    Lage einen Test; die übrigen Zahlen stehen ohne Gold. Fachbegriffe nur im Blatt „?“.
    Die beiden Spalten sind gleich breit und tragen nur Zahlen, die Einheit steht leise beim Namen der Zeile; die Lage
    ist eine Zahl für beide Seiten und steht als eigene Zeile darunter.
+   **Zeilen klappen auf** (entschieden am 29. November 2026): Bei Gruppen (zwei Zeiträume, Wettkampf und Training) ist
+   jede Zeile ein Knopf. Ein Tipp, Enter oder die Leertaste klappt darunter ein Feld auf: je Seite mit ihrem kurzen
+   Namen, über wie viele Scheiben sie rechnet, der Abstand und das Urteil („90 Tage über 7 von 13 · davor 2 Scheiben ·
+   Abstand +0,19 · zu wenige Scheiben“), dazu das „?“ der Kennzahl. Zählt auf einer Seite alles, steht nur ihre Zahl.
+   Warum die übrigen nicht zählen, sagt die Grundlage unter der Tabelle; je Seite und Grund wäre die Zeile am Telefon zu
+   lang. Bei zwei Scheiben klappt nichts auf. Markup: ein `button` mit `aria-expanded` und `aria-controls`, kein
+   `details`, denn die Zeile steht im Raster der Tabelle.
    **Scheiben ohne Einzelschüsse** brechen nichts: Bei zwei Scheiben stehen ihre Werte aus Summen da, ohne Vergleich
    Schuss für Schuss; der Satz oben sagt „Ein Vergleich Schuss für Schuss braucht Einzelschüsse auf beiden Scheiben.“,
    die Grundlage „A: nur Serien-Summen. Schuss für Schuss vergleicht Spiegel nur Einzelschüsse.“, eine „–“ in der
@@ -84,14 +91,15 @@ Fortschritt und am Desktop über einen Untereintrag. Der Vergleich aus dem Forts
    Schuss, 1 ohne Werte.“
 3. **Raster wie Scheibe und Fortschritt:** linksbündig, nicht zentriert; ab 768 px links das Bild, rechts Tabelle und
    Grundlage (`PAGE_COLUMNS`).
-4. **Verlauf und Zahlen bei zwei Zeiträumen** (31. Oktober 2026, Befund des Users am iPhone): Unter Bild und Tabelle
-   stehen wieder der Verlauf A gegen B (`PeriodChart` mit `compareRange`, Punkt 5) und die Kacheln „Zahlen über den
-   Zeitraum“ mit dem Wert von B (`PeriodTiles`), je mit „?“ wie im Fortschritt. Darüber eine Sprungleiste „Bild ·
-   Vergleich · Verlauf · Zahlen“ (`COMPARE_SECTIONS`, Anker `#picture`, `#comparison`, `#history`, `#numbers`; Wortlaut
-   vom User freigegeben). Beides gab es im Fortschritt, bis der Vergleich hierher zog. Der Server rechnet dafür in
-   `comparePageData` ein `periodModel` über dieselben Scheiben der Familie (A als Zeitraum, B schon aufgelöst als
-   `compareTo`, Art, Einschießen, Wertung und Kennzahl der Seite) und gibt `lightPeriodModel` weiter, ohne Schüsse.
-   Zwei Scheiben und Wettkampf/Training zeigen beides nicht.
+4. **Verlauf bei zwei Zeiträumen** (31. Oktober 2026, Befund des Users am iPhone; geändert am 29. November 2026):
+   Unter Bild und Tabelle steht der Verlauf A gegen B (`PeriodChart` mit `compareRange`, Punkt 5), mit „?“ wie im
+   Fortschritt. Darüber eine Sprungleiste „Bild · Zahlen · Verlauf“ (`COMPARE_SECTIONS`, Anker `#picture`, `#numbers`,
+   `#history`). Die Kacheln „Zahlen über den Zeitraum“ (`PeriodTiles`) standen bis zum 29. November 2026 unter dem
+   Verlauf. Sie fielen weg, weil jede Zahl doppelt stand, in der Tabelle und in den Kacheln. Was die Kacheln dazu sagten
+   (über wie viele Scheiben, das Urteil, das „?“), steht jetzt in der aufgeklappten Zeile. Die Tabelle ist der
+   Abschnitt „Zahlen“. Der Server rechnet für den Verlauf in `comparePageData` ein `periodModel` über dieselben Scheiben
+   der Familie (A als Zeitraum, B schon aufgelöst als `compareTo`, Art, Einschießen, Wertung und Kennzahl der Seite) und
+   gibt `lightPeriodModel` weiter, ohne Schüsse. Zwei Scheiben und Wettkampf/Training zeigen ihn nicht.
 5. **Der Verlauf über die Zeit** (7. November 2026, Befund des Users): Beide Zeiträume liegen übereinander auf der Zeit
    seit ihrem Beginn. Die Achse ist so lang wie der längere, ein kürzerer Vergleich endet früher. Beide Seiten sind
    gefüllte Punkte in ihrer Farbe wie im Bild (`SIDE_COLORS`, dunkler Saum), hohl heißt nur Probe, ein Ring außen
