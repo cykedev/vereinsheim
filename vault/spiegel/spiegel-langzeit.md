@@ -164,8 +164,9 @@ bleibt der eingebaute Vergleich.
     die Folgen, beste Form). Der Kopf der Karte nennt sie („Scheiben zu 40 Schuss“), die Zeilen heißen kurz („Beste
     Scheibe: 394 Ringe“). Eine Serie behält ihre Länge („Beste Serie zu 10 Schuss“).
   - Üblich ist die häufigste Schusszahl der Scheiben, die für Rekorde zählen, in den 365 Tagen vor heute, bei Gleichstand
-    die größere; ohne Scheibe in diesem Jahr über alle. Für Rekorde je Serie gilt ebenso die übliche Serienlänge. Der
-    Filter „Art“ ändert sie nicht (`usualShots` im Fachkern, eine Zahl für Fortschritt und Start).
+    die größere; ohne Scheibe in diesem Jahr über alle. Für Rekorde je Serie gilt ebenso die übliche Serienlänge. Weder
+    der Filter „Art“ noch „Einschießen mitzählen“ ändert sie, Einschießen zählt nie mit (`usualShots` im Fachkern, eine
+    Zahl für Fortschritt und Start).
   - Rekorde anderer Schusszahlen liegen zugeklappt unter „Andere Schusszahlen (20 Schuss: 6 Rekorde)“ mit voller
     Bezeichnung; offen, wenn darin ein neuer liegt. Jeder Rekord steht einmal.
   - „neu“ (ein Punkt in Gold, das Wort daneben) trägt ein Rekord aus dem gewählten Zeitraum, solange es auch ältere

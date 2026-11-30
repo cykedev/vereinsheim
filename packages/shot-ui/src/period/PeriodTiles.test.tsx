@@ -115,11 +115,13 @@ describe("Analyse über den Zeitraum", () => {
   it("vier Gruppen in ihrer Folge mit Titel und Satz, im Kopf die übliche Schusszahl", () => {
     const html = render(now)
     expect(groupsOf(html).map((g) => g.key)).toEqual(["result", "precision", "tens", "consistency"])
+    // die Gruppe als Überschrift unter der der Karte, ohne Namen am Abschnitt (keine Landmarke je Gruppe)
     expect(groupsOf(html)[0].html).toMatch(
-      /^<section data-record-group="result" aria-label="Ergebnis"[^>]*><p[^>]*><span[^>]*>Ergebnis<\/span><span[^>]*>Wie hoch du kommst\.<\/span><\/p>/
+      /^<section data-record-group="result" class="[^"]*"><h4[^>]*><span[^>]*>Ergebnis<\/span><span[^>]*>Wie hoch du kommst\.<\/span><\/h4>/
     )
+    expect(html).not.toMatch(/data-record-group="[^"]+" aria-label/)
     expect(groupsOf(html)[3].html).toContain("Wie gleichmäßig du schießt, nicht wie hoch.")
-    // der Kopf der Karte nennt die Schusszahl, die Zeilen darunter nicht mehr
+    // der Kopf der Karte nennt die Schusszahl, die Zeilen darunter nennen sie nicht
     expect(html).toMatch(
       /<h3[^>]*><span>Rekorde<\/span><span[^>]*>Scheiben zu 3 Schuss<\/span><\/h3>/
     )
@@ -146,8 +148,13 @@ describe("Analyse über den Zeitraum", () => {
     expect(top.some((key) => key.endsWith(":5"))).toBe(false)
     expect([...top, ...below].sort()).toEqual(all.map((r) => r.key).sort())
     expect(recordItems(html)).toHaveLength(all.length)
+    // Scheiben zu 5 Schuss und Serien zu 5 Schuss getrennt, die Serien beim Namen
+    const per = (kind: "card" | "series") =>
+      all.filter((r) => below.includes(r.key) && r.per === kind).length
+    const word = (n: number) => `${n} ${n === 1 ? "Rekord" : "Rekorde"}`
+    expect(per("card") + per("series")).toBe(below.length)
     expect(others?.[2]).toBe(
-      `Andere Schusszahlen (5 Schuss: ${below.length} ${below.length === 1 ? "Rekord" : "Rekorde"})`
+      `Andere Schusszahlen (5 Schuss: ${word(per("card"))}, Serien zu 5 Schuss: ${word(per("series"))})`
     )
     expect(others?.[3]).toContain("Bestes Ergebnis, Scheibe zu 5 Schuss: ")
     // ohne andere Schusszahl keine Liste darunter
@@ -177,7 +184,7 @@ describe("Analyse über den Zeitraum", () => {
     expect(allNew).not.toContain("data-record-new")
     expect(allNew).not.toContain("data-new")
     expect(allNew).not.toContain("Im Zeitraum kein neuer Rekord.")
-    // die eigene Liste der neuen gibt es nicht mehr
+    // keine eigene Liste der neuen: Sie stehen in ihrer Gruppe
     expect(html).not.toContain("data-records-new")
   })
 

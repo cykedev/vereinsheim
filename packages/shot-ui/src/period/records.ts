@@ -225,13 +225,23 @@ export function splitRecords(rows: readonly RecordRow[], usual: UsualShots): Rec
 export const usualHeading = (usual: UsualShots, words: PeriodWords = CARD_WORDS): string | null =>
   usual.shots === null ? null : `${words.many} zu ${usual.shots} Schuss`
 
-/** der Name der zugeklappten Liste: „Andere Schusszahlen (20 Schuss: 6 Rekorde, 60 Schuss: 1 Rekord)“ */
-export function othersSummary(others: readonly Pick<RecordRow, "shots">[]): string {
-  const counts = new Map<number, number>()
-  for (const { shots } of others)
-    if (shots !== null) counts.set(shots, (counts.get(shots) ?? 0) + 1)
-  const parts = [...counts]
-    .sort((a, b) => a[0] - b[0])
-    .map(([shots, n]) => `${shots} Schuss: ${n} ${n === 1 ? "Rekord" : "Rekorde"}`)
+/**
+ * der Name der zugeklappten Liste: „Andere Schusszahlen (20 Schuss: 6 Rekorde, Serien zu 5 Schuss: 1 Rekord)“; Scheiben
+ * vor Serien, je nach Schusszahl. Eine Serie heißt beim Namen, denn „5 Schuss“ allein läse sich als Scheibe zu fünf
+ */
+export function othersSummary(others: readonly Pick<RecordRow, "per" | "shots">[]): string {
+  const counts = new Map<string, { per: "card" | "series"; shots: number; n: number }>()
+  for (const { per, shots } of others) {
+    if (per === null || shots === null) continue
+    const key = `${per}:${shots}`
+    const entry = counts.get(key) ?? { per, shots, n: 0 }
+    counts.set(key, { ...entry, n: entry.n + 1 })
+  }
+  const parts = [...counts.values()]
+    .sort((a, b) => (a.per === b.per ? a.shots - b.shots : a.per === "card" ? -1 : 1))
+    .map(
+      ({ per, shots, n }) =>
+        `${per === "series" ? "Serien zu " : ""}${shots} Schuss: ${n} ${n === 1 ? "Rekord" : "Rekorde"}`
+    )
   return `Andere Schusszahlen (${parts.join(", ")})`
 }

@@ -159,8 +159,8 @@ export interface PeriodModel {
   newest: string | null
   records: PeriodRecords
   /**
-   * übliche Schusszahl und Serienlänge der Familie (`itemUsual`): über alle Arten und die 365 Tage vor heute, nicht über
-   * den Zeitraum der Seite; ihre Rekorde stehen oben
+   * übliche Schusszahl und Serienlänge der Familie (`itemUsual`): über alle Arten und die 365 Tage vor heute, ohne
+   * Einschießen, nicht über den Zeitraum der Seite; ihre Rekorde stehen oben
    */
   usual: UsualShots
   summary: {
@@ -532,7 +532,8 @@ export function periodModel(input: {
     calendar,
     newest: perShot.at(-1)?.id ?? null,
     records,
-    usual: itemUsual(input.items, scoring, nowMs, { includeWarmup: state.includeWarmup }),
+    // ohne Einschießen, auch mit dem Schalter: eine Zahl für Start und Fortschritt, gleich bei jedem Filter
+    usual: itemUsual(input.items, scoring, nowMs),
     summary: {
       mean: pooledValue(perShot, inScoring(summaryMetric, scoring)),
       cards: perShot.length,

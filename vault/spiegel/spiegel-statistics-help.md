@@ -604,14 +604,14 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
   Schuss“), denn 40 und 60 Schuss sind nicht vergleichbar. Die beste Serie und die Zehner einer
   Serie gelten je Serienlänge („Serie zu 10 Schuss“).
 - *So liest du es:* Oben stehen die Rekorde deiner üblichen Schusszahl. Das ist die Schusszahl, die
-  du in den letzten 365 Tagen am häufigsten geschossen hast, Training und Wettkampf zusammen. Der
-  Kopf der Karte nennt sie („Scheiben zu 40 Schuss“). Rekorde ohne Schusszahl stehen auch oben, etwa
-  der beste Teiler. Rekorde mit anderer Schusszahl liegen zugeklappt unter „Andere Schusszahlen“.
-  Ein goldener Punkt mit „neu“ heißt: Der Rekord stammt aus dem gewählten Zeitraum. Liegt jeder
-  Rekord im Zeitraum, steht die Marke nicht. Bei Gleichstand bleibt der frühere Rekord, denn er hat
-  ihn zuerst gesetzt. Rekorde gibt es je Wertung (Zehntel oder ganze Ringe) und wahlweise nur für
-  Training oder nur für Wettkampf; sie gelten über alle deine Scheiben, nicht nur über den gewählten
-  Zeitraum.
+  du in den letzten 365 Tagen am häufigsten geschossen hast, Training und Wettkampf zusammen, ohne
+  Einschießen. Der Kopf der Karte nennt sie („Scheiben zu 40 Schuss“). Rekorde ohne Schusszahl
+  stehen auch oben, etwa der beste Teiler. Rekorde mit anderer Schusszahl liegen zugeklappt unter
+  „Andere Schusszahlen“. Ein goldener Punkt mit „neu“ heißt: Der Rekord stammt aus dem gewählten
+  Zeitraum. Liegt jeder Rekord im Zeitraum, steht die Marke nicht. Bei Gleichstand bleibt der
+  frühere Rekord, denn er hat ihn zuerst gesetzt. Rekorde gibt es je Wertung (Zehntel oder ganze
+  Ringe) und wahlweise nur für Training oder nur für Wettkampf; sie gelten über alle deine Scheiben,
+  nicht nur über den gewählten Zeitraum.
 - *Vorsicht:* Es zählen nur abgeschlossene, vollständige Scheiben. Nicht zählen Scheiben nur aus dem
   Ausdruck, neu gewertete, von dir ausgenommene und jede mit einem verdächtigen Schuss in der
   Wertung. Ein Training ganz im Probe-Modus zählt mit, seine Probe gilt wie Wertung, in Serien zu

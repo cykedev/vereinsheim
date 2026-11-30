@@ -158,16 +158,16 @@ export function RecordsCard({
           <div className="@container">
             <div className="grid gap-x-8 gap-y-4 @min-[52rem]:grid-cols-2">
               {groups.map(({ group, rows: top }) => (
+                // ohne Namen keine Landmarke: vier je Karte wären zu viele; die Überschrift trägt die Gruppe
                 <section
                   key={group.key}
                   data-record-group={group.key}
-                  aria-label={group.title}
                   className="grid content-start gap-1"
                 >
-                  <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+                  <h4 className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-normal">
                     <span className="font-semibold">{group.title}</span>
                     <span className="text-muted-foreground">{group.lead}</span>
-                  </p>
+                  </h4>
                   <ul className={list}>{top.map((r) => row(r, r.short))}</ul>
                 </section>
               ))}

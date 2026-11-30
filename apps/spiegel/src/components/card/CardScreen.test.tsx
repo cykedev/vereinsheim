@@ -71,11 +71,10 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
       fetch: { hex: "ff914420", printouts: [], request: null },
     })
     expect(html).toContain("data-result-actions")
-    // die Wertung als Chip in Worten in der Zeile der Schusszahl, nicht mehr als Kreis neben dem Pokal
+    // die Wertung als Chip in Worten in der Zeile der Schusszahl, nicht neben dem Pokal
     expect(html).toMatch(
       /<div data-result-scoring="true"[^>]*><button type="button" aria-label="Wertung: [^"]+ umstellen"[^>]*data-scoring-chip=""[^>]*>[\s\S]*?<\/svg>(Zehntel|Ganze Ringe)<\/button><\/div>/
     )
-    expect(html).not.toContain("data-scoring-toggle")
     expect(html).not.toMatch(/data-result-actions[^>]*>(?:(?!<\/div>)[\s\S])*data-scoring-chip/)
     expect(html).toContain('data-printed-id="ff914420"')
     expect(html).toContain("data-card-actions")

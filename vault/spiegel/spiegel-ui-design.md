@@ -37,7 +37,7 @@ Start · Scheiben · **Scannen** (Meyton-QR, in der Mitte) · Fortschritt · Pro
 |---|---|
 | Start | „Offen (n)“ zum Bestätigen, der letzte Abend groß, neue Rekorde, Form der letzten 90 Tage ([[spiegel-navigation]]) |
 | Scheiben | Liste nach Abend, eine Familie (Pflicht), Hinweis auf andere Familien am Abend-Kopf, Filter nach Art, Liste und Merkmal; die Auswahl mehrerer Scheiben ist offen |
-| Scheibe (Session-Detail) | Kopf mit Disziplin, Art, Liste, Tag und Zeit und den wichtigsten Beobachtungen; Ergebnis mit den Kreisen für Art und Wertung; Trefferbild mit Schaltern in den Ecken (Ausschnitt Gruppe/Scheibe, übrige blass/aus, Schwerpunkt, Streukreis, Ellipse, Nummern); Serien als kleine Scheiben im gleichen Maßstab; Ablesung; Schusstabelle (Wert, Abstand zum vorigen Schuss); Analyse; „Scheibe löschen“. Offen: Wiedergabe, Original-PDF, Merkmale an der Scheibe, der Abstand der Kacheln zum Schnitt der bis zu fünf Scheiben davor ([[spiegel-navigation]]) |
+| Scheibe (Session-Detail) | Kopf mit Disziplin, Art, Liste, Tag und Zeit und den wichtigsten Beobachtungen; Ergebnis mit dem Kreis der Art und dem Chip der Wertung; Trefferbild mit Schaltern in den Ecken (Ausschnitt Gruppe/Scheibe, übrige blass/aus, Schwerpunkt, Streukreis, Ellipse, Nummern); Serien als kleine Scheiben im gleichen Maßstab; Ablesung; Schusstabelle (Wert, Abstand zum vorigen Schuss); Analyse; „Scheibe löschen“. Offen: Wiedergabe, Original-PDF, Merkmale an der Scheibe, der Abstand der Kacheln zum Schnitt der bis zu fünf Scheiben davor ([[spiegel-navigation]]) |
 | Vergleichen | eigene Seite unter Fortschritt, nicht in der Navigation: A gegen B (Scheibe, Zeitraum, Art, später Ort und Merkmal), Antwort als Satz, Trefferbild beider Gruppen ([[spiegel-vergleichen]]); bis sie steht, ist Zeitraum gegen Zeitraum in den Fortschritt eingebaut ([[spiegel-langzeit]]) |
 | Fortschritt | Seite eines Zeitraums wie die einer Scheibe: Verlauf, Liste der Scheiben, Zahlen, Analyse, Rekorde, Kalender ([[spiegel-langzeit]]) |
 | Profil | Zustimmung per Sportpass, Darstellung, Papierkorb (30 Tage), Passwort, Abmelden; für Admins auf dem Telefon oben die Bereiche des Admins. Freigaben, Export und Löschen des Kontos fehlen noch |
@@ -46,7 +46,7 @@ Start · Scheiben · **Scannen** (Meyton-QR, in der Mitte) · Fortschritt · Pro
 ## Wertung: ganze Ringe oder Zehntel
 
 - **Überall umschaltbar:** Wo ein Wert steht (Schuss, Serie, Scheibe, Kacheln, Verläufe, Rekorde, Vergleiche), lässt er sich zwischen ganzen Ringen und Zehnteln umschalten. Der Schalter ist immer erreichbar: überall als Chip in Worten („Ganze Ringe“, „Zehntel“): auf der Seite einer Scheibe neben der Schusszahl, auf Start am Ø des Abends, in Liste und Fortschritt in der Zeile der Filter ([[spiegel-navigation]] „Art als Symbol, Wertung in Worten“).
-- **Jede Scheibe und jede Familie hat ihre Wertung:** die Scheibe die gewählte, sonst die Wertung der Disziplin (Training und Wettkampf), sonst die wie am Stand, ohne alles Zehntel; die Familie für die Schnitte in Liste, Start und Fortschritt die gewählte, sonst die häufigste ihrer Scheiben. Umschalten speichert ([[spiegel-navigation]], „Wertung je Scheibe und je Familie“). „Amtlich“ nennt der Kreis die Wertung der Disziplin in Namen und Tooltip nur im Wettkampf.
+- **Jede Scheibe und jede Familie hat ihre Wertung:** die Scheibe die gewählte, sonst die Wertung der Disziplin (Training und Wettkampf), sonst die wie am Stand, ohne alles Zehntel; die Familie für die Schnitte in Liste, Start und Fortschritt die gewählte, sonst die häufigste ihrer Scheiben. Umschalten speichert ([[spiegel-navigation]], „Wertung je Scheibe und je Familie“). „Amtlich“ nennt der Chip die Wertung der Disziplin in Namen und Tooltip nur im Wettkampf.
 - Wo Platz ist, steht die andere Wertung klein daneben („10 · 10,5 in Zehnteln“).
 - **Fehlen die Zehntel** (Ganzring-Ausdruck ohne Lage), zeigt die Zehntel-Ansicht „–“ mit Grund, keine Schätzung (SF-18).
 - Rekorde und Verläufe laufen je Wertung getrennt.
@@ -103,7 +103,7 @@ unter `@vereinsheim/shot-ui/layout/*` und `readout/*`.
   erste, sonst rutscht die Scheibe unter die untere Leiste) und „Alle Beobachtungen ›“; ab 768 px im Raster der Seite
   über der Scheibe (`PAGE_COLUMNS`).
 - **Ergebnis** (`CardResult`): groß, darunter die Schusszahl wie am Ausdruck („40 Schuss“), Zehner, Innenzehner und
-  bester Teiler, rechts in der Zeile der Zahl die Kreise für Art und Wertung; alles über die ganze Scheibe. Auf dem
+  bester Teiler, rechts neben der Zahl der Kreis der Art, rechts neben der Schusszahl der Chip der Wertung; alles über die ganze Scheibe. Auf dem
   Telefon im Kopf (erster Bildschirm), ab 768 px als Box rechts über der Ablesung. Eine eigene Übersicht daneben gibt
   es nicht, sie wiederholte Ergebnis und Schusszahl.
 - **Sprungleiste** (`SectionNav`) unter dem Kopf, klebt oben: „Scheibe · Schüsse · Analyse“ als Anker (einen

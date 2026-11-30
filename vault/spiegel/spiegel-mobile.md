@@ -87,7 +87,7 @@ lang wirkt: die Analyse als eigene Ansicht.
   passt nur die Scheibe allein). Rechts reicht die Schusstabelle bis zur Unterkante der Serien und scrollt in sich, so
   steht die obere Hälfte der Seite wie ein Bildschirm da.
 - **Ergebnis als Box, Kopf im Raster:** Ab 768 px steht das Ergebnis (Schusszahl, Zehner, Innenzehner, bester
-  Teiler, die Kreise für Art und Wertung) als Box rechts über der Ablesung, der Kopf mit Titel und Beobachtungen über
+  Teiler, der Kreis der Art und der Chip der Wertung) als Box rechts über der Ablesung, der Kopf mit Titel und Beobachtungen über
   der Scheibe; eine eigene Übersicht gibt es nicht, die Ablesung ist eine Zeile ohne x/y. Auf dem Telefon steht das
   Ergebnis im Kopf, damit es auf dem ersten Bildschirm steht.
 - **Nichts angeschnitten:** Die Schalter der Scheibe liegen als runde Knöpfe in den Ecken der Scheibe, wie an einer

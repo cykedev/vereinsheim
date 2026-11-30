@@ -147,9 +147,15 @@ describe("Oben die übliche Schusszahl, darunter die anderen", () => {
     expect(usualHeading(USUAL)).toBe("Scheiben zu 40 Schuss")
     expect(usualHeading({ shots: null, series: null })).toBeNull()
     const { others } = splitRecords(rows, USUAL)
+    // Scheiben vor Serien, eine Serie beim Namen
     expect(othersSummary(others)).toBe(
-      "Andere Schusszahlen (5 Schuss: 3 Rekorde, 20 Schuss: 7 Rekorde)"
+      "Andere Schusszahlen (20 Schuss: 7 Rekorde, Serien zu 5 Schuss: 3 Rekorde)"
     )
-    expect(othersSummary([{ shots: 20 }])).toBe("Andere Schusszahlen (20 Schuss: 1 Rekord)")
+    expect(othersSummary([{ per: "card", shots: 20 }])).toBe(
+      "Andere Schusszahlen (20 Schuss: 1 Rekord)"
+    )
+    expect(othersSummary([{ per: "series", shots: 5 }])).toBe(
+      "Andere Schusszahlen (Serien zu 5 Schuss: 1 Rekord)"
+    )
   })
 })

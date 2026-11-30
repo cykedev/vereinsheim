@@ -126,7 +126,7 @@ describe("Modell der Seite: Zeitraum, Werte, Ergebnis", () => {
     expect(model([]).usual).toEqual({ shots: null, series: null })
   })
 
-  it("Einschießen zählt für die übliche Schusszahl nur mit dem Schalter", () => {
+  it("Einschießen zählt für die übliche Schusszahl nie, auch nicht mit dem Schalter (wie auf Start)", () => {
     const tens = (n: number) => Array.from({ length: n }, () => 100)
     const items = [
       item(periodCard("a", 3, tens(40))),
@@ -134,7 +134,7 @@ describe("Modell der Seite: Zeitraum, Werte, Ergebnis", () => {
       warm(periodCard("w2", 5, tens(10), { probe: true })),
     ]
     expect(modelOf(items).usual.shots).toBe(40)
-    expect(modelOf(items, { includeWarmup: true }).usual.shots).toBe(10)
+    expect(modelOf(items, { includeWarmup: true }).usual.shots).toBe(40)
   })
 })
 

@@ -466,7 +466,7 @@ Eine eigene Scheibe lässt sich per Link zeigen, ohne dass die andere Seite ein 
   Geräts) und „Teilen beenden“ (`cardShareStop`). Ein Link je Scheibe, ohne Ablauf; die UUID kommt aus `randomUUID()`
   und steht an der Scheibe (`Card.shareId`, `sharedAt`).
 - **Die geteilte Seite** (`src/app/share/[shareId]`, frei in `proxy.ts`) ist die Seite einer Scheibe mit `own={null}`:
-  ohne Rahmen der App, Rückweg, Blättern, Kreise für Art und Wertung und ohne den Kasten „Diese Scheibe“. Sie öffnet in
+  ohne Rahmen der App, Rückweg, Blättern, den Kreis der Art, den Chip der Wertung und ohne den Kasten „Diese Scheibe“. Sie öffnet in
   der Wertung der Scheibe; Ebenen, Ausschnitt, Serie, Schuss, Lineal, Reiter, Sprungleiste und Hilfe gehen, ändern aber
   nur die Ansicht. Die Adresse bleibt die des Links, nur der Anker des Reiters wechselt. `noindex`, kein Referrer.
 - **Wann der Link nicht geht** (Hinweis aus `not-found.tsx`, 404): Teilen beendet, Scheibe gelöscht (`deleteCard`
@@ -490,8 +490,8 @@ automatisch gespeichert.
   In ihr rechnen in der Liste Ø und Abstand, auf Start jeder Block (Ø des Abends, Schnitt, Band, Verlauf, Rekorde) und
   die Form, der Fortschritt.
 - **Vorn in Liste und Start** steht die Wertung der Scheibe, in der Liste fett und im Namen des Links. Die große Zahl
-  auf Start zeigt die Wertung ihres Blocks im Kreis daneben, weil Blöcke verschiedener Familien verschieden rechnen
-  können.
+  auf Start zeigt die Wertung ihres Blocks als Chip in Worten (schmal unter, breit neben der Zahl), weil Blöcke
+  verschiedener Familien verschieden rechnen können.
 - **Jedes Umschalten ist eine Wahl:** Jedes Tippen stellt um; wer einmal hin und zurück tippt, hat die Wertung gewählt,
   und die Scheibe folgt danach nicht mehr der Vorgabe ihrer Art. Einen Weg zurück zur Vorgabe gibt es nicht, und er ist
   nicht vorgesehen.

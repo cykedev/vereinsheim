@@ -68,7 +68,7 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
     expect(rings).toMatch(/<\/svg>Ganze Ringe<\/button>$/)
     expect(rings).toContain('aria-label="Wertung: ganze Ringe, auf Zehntel umstellen"')
     expect(rings).toContain('title="Ganze Ringe"')
-    // kein Zeichen, das sich nicht erklärt: weder die 1 noch der Bruch des früheren Kreises
+    // kein Zeichen, das sich nicht erklärt: weder eine 1 noch ein Bruch
     expect(rings).not.toMatch(/>1<|1\/10|diagonal-fractions/)
     expect(decimal).not.toMatch(/>1<|1\/10|diagonal-fractions/)
   })
