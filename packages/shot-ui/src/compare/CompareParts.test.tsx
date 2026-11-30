@@ -165,7 +165,10 @@ describe("CompareTable", () => {
     expect(html).toMatch(/data-compare-row="result.decimalMean".*?data-gold="true"[^>]*>9,20/)
     expect(html).toContain("(klar besser)")
     expect(html).toContain('title="Ohne Lage der Schüsse."')
-    expect(html).toContain('data-help="zeitraum-vergleich"')
+    expect(html).toContain(
+      'aria-label="Erklärung: Zahlen im Vergleich" data-help="zeitraum-vergleich"'
+    )
+    expect(html).not.toContain("Erklärung: Erklärung:")
     expect(html).toContain('data-help="lage-vergleich"')
     expect(html).toContain("Gold heißt: ein klarer Unterschied")
     expect(html).not.toContain("Alle Kennzahlen")
@@ -177,6 +180,75 @@ describe("CompareTable", () => {
     expect(html).toMatch(/grid-cols-\[minmax\(0,1fr\)_(\d+rem)_\1\]/)
     expect(html).toMatch(/Ø je Schuss<span[^>]*>Ringe<\/span>/)
     expect(html).toMatch(/data-compare-row="position" class="[^"]*flex[^"]*justify-between/)
+  })
+
+  it("bei Gruppen ist jede Zeile ein Knopf, der darunter ein Feld aufklappt; kein details", () => {
+    const html = renderToStaticMarkup(h(CompareTable, { model: MODEL, onHelp: noop }))
+    expect(html).not.toContain("<details")
+    const rows = [
+      ...html.matchAll(
+        /<div data-compare-row="([^"]+)"[^>]*><button type="button" aria-expanded="(true|false)" aria-controls="([^"]+)"[^>]*>([\s\S]*?)<\/button><div id="([^"]+)" data-compare-detail="true"( hidden="")?[^>]*>([\s\S]*?)<\/div><\/div>/g
+      ),
+    ].map((m) => ({
+      key: m[1],
+      expanded: m[2],
+      controls: m[3],
+      id: m[5],
+      hidden: m[6] !== undefined,
+      field: m[7],
+    }))
+    expect(rows.map((r) => r.key)).toEqual(["result.decimalMean", "group.sigma"])
+    for (const r of rows) {
+      // zu: das Feld steht im Markup, versteckt; der Knopf zeigt auf genau dieses Feld
+      expect(r.expanded, r.key).toBe("false")
+      expect(r.hidden, r.key).toBe(true)
+      expect(r.controls, r.key).toBe(r.id)
+    }
+    // die Ids sind je Zeile verschieden
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length)
+    // die Lage bleibt eine Zeile ohne Knopf
+    expect(html).toMatch(/data-compare-row="position"[^>]*><span/)
+  })
+
+  it("aufgeklappt: über wie viele Scheiben, Abstand, Urteil und das „?“ der Kennzahl", () => {
+    const html = renderToStaticMarkup(
+      h(CompareTable, { model: MODEL, onHelp: noop, defaultOpen: ["group.sigma"] })
+    )
+    const sigma = html.slice(html.indexOf('data-compare-row="group.sigma"'))
+    const field =
+      /<div id="[^"]+" data-compare-detail="true"( hidden="")?[^>]*>([\s\S]*?)<\/div>/.exec(sigma)
+    expect(field?.[1]).toBeUndefined()
+    expect(sigma).toMatch(/<button type="button" aria-expanded="true"/)
+    expect(field?.[2]).toContain(
+      "über 16 von 22 Scheiben · 6 ohne Lage je Schuss · Abstand +0,20 · deutlich schwächer"
+    )
+    // das „?“ der Kennzahl steht im Feld, nicht im Knopf der Zeile
+    expect(field?.[2]).toContain('aria-label="Erklärung: Streuung" data-help="praezision-sigma"')
+    expect(sigma.slice(0, sigma.indexOf("</button>"))).not.toContain("data-help")
+    // die übrigen bleiben zu
+    const mean = html.slice(
+      html.indexOf('data-compare-row="result.decimalMean"'),
+      html.indexOf('data-compare-row="group.sigma"')
+    )
+    expect(mean).toMatch(/aria-expanded="false"/)
+    expect(mean).toMatch(/data-compare-detail="true" hidden=""/)
+  })
+
+  it("zwei Scheiben: keine Zeile klappt auf", () => {
+    const cards: CompareModel = {
+      ...MODEL,
+      unit: "shot",
+      type: "cards",
+      result: { ...MODEL.result, basis: null },
+      spread: { ...MODEL.spread, basis: null },
+      metrics: MODEL.metrics.map((row) => ({ ...row, basis: null })),
+    }
+    const html = renderToStaticMarkup(
+      h(CompareTable, { model: cards, onHelp: noop, defaultOpen: ["group.sigma"] })
+    )
+    expect(html).not.toContain("aria-expanded")
+    expect(html).not.toContain("data-compare-detail")
+    expect(html).toMatch(/data-compare-row="result.decimalMean"[^>]*><span/)
   })
 
   it("zwei Scheiben: die Hilfe des Schussvergleichs", () => {
