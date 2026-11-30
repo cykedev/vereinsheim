@@ -1744,7 +1744,7 @@ async function language(page: Page) {
     ["/cards", "main"],
     [
       "/progress",
-      '[data-period-header], [data-result-box], [data-period-tile], [data-card-readout], #card-list, [data-section="history"]',
+      '[data-period-header], [data-result-box], [data-period-tile], [data-card-readout], #card-list, [data-section="history"], [data-card="dein-muster"]',
     ],
   ] as const) {
     await page.goto(`${BASE}${path}`)
@@ -1779,8 +1779,8 @@ async function language(page: Page) {
     return $$("[data-period-picker] legend").some((l) => txt(l) === "Vergleichen mit") })()`)
   check("Fortschritt: kein „Vergleichen mit“ im Blatt Filter", !picker)
   await page.goto(`${BASE}/progress`)
-  // die Reiter Präzision und Lage der Analyse, mit dem Trefferbild geladen
-  for (const label of ["Präzision", "Lage"]) {
+  // die Reiter Ergebnis, Präzision und Lage der Analyse (der Überblick ist offen), mit dem Trefferbild geladen
+  for (const label of ["Ergebnis", "Präzision", "Lage"]) {
     await page.click(`tab(${JSON.stringify(label)})`, { settle: 300 })
     await page.waitFor(
       `$$("[data-card]", analysis()).every((c) => !c.textContent.includes("gerechnet"))`,
@@ -1794,6 +1794,129 @@ async function language(page: Page) {
     missing.length === 0,
     missing.join(", ")
   )
+}
+
+/** Zustand von „Dein Muster“ auf Start: Karte, Sätze oder Grund, „?“, Weg in den Fortschritt, seitliches Scrollen */
+const startPatternState = () => `(() => {
+  const card = $("[data-own-pattern]")
+  return { state: card?.dataset.ownPattern ?? null,
+    sentences: card ? $$("[data-own-pattern-sentence]", card).length : 0,
+    reason: !!(card && $("[data-own-pattern-reason]", card)),
+    help: !!(card && $('[data-help="dein-muster"]', card)),
+    link: card ? ($("a[data-own-pattern-link]", card)?.getAttribute("href") ?? null) : null,
+    side: document.documentElement.scrollWidth <= innerWidth && innerWidth === Math.round(visualViewport.width) }
+})()`
+
+/**
+ * „Dein Muster“: auf Start die Karte mit höchstens drei Sätzen (oder dem Satz, was fehlt), „?“ und dem Weg in den
+ * Fortschritt mit Trefferbild; im Fortschritt die Zeile im Kopf, „Ansehen“ öffnet den Reiter „Überblick“ und zeigt die
+ * Analyse. Die Zeile ist mit und ohne Muster gleich hoch, bei 390 und 1280 px. Kein seitliches Scrollen bei 390 px.
+ */
+async function ownPatternChecks(page: Page) {
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 900],
+  ] as const) {
+    await page.viewport(width, height)
+    await page.goto(`${BASE}/`)
+    const start = await page.ev<{
+      state: string | null
+      sentences: number
+      reason: boolean
+      help: boolean
+      link: string | null
+      side: boolean
+    }>(startPatternState())
+    check(
+      `${width} px Start: „Dein Muster“ mit Sätzen oder dem Satz, was fehlt, „?“ und dem Weg zum Trefferbild`,
+      (start.state === "ready"
+        ? start.sentences >= 1 && start.sentences <= 3
+        : start.state === "few" && start.reason) &&
+        start.help &&
+        !!start.link?.startsWith("/progress") &&
+        start.link.includes("show=target"),
+      start
+    )
+    if (width < 768) check(`${width} px Start: kein seitliches Scrollen`, start.side, "")
+  }
+
+  // das „?“ öffnet die Erklärung als Blatt
+  await page.click(`$('[data-own-pattern] [data-help="dein-muster"]')`, { settle: 300 })
+  const sheetTitle = await page.ev<string>(`txt($("h2", sheet()))`)
+  check(
+    "Start: das „?“ an „Dein Muster“ öffnet seine Erklärung",
+    sheetTitle === "Dein Muster",
+    sheetTitle
+  )
+  await page.click(`button("Schließen", sheet())`, { settle: 300 })
+
+  // der Weg führt ins Trefferbild der letzten 90 Tage
+  await page.click(`$("a[data-own-pattern-link]")`, { settle: 800 })
+  const landed = await page.waitFor(
+    `location.pathname === "/progress" && !!$("[data-pattern-panel]")`,
+    15_000
+  )
+  check(
+    "Start: „Im Fortschritt ansehen“ öffnet den Fortschritt mit dem Trefferbild",
+    landed,
+    await page.ev(`location.pathname + location.search`)
+  )
+
+  // im Fortschritt: „Ansehen“ im Kopf öffnet den Überblick und zeigt die Analyse
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 900],
+  ] as const) {
+    await page.viewport(width, height)
+    await page.goto(`${BASE}/progress#result`)
+    await page.waitFor(`activeTab() === "Ergebnis"`, 5_000)
+    await page.ev(`scrollTo(0, 0)`)
+    await page.click(`$("[data-own-pattern-open]")`, { scroll: false, settle: 600 })
+    const opened = await page.ev<{ tab: string; hash: string; top: number; card: boolean }>(`({
+      tab: activeTab(), hash: location.hash,
+      top: Math.round($("#analysis").getBoundingClientRect().top),
+      card: !!card("dein-muster") })`)
+    check(
+      `${width} px Fortschritt: „Ansehen“ im Kopf öffnet den Überblick mit „Dein Muster“ und zeigt die Analyse`,
+      opened.tab === "Überblick" &&
+        opened.hash === "#overview" &&
+        opened.card &&
+        opened.top >= -2 &&
+        opened.top < 200,
+      opened
+    )
+  }
+
+  // die Zeile im Kopf ist mit und ohne Muster gleich hoch: Zeiträume ab zehn und unter zehn Scheiben
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 900],
+  ] as const) {
+    await page.viewport(width, height)
+    const seen: Record<string, { range: string; height: number }> = {}
+    for (const range of ["all", "12m", "6m", "90d", "30d"]) {
+      await page.goto(`${BASE}/progress?range=${range}`)
+      const line = await page.ev<{ state: string; height: number } | null>(`(() => {
+        const el = $("[data-pattern-line]"); if (!el) return null
+        return { state: card("dein-muster")?.querySelector("[data-own-pattern-reason]") ? "few" : "ready",
+          height: Math.round(el.getBoundingClientRect().height) }
+      })()`)
+      if (line && !seen[line.state]) seen[line.state] = { range, height: line.height }
+    }
+    const both = seen.ready && seen.few
+    check(
+      `${width} px Fortschritt: die Zeile „Dein Muster“ ist mit und ohne Muster gleich hoch`,
+      !!both && seen.ready.height === seen.few.height,
+      both ? seen : `nur ${Object.keys(seen).join(", ") || "keiner"} (nicht belegt)`
+    )
+  }
+
+  await page.viewport(390, 844)
+  await page.goto(`${BASE}/progress`)
+  const side = await page.ev<boolean>(
+    `document.documentElement.scrollWidth <= innerWidth && innerWidth === Math.round(visualViewport.width)`
+  )
+  check("390 px Fortschritt mit dem Überblick: kein seitliches Scrollen", side, "")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1975,7 +2098,8 @@ async function progress(page: Page) {
     [1440, 1400],
   ] as const) {
     await page.viewport(width, height)
-    await page.goto(`${BASE}/progress`)
+    // die Rekorde stehen im Reiter „Ergebnis“; die Analyse öffnet sonst mit dem Überblick
+    await page.goto(`${BASE}/progress#result`)
     const record = await page.ev<string | null>(`(() => {
       const chosen = (${READOUT})?.dataset.cardReadout
       const row = $$("[data-records-new] [data-record]").find((r) => r.dataset.recordCard !== chosen)
@@ -3266,6 +3390,7 @@ async function main() {
     await section("Fortschritt", () => progress(page))
     await section("Einschießen", () => warmup(page))
     await section("Trefferbild über den Zeitraum", () => periodPattern(page))
+    await section("Dein Muster", () => ownPatternChecks(page))
     await section("Vergleichen", () => compare(page, href))
     await section("Reiter", () => tabBars(page))
     await section("Detailtiefen", () => detailLevels(page, href))
