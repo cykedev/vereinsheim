@@ -9,10 +9,13 @@ import {
   formatWeekdayDay,
 } from "@vereinsheim/lib/format"
 
-import { directionName, formatValue } from "../format"
+import { directionName, formatSigned, formatValue } from "../format"
+import { basisLine, type Basis } from "../period/basis"
 import { PREVIOUS_LABEL, type DateRange, type PeriodChoice } from "../period/calendar"
 import { LEGEND_OUTLINES } from "../period/patternWords"
+import { verdictText } from "../period/sentence"
 import type { CardKind } from "../period/state"
+import { CARD_WORDS, countOf } from "../period/words"
 import type { CompareModel, CompareRow, SideName } from "./model"
 
 /** die drei Arten des Vergleichs, wie das Segment oben sie nennt */
@@ -159,6 +162,39 @@ export function goldSide(row: CompareRow): "a" | "b" | null {
   if (!c || c.test === null || c.verdict === "unclear" || row.better === "none") return null
   const aHigher = c.verdict === "higher"
   return aHigher === (row.better === "higher") ? "a" : "b"
+}
+
+/**
+ * Was eine Zeile aufgeklappt sagt: über wie viele Scheiben beider Seiten der Vergleich rechnet und warum die übrigen
+ * nicht zählen, der Abstand A − B und das Urteil in Alltagsworten („über 7 von 13 Scheiben · 6 ohne Lage je Schuss ·
+ * Abstand +0,19 · zu wenige Scheiben“). Zählen alle, nur ihre Zahl („über 13 Scheiben“). Bei zwei Scheiben null: Dort
+ * gibt es nichts aufzuklappen.
+ */
+export function rowDetail(row: CompareRow): string | null {
+  if (!row.basis) return null
+  const { a, b } = row.basis
+  const both: Basis = {
+    counted: a.counted + b.counted,
+    of: a.of + b.of,
+    missing: [...a.missing, ...b.missing].reduce<Basis["missing"]>((all, m) => {
+      const same = all.find((x) => x.reason === m.reason)
+      return same
+        ? all.map((x) => (x === same ? { ...x, count: x.count + m.count } : x))
+        : [...all, m]
+    }, []),
+  }
+  const head =
+    both.counted === both.of && both.counted > 0
+      ? `über ${countOf(both.counted, CARD_WORDS)}`
+      : basisLine(both)
+  const c = row.comparison
+  return [
+    head,
+    c ? `Abstand ${formatSigned(c.delta, row.decimals)}` : null,
+    c ? verdictText(c, row.better) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 }
 
 /** liegen die Mitten klar auseinander? Dann steht der Abstand in Gold */

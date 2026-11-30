@@ -2,6 +2,7 @@ import type { PeriodComparison } from "@vereinsheim/shot-core/analysis"
 import { forbiddenIn } from "@vereinsheim/lib/wording"
 import { describe, expect, it } from "vitest"
 
+import type { Basis } from "../period/basis"
 import type { CompareModel, CompareRow } from "./model"
 import {
   basisText,
@@ -17,6 +18,7 @@ import {
   positionValue,
   positionClear,
   problemText,
+  rowDetail,
   tableNote,
   goldSide,
 } from "./words"
@@ -332,6 +334,63 @@ describe("Zeilen, Grundlage, Bild", () => {
       ),
     ]
     expect(forbiddenIn(texts)).toEqual([])
+  })
+
+  it("eine Zeile aufgeklappt: Grundlage beider Seiten, Abstand und Urteil", () => {
+    const basis = (counted: number, of: number, missing: Basis["missing"] = []): Basis => ({
+      counted,
+      of,
+      missing,
+    })
+    const few = { ...comparison(0.19, "unclear"), test: null }
+    // der Wortlaut aus dem Plan: 7 von 13 zählen, 6 ohne Lage je Schuss
+    expect(
+      rowDetail({
+        ...row("group.sigma", "lower", few),
+        basis: {
+          a: basis(3, 7, [{ reason: "noPositions", count: 4 }]),
+          b: basis(4, 6, [{ reason: "noPositions", count: 2 }]),
+        },
+      })
+    ).toBe("über 7 von 13 Scheiben · 6 ohne Lage je Schuss · Abstand +0,19 · zu wenige Scheiben")
+    // alle zählen: nur ihre Zahl; ein Urteil in Alltagsworten
+    expect(
+      rowDetail({
+        ...row("result.decimalMean", "higher", comparison(0.2, "higher")),
+        basis: { a: basis(7, 7), b: basis(6, 6) },
+      })
+    ).toBe("über 13 Scheiben · Abstand +0,20 · besser")
+    expect(
+      rowDetail({
+        ...row("result.decimalMean", "higher", comparison(-0.04, "unclear")),
+        basis: { a: basis(7, 7), b: basis(6, 6) },
+      })
+    ).toBe("über 13 Scheiben · Abstand −0,04 · kein klarer Unterschied")
+    // gemischte Gründe, die häufigsten bleiben je Grund zusammengezählt
+    expect(
+      rowDetail({
+        ...row("group.sigma", "lower", null),
+        basis: {
+          a: basis(0, 2, [{ reason: "noPositions", count: 2 }]),
+          b: basis(0, 1, [{ reason: "sumsOnly", count: 1 }]),
+        },
+      })
+    ).toBe("keine Scheibe mit Wert · 2 ohne Lage je Schuss · 1 nur Summen")
+    // zwei Scheiben: nichts aufzuklappen
+    expect(rowDetail(row("result.decimalMean", "higher", comparison(0.2, "higher")))).toBeNull()
+  })
+
+  it("aufgeklappte Zeilen ohne Fachbegriffe und ohne Semikolon", () => {
+    const texts = [
+      rowDetail({
+        ...row("group.sigma", "lower", comparison(-0.3, "lower")),
+        basis: {
+          a: { counted: 5, of: 6, missing: [{ reason: "noPositions", count: 1 }] },
+          b: { counted: 5, of: 5, missing: [] },
+        },
+      }) ?? "",
+    ]
+    expect(forbiddenIn(texts, JARGON)).toEqual([])
   })
 
   it("Legende und Hinweise", () => {
