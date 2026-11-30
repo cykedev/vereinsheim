@@ -427,6 +427,17 @@ Ganze Karte ist Link auf die Detailseite; keine „Details →"-Buttons. Ausnahm
   deshalb erst nach Migration und `db:generate` in einen Commit. Aufgefallen im Oktober 2026 in Treffsicher
   (`movedToSpiegelAt`, [[treffsicher-read-only]], Code entfernt).
 
+- **Pfade in Werkzeugen über `pnpm --filter` gelten ab dem Paket**: `pnpm --filter spiegel projection-check dump
+  reports/x.json` schreibt nach `apps/spiegel/reports/`, nicht in das ignorierte `reports/` am Root. Die Datei enthält
+  Werte echter Schützen und wäre fast in einen Commit geraten (nur `format:check` fiel darüber). Ziel immer als
+  `../../reports/…` oder absolut angeben und vor dem Commit `git status` lesen. Aufgefallen am 30. November 2026 beim
+  Vergleich der Projektionen auf der Prod-Kopie.
+
+- **„Another next build process is already running“ direkt nach dem Stoppen des Dev-Servers**: Wird der Dev-Server
+  (Vorschau) gestoppt und gleich danach `pnpm check` gestartet, scheitert `next build` an der Sperre des noch nicht
+  beendeten Prozesses. Kein Fehler im Code: kurz warten und das Gate noch einmal laufen lassen. Achtung bei
+  `pruefen --start` direkt danach: Es prüft dann den alten Build.
+
 - **Prettier im Paket aufrufen, nicht vom Root**: Der Root hat keine Prettier-Konfiguration, `pnpm exec prettier --write
   <pfad>` vom Root formatiert deshalb mit den Vorgaben von Prettier (andere Zeilenbreite) und `format:check` des Pakets
   wird rot. Formatieren mit `cd <app oder paket> && pnpm exec prettier --write <datei>`. Aufgefallen im Oktober 2026
