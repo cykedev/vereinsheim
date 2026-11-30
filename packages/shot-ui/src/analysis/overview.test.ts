@@ -358,16 +358,22 @@ describe("Beobachtungen in Worten", () => {
     )
   })
 
-  it("der Trend nennt den Wert je Schuss alle zehn Schuss und je Zehnerserie das Zehnfache", () => {
+  it("der Trend nennt die Zahl je Zehnerserie, das Zehnfache der Steigung je Schuss über zehn Schuss", () => {
     const trend = cardTrend(base, "decimal")!
     const text = sentences.find((s) => s.icon === "trend")!.text
-    // nicht „Ringe je zehn Schuss“: das las sich als Summe der Serie
+    expect(trend.clear).toBe(false)
+    expect(
+      text.startsWith(
+        `Kein klarer Trend über die Scheibe (je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe).`
+      )
+    ).toBe(true)
+    // nicht „Ringe je zehn Schuss“ (las sich als Summe der Serie) und keine Steigung je Schuss auf dieser Ebene
     expect(text).not.toContain("je zehn Schuss")
-    expect(text).toContain(
-      trend.clear
-        ? `um ${formatValue(Math.abs(trend.perTenShots), 2)} Ringe alle zehn Schuss, eine Zehnerserie um ${formatValue(Math.abs(trend.perTenShots * 10), 1)} Ringe`
-        : `Wert je Schuss ${formatSigned(trend.perTenShots, 2)} Ringe alle zehn Schuss, je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe`
-    )
+    expect(text).not.toContain("alle zehn Schuss")
+    expect(text).not.toContain("Wert je Schuss")
+    // Kachel und Satz nennen dieselbe Zahl
+    const tile = overviewTiles(input).find((t) => t.label === "Trend")!
+    expect(tile.hint).toContain(`je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe`)
   })
 
   it("kein Satz zu Probe gegen Wertung (wie am Ausdruck)", () => {

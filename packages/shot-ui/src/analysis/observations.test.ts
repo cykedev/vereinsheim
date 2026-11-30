@@ -1,4 +1,4 @@
-import { ringLossSplit } from "@vereinsheim/shot-core/analysis"
+import { cardTrend, ringLossSplit } from "@vereinsheim/shot-core/analysis"
 import { scoreFromCoordinates } from "@vereinsheim/shot-core/scoring"
 import { LP_10M } from "@vereinsheim/shot-core/targets"
 import { describe, expect, it } from "vitest"
@@ -144,7 +144,36 @@ describe("was auffällt, an echten Scheiben", () => {
       return { ...s, xUm: x, yUm: y, decimalTenths: score.decimalTenths, ring: score.ring }
     })
     const list = observations(analysisInput(shifted, "decimal", LP_10M))
-    expect(list.find((x) => x.icon === "trend")?.text).toMatch(/^Über die Scheibe klar fallend/)
+    const falling = cardTrend(analysisInput(shifted, "decimal", LP_10M).base, "decimal")!
+    expect(falling.direction).toBe("down")
+    // die Zahl ohne Vorzeichen: „verliert“ sagt die Richtung
+    expect(
+      list
+        .find((x) => x.icon === "trend")
+        ?.text.startsWith(
+          `Über die Scheibe klar fallend: Eine Zehnerserie verliert im Schnitt ${formatValue(Math.abs(falling.perTenShots * 10), 1)} Ringe.`
+        )
+    ).toBe(true)
+    // dieselbe Scheibe rückwärts: klar steigend, „gewinnt“
+    const reversed = shifted.map((s, i) => {
+      const from = shifted[shifted.length - 1 - i]
+      return {
+        ...s,
+        xUm: from.xUm,
+        yUm: from.yUm,
+        decimalTenths: from.decimalTenths,
+        ring: from.ring,
+      }
+    })
+    const rising = cardTrend(analysisInput(reversed, "decimal", LP_10M).base, "decimal")!
+    expect(rising.direction).toBe("up")
+    expect(
+      observations(analysisInput(reversed, "decimal", LP_10M))
+        .find((x) => x.icon === "trend")
+        ?.text.startsWith(
+          `Über die Scheibe klar steigend: Eine Zehnerserie gewinnt im Schnitt ${formatValue(Math.abs(rising.perTenShots * 10), 1)} Ringe.`
+        )
+    ).toBe(true)
     expect(notable("trend", list)).toBe(true)
     expect(
       keyObservations(list, 6)

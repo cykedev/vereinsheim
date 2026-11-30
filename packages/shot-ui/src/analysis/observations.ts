@@ -130,12 +130,12 @@ export function observations(input: AnalysisInput): Observation[] {
 
   const trend = cardTrend(base, scoring)
   if (trend) {
-    // die Steigung gilt für den Wert je Schuss, über zehn Schuss: nicht je Schuss, nicht für die Summe der Serie
-    // eine Zehnerserie ändert sich um das Zehnfache: so lässt sich die Zahl an den Serienergebnissen prüfen
-    const perSeries = formatSigned(trend.perTenShots * 10, 1)
+    // die Zahl je Zehnerserie (das Zehnfache der Steigung je Schuss über zehn Schuss): Sie lässt sich an den
+    // Serienergebnissen prüfen. Die Steigung je Schuss steht nur im Reiter „Zeit und Verlauf“
+    const perSeries = trend.perTenShots * 10
     let text = trend.clear
-      ? `Über die Scheibe klar ${trend.direction === "up" ? "steigend" : "fallend"}: Der Wert je Schuss ${trend.direction === "up" ? "steigt" : "sinkt"} um ${formatValue(Math.abs(trend.perTenShots), 2)} Ringe alle zehn Schuss, eine Zehnerserie um ${formatValue(Math.abs(trend.perTenShots * 10), 1)} Ringe.`
-      : `Kein klarer Trend über die Scheibe (Wert je Schuss ${formatSigned(trend.perTenShots, 2)} Ringe alle zehn Schuss, je Zehnerserie ${perSeries} Ringe).`
+      ? `Über die Scheibe klar ${trend.direction === "up" ? "steigend" : "fallend"}: Eine Zehnerserie ${trend.direction === "up" ? "gewinnt" : "verliert"} im Schnitt ${formatValue(Math.abs(perSeries), 1)} Ringe.`
+      : `Kein klarer Trend über die Scheibe (je Zehnerserie ${formatSigned(perSeries, 1)} Ringe).`
     const tired = fatigue(base, scoring)
     let fatigueText = ""
     if (tired) {
