@@ -45,8 +45,8 @@ Code.
 
 | Teil | Plan | Branch | Session | Status |
 | --- | --- | --- | --- | --- |
-| A „Dein Muster“ | [`2026-11-29-spiegel-dein-muster.md`](2026-11-29-spiegel-dein-muster.md) | `feat/woran-muster` | „Dein Muster“ auf Start und Fortschritt | läuft seit 29.11.2026; sitzt auf der Basis; wartet vor Task 6 auf B2 (`itemUsual`, `projectedUsual`) |
-| B, C, D Rekorde, Wertung, Trend, Vergleichen | [`2026-11-29-spiegel-rekorde-wertung.md`](2026-11-29-spiegel-rekorde-wertung.md) | `feat/woran-rekorde` | Rekorde, Wertung, Trend, Vergleichen | läuft seit 29.11.2026; B1 (c081f92f) auf der Basis; B2 als nächste Teilübernahme |
+| A „Dein Muster“ | (umgesetzt, Plan im Branch gelöscht) | `feat/woran-muster` (2ef20b09) | „Dein Muster“ auf Start und Fortschritt | übernommen 30.11.2026 per ff-only; Branch, Worktree und Session aufgeräumt, Berichte in `reports/` |
+| B, C, D Rekorde, Wertung, Trend, Vergleichen | (umgesetzt, Plan im Branch gelöscht) | `feat/woran-rekorde` (baa274c1) | Rekorde, Wertung, Trend, Vergleichen | übernommen 30.11.2026 per ff-only nach Rebase auf Teil A; mit Chips für Art und Wertung oben an der Zahl (Wunsch des Users) |
 
 ## Entscheidungen unterwegs
 
@@ -56,6 +56,12 @@ Code.
   Serien behalten ihre Länge („Beste Serie zu 10 Schuss“).
 - 29.11.2026: Teil A nimmt für die übliche Schusszahl die Helfer aus B2 (`itemUsual`, `projectedUsual`), keinen
   eigenen Aufruf von `usualShots`.
+
+- 30.11.2026: Beide Teile lagen zum Ausprobieren als ein Commit auf `feat/woran-zusammen`. Die Basis hat sie danach
+  einzeln bekommen (Teil A per Fast-Forward, Teil B nach Rebase), der Vorschau-Branch ist gelöscht.
+- 30.11.2026, Wunsch des Users: Art und Wertung als zwei gleiche Chips („⇄ Training“ oder golden „⇄ Wettkampf“,
+  „⇄ Ganze“/„⇄ Zehntel“), ab 25rem Breite der Box oben rechts an der großen Zahl, sonst darunter.
+- 30.11.2026: Auf der Basis Gate grün, Skriptprüfung 0 FAIL von 403.
 
 ## Abschluss
 
