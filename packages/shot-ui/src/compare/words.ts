@@ -10,7 +10,7 @@ import {
 } from "@vereinsheim/lib/format"
 
 import { directionName, formatSigned, formatValue } from "../format"
-import { basisLine, type Basis } from "../period/basis"
+import type { Basis } from "../period/basis"
 import { PREVIOUS_LABEL, type DateRange, type PeriodChoice } from "../period/calendar"
 import { LEGEND_OUTLINES } from "../period/patternWords"
 import { verdictText } from "../period/sentence"
@@ -165,31 +165,27 @@ export function goldSide(row: CompareRow): "a" | "b" | null {
 }
 
 /**
- * Was eine Zeile aufgeklappt sagt: über wie viele Scheiben beider Seiten der Vergleich rechnet und warum die übrigen
- * nicht zählen, der Abstand A − B und das Urteil in Alltagsworten („über 7 von 13 Scheiben · 6 ohne Lage je Schuss ·
- * Abstand +0,19 · zu wenige Scheiben“). Zählen alle, nur ihre Zahl („über 13 Scheiben“). Bei zwei Scheiben null: Dort
- * gibt es nichts aufzuklappen.
+ * Was eine Zeile aufgeklappt sagt: über wie viele Scheiben jede Seite rechnet, mit dem kurzen Namen aus dem Kopf der
+ * Tabelle, dann der Abstand A − B und das Urteil in Alltagsworten („90 Tage über 7 von 13 · davor 2 Scheiben · Abstand
+ * +0,19 · zu wenige Scheiben“). Zählt auf einer Seite alles, nur ihre Zahl. Warum die übrigen nicht zählen, steht in der
+ * Grundlage unter der Tabelle (`basisText`): Je Seite und Grund wäre die Zeile am Telefon zu lang. Bei zwei Scheiben
+ * null, dort gibt es nichts aufzuklappen.
  */
-export function rowDetail(row: CompareRow): string | null {
+export function rowDetail(
+  row: CompareRow,
+  names: { a: Pick<SideName, "short">; b: Pick<SideName, "short"> }
+): string | null {
   if (!row.basis) return null
-  const { a, b } = row.basis
-  const both: Basis = {
-    counted: a.counted + b.counted,
-    of: a.of + b.of,
-    missing: [...a.missing, ...b.missing].reduce<Basis["missing"]>((all, m) => {
-      const same = all.find((x) => x.reason === m.reason)
-      return same
-        ? all.map((x) => (x === same ? { ...x, count: x.count + m.count } : x))
-        : [...all, m]
-    }, []),
-  }
-  const head =
-    both.counted === both.of && both.counted > 0
-      ? `über ${countOf(both.counted, CARD_WORDS)}`
-      : basisLine(both)
+  const side = (name: string, basis: Basis) =>
+    basis.counted === 0
+      ? `${name} keine ${CARD_WORDS.one} mit Wert`
+      : basis.counted === basis.of
+        ? `${name} ${countOf(basis.counted, CARD_WORDS)}`
+        : `${name} über ${formatInteger(basis.counted)} von ${formatInteger(basis.of)}`
   const c = row.comparison
   return [
-    head,
+    side(names.a.short, row.basis.a),
+    side(names.b.short, row.basis.b),
     c ? `Abstand ${formatSigned(c.delta, row.decimals)}` : null,
     c ? verdictText(c, row.better) : null,
   ]

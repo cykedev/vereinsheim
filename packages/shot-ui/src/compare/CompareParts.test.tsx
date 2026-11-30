@@ -220,7 +220,7 @@ describe("CompareTable", () => {
     expect(field?.[1]).toBeUndefined()
     expect(sigma).toMatch(/<button type="button" aria-expanded="true"/)
     expect(field?.[2]).toContain(
-      "über 16 von 22 Scheiben · 6 ohne Lage je Schuss · Abstand +0,20 · deutlich schwächer"
+      "90 Tage über 7 von 13 · davor 9 Scheiben · Abstand +0,20 · deutlich schwächer"
     )
     // das „?“ der Kennzahl steht im Feld, nicht im Knopf der Zeile
     expect(field?.[2]).toContain('aria-label="Erklärung: Streuung" data-help="praezision-sigma"')

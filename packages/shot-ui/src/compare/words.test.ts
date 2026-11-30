@@ -336,59 +336,87 @@ describe("Zeilen, Grundlage, Bild", () => {
     expect(forbiddenIn(texts)).toEqual([])
   })
 
-  it("eine Zeile aufgeklappt: Grundlage beider Seiten, Abstand und Urteil", () => {
+  it("eine Zeile aufgeklappt: Grundlage je Seite mit ihrem kurzen Namen, Abstand und Urteil", () => {
     const basis = (counted: number, of: number, missing: Basis["missing"] = []): Basis => ({
       counted,
       of,
       missing,
     })
+    const names = { a: { short: "90 Tage" }, b: { short: "davor" } }
     const few = { ...comparison(0.19, "unclear"), test: null }
-    // der Wortlaut aus dem Plan: 7 von 13 zählen, 6 ohne Lage je Schuss
+    // nicht alle zählen: „über … von …“ je Seite; zählt auf einer Seite alles, nur ihre Zahl
     expect(
-      rowDetail({
-        ...row("group.sigma", "lower", few),
-        basis: {
-          a: basis(3, 7, [{ reason: "noPositions", count: 4 }]),
-          b: basis(4, 6, [{ reason: "noPositions", count: 2 }]),
+      rowDetail(
+        {
+          ...row("group.sigma", "lower", few),
+          basis: {
+            a: basis(7, 13, [{ reason: "noPositions", count: 6 }]),
+            b: basis(2, 2),
+          },
         },
-      })
-    ).toBe("über 7 von 13 Scheiben · 6 ohne Lage je Schuss · Abstand +0,19 · zu wenige Scheiben")
-    // alle zählen: nur ihre Zahl; ein Urteil in Alltagsworten
+        names
+      )
+    ).toBe("90 Tage über 7 von 13 · davor 2 Scheiben · Abstand +0,19 · zu wenige Scheiben")
+    // die Gründe stehen nicht in der Zeile, sondern in der Grundlage unter der Tabelle
     expect(
-      rowDetail({
-        ...row("result.decimalMean", "higher", comparison(0.2, "higher")),
-        basis: { a: basis(7, 7), b: basis(6, 6) },
-      })
-    ).toBe("über 13 Scheiben · Abstand +0,20 · besser")
-    expect(
-      rowDetail({
-        ...row("result.decimalMean", "higher", comparison(-0.04, "unclear")),
-        basis: { a: basis(7, 7), b: basis(6, 6) },
-      })
-    ).toBe("über 13 Scheiben · Abstand −0,04 · kein klarer Unterschied")
-    // gemischte Gründe, die häufigsten bleiben je Grund zusammengezählt
-    expect(
-      rowDetail({
-        ...row("group.sigma", "lower", null),
-        basis: {
-          a: basis(0, 2, [{ reason: "noPositions", count: 2 }]),
-          b: basis(0, 1, [{ reason: "sumsOnly", count: 1 }]),
+      rowDetail(
+        {
+          ...row("group.sigma", "lower", few),
+          basis: { a: basis(7, 13, [{ reason: "noPositions", count: 6 }]), b: basis(2, 2) },
         },
-      })
-    ).toBe("keine Scheibe mit Wert · 2 ohne Lage je Schuss · 1 nur Summen")
+        names
+      )
+    ).not.toContain("ohne Lage")
+    // beide Seiten zählen ganz; ein Urteil in Alltagsworten, eine Scheibe in der Einzahl
+    expect(
+      rowDetail(
+        {
+          ...row("result.decimalMean", "higher", comparison(0.2, "higher")),
+          basis: { a: basis(13, 13), b: basis(1, 1) },
+        },
+        names
+      )
+    ).toBe("90 Tage 13 Scheiben · davor 1 Scheibe · Abstand +0,20 · besser")
+    expect(
+      rowDetail(
+        {
+          ...row("result.decimalMean", "higher", comparison(-0.04, "unclear")),
+          basis: { a: basis(7, 7), b: basis(6, 6) },
+        },
+        names
+      )
+    ).toBe("90 Tage 7 Scheiben · davor 6 Scheiben · Abstand −0,04 · kein klarer Unterschied")
+    // eine Seite ohne Wert: kein Abstand, kein Urteil
+    expect(
+      rowDetail(
+        {
+          ...row("group.sigma", "lower", null),
+          basis: {
+            a: basis(0, 2, [{ reason: "noPositions", count: 2 }]),
+            b: basis(3, 3),
+          },
+        },
+        names
+      )
+    ).toBe("90 Tage keine Scheibe mit Wert · davor 3 Scheiben")
     // zwei Scheiben: nichts aufzuklappen
-    expect(rowDetail(row("result.decimalMean", "higher", comparison(0.2, "higher")))).toBeNull()
+    expect(
+      rowDetail(row("result.decimalMean", "higher", comparison(0.2, "higher")), names)
+    ).toBeNull()
   })
 
   it("aufgeklappte Zeilen ohne Fachbegriffe und ohne Semikolon", () => {
     const texts = [
-      rowDetail({
-        ...row("group.sigma", "lower", comparison(-0.3, "lower")),
-        basis: {
-          a: { counted: 5, of: 6, missing: [{ reason: "noPositions", count: 1 }] },
-          b: { counted: 5, of: 5, missing: [] },
+      rowDetail(
+        {
+          ...row("group.sigma", "lower", comparison(-0.3, "lower")),
+          basis: {
+            a: { counted: 5, of: 6, missing: [{ reason: "noPositions", count: 1 }] },
+            b: { counted: 5, of: 5, missing: [] },
+          },
         },
-      }) ?? "",
+        { a: { short: "Wettkampf" }, b: { short: "Training" } }
+      ) ?? "",
     ]
     expect(forbiddenIn(texts, JARGON)).toEqual([])
   })

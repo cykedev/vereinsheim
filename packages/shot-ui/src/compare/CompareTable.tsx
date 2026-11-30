@@ -95,7 +95,7 @@ function Row({
 }) {
   const fieldId = useId()
   const gold = goldSide(row)
-  const detail = rowDetail(row)
+  const detail = rowDetail(row, model)
   const help = helpForMetric(row.key)?.id
   const cells: ReactNode = (
     <>
