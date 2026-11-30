@@ -6,6 +6,7 @@ import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { checkDetails } from "../src/lib/entered/details"
 import {
   demoCardSeeds,
+  demoSeasonStartMs,
   demoEnteredSeeds,
   loadOwnCards,
   ownCardSeeds,
@@ -85,6 +86,24 @@ describe("demoCardSeeds", () => {
     expect(seeds).toHaveLength(72)
     expect(new Set(seeds.map((s) => s.discipline.family))).toEqual(new Set(["lp-freihand"]))
     expectConsistent(seeds)
+  })
+
+  it("der letzte Abend ist ein Dienstag mindestens einen Tag vor heute, in derselben Woche immer derselbe", () => {
+    const newestOf = (nowMs: number) =>
+      Math.max(...demoCardSeeds(nowMs).map((s) => s.card.startedAtMs))
+    // Montag, 30. November 2026: der letzte Abend am Dienstag davor
+    const monday = Date.UTC(2026, 10, 30, 9)
+    expect(demoSeasonStartMs(monday) + 23 * 7 * 86_400_000).toBe(Date.UTC(2026, 10, 24, 16, 30))
+    // am Dienstag selbst noch der Dienstag der Vorwoche, am Mittwoch der Dienstag davor
+    expect(demoSeasonStartMs(Date.UTC(2026, 11, 1, 20))).toBe(demoSeasonStartMs(monday))
+    expect(demoSeasonStartMs(Date.UTC(2026, 11, 2, 9))).toBe(
+      demoSeasonStartMs(monday) + 7 * 86_400_000
+    )
+    // die neueste Scheibe liegt am letzten Abend (dritte Scheibe, 90 Minuten nach dem Beginn), vor heute
+    const newest = newestOf(monday)
+    expect(newest).toBeLessThan(monday)
+    expect(new Date(newest).getUTCDay()).toBe(2)
+    expect(monday - newest).toBeLessThan(8 * 86_400_000)
   })
 
   it("Training, nur Probe und Wettkampf kommen vor", () => {

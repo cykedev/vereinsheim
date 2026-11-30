@@ -161,17 +161,38 @@ const LP_40 = { meytonId: 19210040, name: "LP 40", targetId: "lp-10m" } as const
 /** Streuung der Demo-Scheiben: ein guter Vereinsschütze, rund 9 Ringe im Schnitt (`test/generate.ts`) */
 const DEMO_SPREAD_UM = 9_000
 
+/** Abende der erfundenen Saison: 72 Scheiben, drei je Abend */
+const DEMO_EVENINGS = 24
+
 /**
- * erfundene Scheiben, wenn keine eigenen da sind: Luftpistole, drei je Abend über ein halbes Jahr, Training mit Probe
- * über die 40 Schuss der Disziplin, nur Probe und Wettkampf (`test/generate.ts`, fester Seed)
+ * Erster Abend der erfundenen Saison, so gelegt, dass ihr letzter Abend ein Dienstag mindestens einen Tag vor `nowMs` ist
+ * (16:30 UTC). Sonst lägen die Abende fest in der Vergangenheit, und Start zeigte für „Dein Muster“ und die Form der
+ * letzten 90 Tage nur „zu wenige Scheiben“ (README-Bilder). In derselben Woche gibt jeder Lauf dieselben Abende.
  */
-export function demoCardSeeds(): OwnCardSeed[] {
+export function demoSeasonStartMs(nowMs: number): number {
+  const day = new Date(nowMs - DAY_MS)
+  const back = (day.getUTCDay() - 2 + 7) % 7
+  const lastEvening = Date.UTC(
+    day.getUTCFullYear(),
+    day.getUTCMonth(),
+    day.getUTCDate() - back,
+    16,
+    30
+  )
+  return lastEvening - (DEMO_EVENINGS - 1) * 7 * DAY_MS
+}
+
+/**
+ * erfundene Scheiben, wenn keine eigenen da sind: Luftpistole, drei je Abend über ein halbes Jahr bis zur Woche vor
+ * `nowMs`, Training mit Probe über die 40 Schuss der Disziplin, nur Probe und Wettkampf (`test/generate.ts`, fester Seed)
+ */
+export function demoCardSeeds(nowMs: number = Date.now()): OwnCardSeed[] {
   return generateSeason({
     seed: 2026,
-    cards: 72,
+    cards: DEMO_EVENINGS * 3,
     trainingMatch: 40,
     spreadUm: DEMO_SPREAD_UM,
-    firstMs: Date.UTC(2025, 9, 7, 16, 30),
+    firstMs: demoSeasonStartMs(nowMs),
     everyDays: 7,
     sourceId: 0,
     disciplineId: 0,

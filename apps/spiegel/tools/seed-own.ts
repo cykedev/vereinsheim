@@ -108,6 +108,25 @@ async function main() {
           ? "Erfundene Scheiben (--erfunden)"
           : "Keine eigenen Scheiben (tools/private/own-cards.json fehlt): erfundene Scheiben"
       )
+    // Erfundene Scheiben wandern mit der Woche (`demoSeasonStartMs`): Eine ältere mit derselben ScheibenID, aber einem
+    // anderen Beginn wäre für `writeRevision` eine andere Scheibe. Sie geht vorher weg, nur die erfundenen ScheibenIDs
+    // dieser Quelle, nie eigene Scheiben oder die einer Brücke an der Dev-Anlage.
+    let moved = 0
+    if (!own) {
+      const startOf = new Map<number, number>()
+      for (const { card } of seeds)
+        if (card.scheibenId !== null) startOf.set(card.scheibenId, card.startedAtMs)
+      const old = await db.card.findMany({
+        where: { sourceId: source.id, scheibenId: { in: [...startOf.keys()] } },
+        select: { id: true, scheibenId: true, startedAt: true },
+      })
+      const stale = old.filter(
+        (card) =>
+          card.scheibenId !== null && card.startedAt.getTime() !== startOf.get(card.scheibenId)
+      )
+      moved = (await db.card.deleteMany({ where: { id: { in: stale.map((card) => card.id) } } }))
+        .count
+    }
     const changes: Record<RevisionChange, number> = {
       created: 0,
       updated: 0,
@@ -133,7 +152,7 @@ async function main() {
       `Scheiben in ${siteName}: ${seeds.length} geschrieben, ${count} dem Konto ${email} zugeordnet`
     )
     out(
-      `  neu ${changes.created}, geändert ${changes.updated}, unverändert ${changes.unchanged}, veraltet ${changes.stale}`
+      `  neu ${changes.created}, geändert ${changes.updated}, unverändert ${changes.unchanged}, veraltet ${changes.stale}${moved ? `, ${moved} erfundene auf die Woche verschoben` : ""}`
     )
     for (const { n, reason } of omitted) out(`  weggelassen: Scheibe ${n} (${reason})`)
 
