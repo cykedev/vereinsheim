@@ -89,8 +89,12 @@ function ringLossSentence(
     },
     scoring
   )
+  // versetzt, aber der Versatz kostet keine Ringe: kein „die Lage kostet nichts“ vor dem Satz „Deine Lage ist versetzt“
   if (shown.position === null)
-    return { lead: SPREAD_LEAD, more: `${start}. ${rest}, die Lage kostet nichts.` }
+    return {
+      lead: SPREAD_LEAD,
+      more: `${start}. ${one ? "Er geht fast ganz auf die Streuung." : "Sie gehen fast alle auf die Streuung."}`,
+    }
   const positionUnits = Math.round(shown.position * unit)
   const spreadUnits = totalUnits - positionUnits
   return {

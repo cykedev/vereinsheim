@@ -238,7 +238,7 @@ hängen, in höchstens drei Sätzen in fester Folge (`ownPattern` in `shot-ui/pe
    Streuung, 3 durch die Lage.“ Die Summe über alle Schüsse der Scheiben mit Ringverlust (`pooledRingLoss`), gerechnet
    auf die übliche Schusszahl der Familie (`itemUsual`/`projectedUsual`, dieselbe wie bei den Rekorden). Den Lage-Anteil
    nennt der Satz nur bei belegtem Versatz und wenn er gerundet über null liegt (`shownRingLoss`, wie die Kachel einer
-   Scheibe); sonst „Sie gehen auf die Streuung, ein Versatz ist nicht belegt.“ bzw. „…, die Lage kostet nichts.“
+   Scheibe); sonst „Sie gehen auf die Streuung, ein Versatz ist nicht belegt.“ bzw. bei belegtem Versatz, der keine Ringe kostet, „Sie gehen fast alle auf die Streuung.“ (kein „die Lage kostet nichts“ vor dem Satz zur Lage)
    „An der Lage“ heißt es nur, wenn der Lage-Anteil größer ist als die Streuung. Der Lage-Anteil je Scheibe misst gegen
    ihre eigene Mitte; das sagt die Erklärung. Ohne übliche Schusszahl (keine Scheibe, die für Rekorde zählt) kein Satz.
 2. **Lage:** „Deine Lage ist versetzt: links hoch, im Mittel 2,7 mm.“ nur bei `positionOverTime().verdict === "offset"`.

@@ -173,12 +173,12 @@ describe("Dein Muster in Sätzen", () => {
     const own = pattern({ items: free })
     expect(own.sentences[0]).toEqual({
       lead: "Die Ringe hängen an der Streuung.",
-      more: "Auf 40 Schuss fehlen dir im Schnitt 51 Ringe. Sie gehen auf die Streuung, die Lage kostet nichts.",
+      more: "Auf 40 Schuss fehlen dir im Schnitt 51 Ringe. Sie gehen fast alle auf die Streuung.",
     })
     expect(own.sentences[1].lead).toBe("Deine Lage ist versetzt: links hoch, im Mittel 2,7 mm.")
     // in Zehnteln liegt der Lage-Anteil unter null: derselbe Satz, die Streuung trägt den ganzen Verlust
     expect(pattern({ items: free, scoring: "decimal" }).sentences[0].more).toBe(
-      "Auf 40 Schuss fehlen dir im Schnitt 51,3 Ringe. Sie gehen auf die Streuung, die Lage kostet nichts."
+      "Auf 40 Schuss fehlen dir im Schnitt 51,3 Ringe. Sie gehen fast alle auf die Streuung."
     )
   })
 
