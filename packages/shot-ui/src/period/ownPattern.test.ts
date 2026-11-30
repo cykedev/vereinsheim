@@ -103,6 +103,22 @@ describe("Dein Muster in Sätzen", () => {
     )
   })
 
+  it("die gezeigten Anteile ergeben zusammen die gezeigte Summe, auch auf eine andere Schusszahl gerechnet", () => {
+    // 30 Schuss je Scheibe auf 40 gerechnet: Lage 2,67, Streuung 46,67, Summe 49,33 Ringe. Einzeln gerundet stünde
+    // „49 Ringe, etwa 47 … 3“ da
+    const thirty = items(10, {
+      shots: 30,
+      ringLoss: { n: 30, position: [20, 2], spread: [355, 35] },
+    })
+    expect(pattern({ items: thirty }).sentences[0].more).toBe(
+      "Auf 40 Schuss fehlen dir im Schnitt 49 Ringe, etwa 46 durch die Streuung, 3 durch die Lage."
+    )
+    // in Zehnteln: Lage 2,67 → 2,7, Summe 50 → 50,0, Streuung der Rest 47,3
+    expect(pattern({ items: thirty, scoring: "decimal" }).sentences[0].more).toBe(
+      "Auf 40 Schuss fehlen dir im Schnitt 50,0 Ringe, etwa 47,3 durch die Streuung, 2,7 durch die Lage."
+    )
+  })
+
   it("die Schwelle: mit neun Scheiben der Satz, was fehlt; mit zehn das Muster", () => {
     expect(OWN_PATTERN_MIN_CARDS).toBe(10)
     const few = pattern({ items: items(9) })
@@ -205,7 +221,7 @@ describe("Dein Muster in Sätzen", () => {
     expect(own.sentences).toEqual([
       {
         lead: "Kein klares Muster.",
-        more: "Ein Versatz ist nicht belegt, und die Gruppe zieht in keine klare Richtung.",
+        more: "Ein Versatz ist nicht belegt. Auch eine längliche Gruppe ist nicht belegt.",
       },
     ])
     expect(own.headline).toBe("Kein klares Muster.")

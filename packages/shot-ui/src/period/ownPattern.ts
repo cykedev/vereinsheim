@@ -57,6 +57,9 @@ const POSITION_LEAD = "Die Ringe hängen an der Lage."
  * Schüsse der Scheiben gerechnet. Den Lage-Anteil nennt er nur bei belegtem Versatz und wenn er gerundet über null
  * liegt (`shownRingLoss`, wie die Kachel „Ringverlust“ einer Scheibe); sonst trägt die Streuung alles. Der Lage-Anteil
  * je Scheibe misst gegen ihre eigene Mitte. Ohne Ringe, die gerundet fehlen, kein Satz.
+ *
+ * Auf die übliche Schusszahl gerechnet sind die Anteile Bruchteile: Gerundet werden die Summe und der Lage-Anteil wie
+ * gezeigt, die Streuung ist der Rest. So ergeben die gezeigten Zahlen zusammen den gezeigten Ringverlust.
  */
 function ringLossSentence(
   pooled: PooledRingLoss,
@@ -65,11 +68,14 @@ function ringLossSentence(
   scoring: Scoring
 ): PatternSentence | null {
   const digits = scoring === "rings" ? 0 : 1
+  const unit = scoring === "rings" ? 1 : 10
   const scale = usual / pooled.shots
   const position = pooled.position * scale
   const spread = pooled.spread * scale
-  const total = ringsText(position + spread, digits)
-  if (Number((position + spread).toFixed(digits)) <= 0) return null
+  // in Einheiten der Anzeige (ganze Ringe oder Zehntel) als ganze Zahlen
+  const totalUnits = Math.round((position + spread) * unit)
+  if (totalUnits <= 0) return null
+  const total = ringsText(totalUnits / unit, digits)
   const one = total === "1 Ring"
   const start = `Auf ${formatInteger(usual)} Schuss ${one ? "fehlt" : "fehlen"} dir im Schnitt ${total}`
   const rest = one ? "Er geht auf die Streuung" : "Sie gehen auf die Streuung"
@@ -85,9 +91,11 @@ function ringLossSentence(
   )
   if (shown.position === null)
     return { lead: SPREAD_LEAD, more: `${start}. ${rest}, die Lage kostet nichts.` }
+  const positionUnits = Math.round(shown.position * unit)
+  const spreadUnits = totalUnits - positionUnits
   return {
-    lead: shown.position > shown.spread ? POSITION_LEAD : SPREAD_LEAD,
-    more: `${start}, etwa ${formatValue(shown.spread, digits)} durch die Streuung, ${formatValue(shown.position, digits)} durch die Lage.`,
+    lead: positionUnits > spreadUnits ? POSITION_LEAD : SPREAD_LEAD,
+    more: `${start}, etwa ${formatValue(spreadUnits / unit, digits)} durch die Streuung, ${formatValue(positionUnits / unit, digits)} durch die Lage.`,
   }
 }
 
@@ -132,7 +140,7 @@ export function ownPattern(input: OwnPatternInput, words: PeriodWords = CARD_WOR
     : [
         {
           lead: NO_PATTERN,
-          more: "Ein Versatz ist nicht belegt, und die Gruppe zieht in keine klare Richtung.",
+          more: "Ein Versatz ist nicht belegt. Auch eine längliche Gruppe ist nicht belegt.",
         },
       ]
   // die Kopfzeile in der Folge der Sätze, kurz: der Ringverlust, sonst Lage oder Form ohne Richtung und Zahl

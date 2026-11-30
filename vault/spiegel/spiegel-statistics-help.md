@@ -457,7 +457,7 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
   Streuung kostet und wie viele die Lage. Der zweite sagt, ob deine Lage über den Zeitraum versetzt
   ist und wohin. Der dritte sagt, ob deine Gruppe länglich ist und in welche Richtung.
 - *So liest du es:* Ein Satz steht nur da, wenn deine Schüsse ihn tragen. Fehlt der Satz zur Lage,
-  ist ein Versatz nicht belegt. Fehlt der Satz zur Form, zieht deine Gruppe in keine klare Richtung.
+  ist ein Versatz nicht belegt. Fehlt der Satz zur Form, ist eine längliche Gruppe nicht belegt.
   „Auf 40 Schuss fehlen dir im Schnitt 51 Ringe“ heißt: So viel fehlt einer Scheibe deiner üblichen
   Länge im Mittel zum Höchstwert (10 je Schuss, in Zehnteln 10,9). Die Zahlen für Streuung und Lage
   ergeben zusammen diesen Ringverlust.
