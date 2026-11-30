@@ -33,12 +33,14 @@ export function periodSections(show: PeriodShow) {
   )
 }
 
-/** Abschnitte der Seite Vergleichen bei zwei Zeiträumen: Bild und Vergleich nebeneinander, darunter Verlauf und Zahlen */
+/**
+ * Abschnitte der Seite Vergleichen bei zwei Zeiträumen: Bild und Zahlen (die Tabelle) nebeneinander, darunter der
+ * Verlauf. Die Kacheln stehen dort nicht: Jede Zahl steht einmal, in der Tabelle
+ */
 export const COMPARE_SECTIONS = [
   { id: "picture", label: "Bild" },
-  { id: "comparison", label: "Vergleich" },
-  { id: "history", label: "Verlauf" },
   { id: "numbers", label: "Zahlen" },
+  { id: "history", label: "Verlauf" },
 ] as const
 
 export type CompareSection = (typeof COMPARE_SECTIONS)[number]["id"]

@@ -2,7 +2,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import { PERIOD_SECTIONS } from "./sections"
+import { COMPARE_SECTIONS, PERIOD_SECTIONS } from "./sections"
 import { SectionNav } from "./SectionNav"
 import { activeSection } from "./useActiveSection"
 
@@ -36,6 +36,17 @@ describe("Sprungleiste", () => {
     )
     expect(period).toContain("max-sm:grid-cols-4")
     expect(period).not.toContain("max-sm:grid-cols-3")
+  })
+
+  it("Vergleichen: „Bild · Zahlen · Verlauf“, die Tabelle ist der Abschnitt der Zahlen", () => {
+    const compare = renderToStaticMarkup(
+      createElement(SectionNav, { active: "numbers", sections: COMPARE_SECTIONS })
+    )
+    expect(
+      [...compare.matchAll(/<a href="#([a-z]+)"[^>]*>([^<]+)</g)].map((m) => `${m[1]} ${m[2]}`)
+    ).toEqual(["picture Bild", "numbers Zahlen", "history Verlauf"])
+    expect(compare).not.toContain("#comparison")
+    expect(compare).toContain("max-sm:grid-cols-3")
   })
 })
 
@@ -76,16 +87,11 @@ describe("aktiver Abschnitt", () => {
   })
 
   it("nebeneinander (gleicher Anfang) gilt der angesprungene, sonst der späteste", () => {
-    // Vergleichen ab 768 px: Bild und Vergleich in einer Zeile, darunter Verlauf und Zahlen
-    const row = [
-      box("picture", 56),
-      box("comparison", 56),
-      box("history", 700),
-      box("numbers", 1100),
-    ]
+    // Vergleichen ab 768 px: Bild und Zahlen in einer Zeile, darunter der Verlauf
+    const row = [box("picture", 56), box("numbers", 56), box("history", 700)]
     expect(activeSection(row, false, "picture")).toBe("picture")
-    expect(activeSection(row, false, "comparison")).toBe("comparison")
-    expect(activeSection(row)).toBe("comparison")
+    expect(activeSection(row, false, "numbers")).toBe("numbers")
+    expect(activeSection(row)).toBe("numbers")
     // weiter gescrollt bleibt der angesprungene, solange die Zeile die späteste ist
     const scrolled = row.map((b) => ({ ...b, top: b.top - 300 }))
     expect(activeSection(scrolled, false, "picture")).toBe("picture")
