@@ -47,11 +47,8 @@ export interface PeriodAnalysisProps {
   tab: PeriodTab
   onTab: (tab: PeriodTab) => void
   model: Pick<PeriodModel, "records" | "cards">
-  /**
-   * „Dein Muster“ für den Reiter „Überblick“, fertig vom Server (`ownPattern`); ohne gibt es den Reiter nicht, und
-   * `tab: "overview"` zeigt das Ergebnis
-   */
-  own?: OwnPattern
+  /** „Dein Muster“ für den Reiter „Überblick“, fertig vom Server (`ownPattern`) */
+  own: OwnPattern
   scoring: Scoring
   timeZone: string
   /** das Trefferbild des Zeitraums, geholt, sobald Präzision oder Lage offen ist */
@@ -97,12 +94,10 @@ function Pending({ state, onRetry }: { state: PatternState; onRetry: () => void 
  * mit ihren Zahlen.
  */
 export function PeriodAnalysis(props: PeriodAnalysisProps) {
-  const { onTab, own, explain, onHelp, action } = props
+  const { tab, onTab, own, explain, onHelp, action } = props
   const regionId = useId()
   const words = usePeriodWords()
   const texts = useHelpTexts()
-  const tabs = own ? PERIOD_TABS : PERIOD_TABS.filter((t) => t.value !== "overview")
-  const tab: PeriodTab = props.tab === "overview" && !own ? "result" : props.tab
   const label = PERIOD_TABS.find((t) => t.value === tab)?.label ?? ""
   const card = (help: string, children: ReactNode) => (
     <AnalysisCard help={help} texts={texts} explain={explain} onHelp={onHelp}>
@@ -111,7 +106,7 @@ export function PeriodAnalysis(props: PeriodAnalysisProps) {
   )
   const pattern = props.pattern.status === "ready" ? props.pattern.pattern : null
   const cards =
-    tab === "overview" && own
+    tab === "overview"
       ? [
           {
             key: "muster",
@@ -208,7 +203,7 @@ export function PeriodAnalysis(props: PeriodAnalysisProps) {
         </div>
         {action && <div data-analysis-action>{action}</div>}
       </div>
-      <AnalysisStrip value={tab} options={tabs} onChange={onTab} controls={regionId} />
+      <AnalysisStrip value={tab} options={PERIOD_TABS} onChange={onTab} controls={regionId} />
       <div
         id={regionId}
         role="region"

@@ -39,21 +39,6 @@ const cards: PatternCard[] = Array.from({ length: 12 }, (_, c) => ({
 }))
 const ready: PatternState = { status: "ready", pattern: periodPattern(cards) }
 
-const render = (props: Partial<PeriodAnalysisProps>) =>
-  renderToStaticMarkup(
-    h(PeriodAnalysis, {
-      tab: "result",
-      onTab: () => {},
-      model,
-      scoring: "decimal",
-      timeZone: TZ,
-      pattern: ready,
-      onRetry: () => {},
-      explain: false,
-      ...props,
-    })
-  )
-
 const OWN: OwnPattern = {
   sentences: [
     {
@@ -67,16 +52,32 @@ const OWN: OwnPattern = {
   basis: "Über 12 Scheiben mit 480 Schuss.",
 }
 
+const render = (props: Partial<PeriodAnalysisProps>) =>
+  renderToStaticMarkup(
+    h(PeriodAnalysis, {
+      tab: "result",
+      onTab: () => {},
+      model,
+      scoring: "decimal",
+      timeZone: TZ,
+      own: OWN,
+      pattern: ready,
+      onRetry: () => {},
+      explain: false,
+      ...props,
+    })
+  )
+
 describe("PeriodAnalysis", () => {
   const tabsOf = (html: string) =>
     [...html.matchAll(/role="radio"[^>]*>([^<]+)</g)].map((m) => m[1])
 
   it("vier Reiter in der Ordnung der Scheibe, der Überblick zuerst", () => {
-    expect(tabsOf(render({ own: OWN }))).toEqual(["Überblick", "Ergebnis", "Präzision", "Lage"])
+    expect(tabsOf(render({}))).toEqual(["Überblick", "Ergebnis", "Präzision", "Lage"])
   })
 
   it("Überblick: „Dein Muster“ als Karte der Analyse mit „?“, den Sätzen, der Grundlage und den Belegen", () => {
-    const html = render({ tab: "overview", own: OWN, onHelp: () => {} })
+    const html = render({ tab: "overview", onHelp: () => {} })
     expect(html).toContain('aria-label="Thema Überblick"')
     expect(html).toMatch(/<article data-card="dein-muster" data-wide="true"/)
     expect(html).toMatch(/<h3[^>]*><span>Dein Muster<\/span><\/h3>/)
@@ -92,17 +93,10 @@ describe("PeriodAnalysis", () => {
   })
 
   it("Überblick mit „Erklärungen“: der Kurzsatz der Erklärung unter dem Titel, wie bei jeder Karte", () => {
-    const html = render({ tab: "overview", own: OWN, explain: true })
+    const html = render({ tab: "overview", explain: true })
     expect(html).toContain(
       "Woran deine Ringe hängen: an der Streuung, an der Lage oder an der Form deiner Gruppe."
     )
-  })
-
-  it("ohne Muster gibt es den Reiter nicht, und sein Anker zeigt das Ergebnis", () => {
-    expect(tabsOf(render({}))).toEqual(["Ergebnis", "Präzision", "Lage"])
-    const html = render({ tab: "overview" })
-    expect(html).toContain('aria-label="Thema Ergebnis"')
-    expect(html).not.toContain('data-card="dein-muster"')
   })
 
   it("Ergebnis: die Rekorde wie bisher", () => {

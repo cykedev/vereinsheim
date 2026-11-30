@@ -1,14 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { patternVerdicts } from "@vereinsheim/shot-core/analysis"
+import type { Scoring } from "@vereinsheim/shot-core/metrics"
+import { projectedUsual } from "@vereinsheim/shot-core/projection"
 import { DEFAULT_LIST, DEFAULT_PROGRESS, urlFromRoute } from "@vereinsheim/shot-ui/nav/routes"
+import { fromProjection } from "@vereinsheim/shot-ui/period/fromProjection"
+import { ownPattern } from "@vereinsheim/shot-ui/period/ownPattern"
 
 import { createPrismaClient } from "@/lib/db"
 import { generateSeason } from "../../test/generate"
 import { createTestSite, type TestSite } from "../../test/fixtures"
 import { writeRevision } from "./db/cards"
 import { writeEnteredCard } from "./db/entered"
+import { patternCardsOf } from "./db/reads"
 import { comparePageData } from "./compare"
-import { listPageData, progressPageData, startPageData } from "./overview"
+import { listPageData, overviewCards, progressPageData, startPageData } from "./overview"
 
 const db = createPrismaClient()
 let site: TestSite
@@ -545,5 +551,124 @@ describe("Einschießen", () => {
     const withWarmup = await comparePageData(db, warm.owner, query(true), context)
     expect(without?.model?.b.cards).toBe(4)
     expect(withWarmup?.model?.b.cards).toBe(5)
+  })
+})
+
+describe("„Dein Muster“ auf Start und im Fortschritt", () => {
+  let owner: string
+  let family: { id: number; slug: string }
+  // sechs Abende zu drei Scheiben in den letzten 90 Tagen, ein Abend davor
+  const NOW = FIRST_MS + 200 * DAY_MS
+  const now = { ...context, nowMs: NOW }
+
+  beforeAll(async () => {
+    owner = (
+      await db.user.create({
+        data: { email: `muster-${site.siteId}@example.com`, passwordHash: "-" },
+      })
+    ).id
+    family = await db.family.create({
+      data: { slug: `lp-muster-${site.siteId}`, name: `Muster ${site.siteId}` },
+    })
+    const discipline = await db.discipline.create({
+      data: { siteId: site.siteId, name: "LP Muster", familyId: family.id, targetId: "lp-10m" },
+    })
+    const season = (seed: number, cards: number, firstMs: number, base: number) =>
+      generateSeason({
+        seed,
+        cards,
+        firstMs,
+        everyDays: 6,
+        sourceId: site.sourceId,
+        disciplineId: discipline.id,
+        ownerId: owner,
+        scheibenIdBase: base,
+      })
+    for (const input of [
+      ...season(11, 3, NOW - 150 * DAY_MS, 8800),
+      ...season(12, 18, NOW - 40 * DAY_MS, 8900),
+    ])
+      await writeRevision(db, input)
+  })
+  afterAll(async () => {
+    await db.card.deleteMany({ where: { ownerId: owner } })
+    await db.user.delete({ where: { id: owner } })
+    await db.family.delete({ where: { id: family.id } })
+  })
+
+  /**
+   * dasselbe von Hand: die Scheiben des Zeitraums, wie die Übersichten sie lesen (mit Einschießen), ihre Urteile wie im
+   * Trefferbild, die übliche Schusszahl über alle Scheiben der Familie
+   */
+  async function byHand(fromMs: number, scoring: Scoring) {
+    const { shown } = await overviewCards(db, owner, now.timeZone)
+    const cards = shown.filter((card) => card.family?.slug === family.slug)
+    const period = cards.filter((card) => card.startedAtMs >= fromMs)
+    const counted = period.filter((card) => !card.warmup)
+    const verdicts = patternVerdicts(
+      await patternCardsOf(db, { ownerId: owner, ids: counted.map((card) => card.id) })
+    )
+    return {
+      period,
+      counted,
+      own: ownPattern({
+        items: period.map(fromProjection),
+        verdicts,
+        scoring,
+        includeWarmup: false,
+        usual: projectedUsual(cards, scoring, NOW).shots,
+      }),
+    }
+  }
+
+  it("Fortschritt: die Sätze über die Scheiben des Zeitraums, Urteile wie im Trefferbild", async () => {
+    const query = { ...DEFAULT_PROGRESS, family: family.slug, choice: { type: "all" as const } }
+    const { progress } = await progressPageData(db, owner, query, now)
+    const { period, counted, own } = await byHand(0, progress!.state.scoring)
+    expect(period).toHaveLength(21)
+    // die Saison hat Einschießen: Es zählt nicht, auch nicht in den Urteilen
+    expect(counted.length).toBeLessThan(period.length)
+    expect(progress?.own).toEqual(own)
+    expect(progress?.own.reason).toBeNull()
+    expect(progress?.own.sentences[0].more).toMatch(
+      /^Auf \d+ Schuss fehlen dir im Schnitt [\d,]+ Ringe/
+    )
+    expect(progress?.own.basis).toMatch(
+      /^Über 1\d Scheiben mit Lage je Schuss, zusammen \d+ Schuss\.$/
+    )
+  })
+
+  it("Fortschritt mit Einschießen: mehr Scheiben in der Grundlage", async () => {
+    const query = { ...DEFAULT_PROGRESS, family: family.slug, choice: { type: "all" as const } }
+    const without = (await progressPageData(db, owner, query, now)).progress!.own
+    const withWarmup = (await progressPageData(db, owner, { ...query, includeWarmup: true }, now))
+      .progress!.own
+    expect(withWarmup.basis).not.toBe(without.basis)
+    expect(withWarmup.reason).toBeNull()
+  })
+
+  it("Fortschritt unter zehn Scheiben im Zeitraum: der Satz, was fehlt", async () => {
+    // die Familie Luftgewehr der Anlage hat zwei Scheiben
+    const query = { ...DEFAULT_PROGRESS, family: lgFamily.slug, choice: { type: "all" as const } }
+    const { progress } = await progressPageData(db, site.ownerId, query, context)
+    expect(progress?.model.cards.length).toBeLessThan(10)
+    expect(progress?.own.reason).toMatch(
+      /^Für dein Muster braucht es zehn Scheiben mit Lage je Schuss, im Zeitraum (sind es \d|ist es eine|ist es keine)\.$/
+    )
+    expect(progress?.own.sentences).toEqual([])
+    expect(progress?.own.basis).toBeNull()
+  })
+
+  it("Start: das Muster der Familie über die letzten 90 Tage, auf ihre übliche Schusszahl", async () => {
+    const { pattern, families, model } = await startPageData(db, owner, now)
+    expect(families.map((f) => f.value)).toEqual([family.slug])
+    const { period, own } = await byHand(NOW - 90 * DAY_MS, model.blocks[0].scoring)
+    expect(period).toHaveLength(18)
+    expect(pattern).toEqual({ family: family.slug, own })
+    expect(pattern?.own.reason).toBeNull()
+  })
+
+  it("Start ohne Scheiben: kein Muster", async () => {
+    expect((await startPageData(db, "jemand-ohne-scheiben", now)).pattern).toBeNull()
   })
 })

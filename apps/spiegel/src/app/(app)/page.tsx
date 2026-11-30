@@ -7,12 +7,12 @@ import { startPageData } from "@/lib/overview"
 import { startLines } from "@/parts/lines"
 import { pageContext } from "@/lib/page-context"
 
-// Start: der letzte Abend und die Form, nur aus den eigenen Scheiben. Gerechnet auf dem Server aus den Projektionen
-// (ADR-031); an den Browser gehen das Modell und die Lagen der Scheiben des Abends.
+// Start: der letzte Abend, „Dein Muster“ und die Form, nur aus den eigenen Scheiben. Gerechnet auf dem Server aus den
+// Projektionen (ADR-031); an den Browser gehen das Modell, die Sätze des Musters und die Lagen der Scheiben des Abends.
 export default async function StartRoute() {
   const session = await requireSession()
   const context = await pageContext(session.user.id)
-  const [{ model, marks, families }, pending, waiting] = await Promise.all([
+  const [{ model, marks, families, pattern }, pending, waiting] = await Promise.all([
     startPageData(db, session.user.id, context),
     pendingFirstCards(db, session.user.id),
     waitingForDiscipline(db, session.user.id),
@@ -36,6 +36,7 @@ export default async function StartRoute() {
       open={open}
       waiting={waiting}
       lines={lines}
+      pattern={pattern}
     />
   )
 }

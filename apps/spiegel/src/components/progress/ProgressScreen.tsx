@@ -43,6 +43,8 @@ import { CardList } from "@vereinsheim/shot-ui/period/CardList"
 import { CardReadout } from "@vereinsheim/shot-ui/period/CardReadout"
 import type { RenderItemLink } from "@vereinsheim/shot-ui/period/links"
 import { patternIds, periodReading, type PeriodModel } from "@vereinsheim/shot-ui/period/model"
+import type { OwnPattern } from "@vereinsheim/shot-ui/period/ownPattern"
+import { OwnPatternLine } from "@vereinsheim/shot-ui/period/OwnPatternCard"
 import { PatternPanel } from "@vereinsheim/shot-ui/period/PatternPanel"
 import { PeriodAnalysis } from "@vereinsheim/shot-ui/period/PeriodAnalysis"
 import { PeriodChart } from "@vereinsheim/shot-ui/period/PeriodChart"
@@ -92,6 +94,12 @@ const useHash = () =>
 const ADDRESS_DELAY_MS = 250
 const MARKS_DELAY_MS = 150
 
+/** die Analyse ins Bild, nach dem nächsten Zeichnen (der Reiter wechselt im selben Zug) */
+const showAnalysis = () =>
+  requestAnimationFrame(() =>
+    document.getElementById("analysis")?.scrollIntoView({ block: "start" })
+  )
+
 /**
  * die Adresse des Fortschritts: ohne Wertung, sie ist die der Familie (gespeichert) und gehört nicht in die Adresse; ein
  * `scoring` darin gilt beim Laden nicht
@@ -111,11 +119,14 @@ export function ProgressScreen({
   model: base,
   state,
   marks: initialMarks,
+  own,
   families,
   context,
 }: {
   /** leichtes Modell vom Server, mit der Ablesung zur Wahl der Adresse */
   model: PeriodModel
+  /** „Dein Muster“ des Zeitraums, fertig vom Server: die Zeile im Kopf und der Reiter „Überblick“ */
+  own: OwnPattern
   state: PeriodState
   /** die Lagen der Scheibe, die die Ablesung beim Laden zeigt */
   marks: Record<string, CardMark[]>
@@ -138,18 +149,34 @@ export function ProgressScreen({
   const [explain, setExplain] = useState(false)
   // Umfang als Säulen je Woche oder als Kalender der Trainingstage (T7); wie gezeichnet, nicht in der Adresse
   const [volumeView, setVolumeView] = useState<"weeks" | "calendar">("weeks")
-  // der Reiter der Analyse: gewählt, sonst aus dem Anker (`#precision`, `#position`), sonst Ergebnis. Der zuletzt im
-  // Anker gesehene bleibt, wenn ein Filter die Adresse ohne Anker neu schreibt (wie auf der Seite einer Scheibe)
+  // der Reiter der Analyse: gewählt, sonst aus dem Anker (`#result`, `#precision`, `#position`), sonst der Überblick.
+  // Der zuletzt im Anker gesehene bleibt, wenn ein Filter die Adresse ohne Anker neu schreibt (wie auf der Seite einer
+  // Scheibe)
   const hash = useHash()
   const [chosenTab, setChosenTab] = useState<PeriodTab | null>(null)
   const hashTab = parsePeriodAnchor(hash)?.tab ?? null
   const [seenTab, setSeenTab] = useState<PeriodTab | null>(null)
   if (hashTab && hashTab !== seenTab) setSeenTab(hashTab)
-  const tab: PeriodTab = chosenTab ?? hashTab ?? seenTab ?? "result"
+  const tab: PeriodTab = chosenTab ?? hashTab ?? seenTab ?? "overview"
   const changeTab = useCallback((next: PeriodTab) => {
     setChosenTab(next)
     window.history.replaceState(null, "", `#${TAB_ANCHORS[next]}`)
   }, [])
+  // ein Reiter im Anker (etwa `#result` von Start) zeigt auch die Analyse: Der Browser kennt kein Element dazu. Beim
+  // Laden und bei einem neuen Anker; die Reiterleiste schreibt ihn ohne Ereignis und springt deshalb nicht
+  useEffect(() => {
+    const show = () => {
+      if (parsePeriodAnchor(window.location.hash)?.tab) showAnalysis()
+    }
+    show()
+    window.addEventListener("hashchange", show)
+    return () => window.removeEventListener("hashchange", show)
+  }, [])
+  // „Ansehen“ an der Zeile „Dein Muster“ im Kopf: der Überblick, und die Analyse ins Bild
+  const openOverview = useCallback(() => {
+    changeTab("overview")
+    showAnalysis()
+  }, [changeTab])
 
   const search = useSearchParams()
   const [pending, startTransition] = useTransition()
@@ -258,7 +285,10 @@ export function ProgressScreen({
 
   // das Trefferbild der Scheiben, die das Ergebnis zählt, erst wenn Bild oder Reiter es brauchen
   const ids = useMemo(() => patternIds(base, state.includeWarmup), [base, state.includeWarmup])
-  const pattern = usePeriodPattern(ids, state.show === "target" || tab !== "result")
+  const pattern = usePeriodPattern(
+    ids,
+    state.show === "target" || tab === "precision" || tab === "position"
+  )
   const [patternView, setPatternView] = usePatternView()
   // ein Schwerpunkt im Reiter Lage wählt seine Scheibe, ohne zu springen: Das Bild bleibt im Blick
   const pickFromPosition = useCallback((id: string) => dispatch({ type: "pick", id }), [dispatch])
@@ -330,6 +360,7 @@ export function ProgressScreen({
                 Genauer vergleichen
               </RouteLink>
             }
+            pattern={!empty && <OwnPatternLine pattern={own} onOpen={openOverview} />}
           />
         }
         nav={<SectionNav active={active} sections={periodSections(state.show)} />}
@@ -518,6 +549,7 @@ export function ProgressScreen({
                 tab={tab}
                 onTab={changeTab}
                 model={model}
+                own={own}
                 scoring={state.scoring}
                 timeZone={timeZone}
                 pattern={pattern.state}

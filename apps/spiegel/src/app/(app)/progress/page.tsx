@@ -52,6 +52,7 @@ export default async function ProgressRoute({
       model={progress.model}
       state={progress.state}
       marks={progress.marks}
+      own={progress.own}
       families={families}
       context={context}
     />

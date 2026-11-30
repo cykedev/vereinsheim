@@ -7,9 +7,11 @@ import type { CardMark } from "@vereinsheim/shot-core/projection"
 import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { StartPage } from "@vereinsheim/shot-ui/layout/StartPage"
 import { OpenBox, type OpenItem } from "@vereinsheim/shot-ui/start/OpenBox"
-import { openCard } from "@vereinsheim/shot-ui/nav/navigate"
+import { openCard, progressRoute } from "@vereinsheim/shot-ui/nav/navigate"
 import { DEFAULT_LIST } from "@vereinsheim/shot-ui/nav/routes"
 import { ScoringToggle } from "@vereinsheim/shot-ui/controls/ScoringToggle"
+import { OwnPatternCard } from "@vereinsheim/shot-ui/period/OwnPatternCard"
+import { initialPeriodState } from "@vereinsheim/shot-ui/period/state"
 import { EveningBlock, type EveningBlockProps } from "@vereinsheim/shot-ui/start/EveningBlock"
 import { FormLine } from "@vereinsheim/shot-ui/start/FormLine"
 import type { StartModel } from "@vereinsheim/shot-ui/start/model"
@@ -20,6 +22,7 @@ import { useHelp } from "@vereinsheim/ui/design2/help-sheet"
 import { Page } from "@vereinsheim/ui/design2/page"
 import { useSavedChoice } from "@/components/shell/useSavedChoice"
 import { marksById } from "@/lib/marks"
+import type { StartPattern } from "@/lib/overview"
 import type { PageContext } from "@/lib/page-context"
 import type { PartLine } from "@/lib/part-line"
 import type { FamilyOption } from "@/lib/pages"
@@ -68,8 +71,9 @@ export function waitingText(waiting: number): string | null {
 }
 
 /**
- * Start: „Offen“ (wartende erste Scheiben), je Familie des letzten Abends der Abend im Formband,
- * die Form. Das Modell hat die Seite auf dem Server gerechnet (`startModel` aus den Projektionen).
+ * Start: „Offen“ (wartende erste Scheiben), je Familie des letzten Abends der Abend im Formband, „Dein Muster“ der
+ * letzten 90 Tage und die Form. Modell und Muster hat die Seite auf dem Server gerechnet (`startPageData` aus den
+ * Projektionen).
  */
 export function StartScreen({
   model,
@@ -79,6 +83,7 @@ export function StartScreen({
   open,
   waiting = 0,
   lines = {},
+  pattern = null,
 }: {
   model: StartModel
   /** die Lagen der Scheiben des Abends, kompakt nach Id */
@@ -91,6 +96,8 @@ export function StartScreen({
   waiting?: number
   /** Zeilen anderer Teile je Block (Tagebuch, Ziel), Schlüssel `Tag|Familie` */
   lines?: Readonly<Record<string, readonly PartLine[]>>
+  /** „Dein Muster“ der Familie der Form über die letzten 90 Tage; null ohne Scheiben */
+  pattern?: StartPattern | null
 }) {
   const { timeZone } = context
   const onHelp = useHelp()
@@ -148,6 +155,25 @@ export function StartScreen({
                 />
               )
             })}
+            pattern={
+              pattern && (
+                <OwnPatternCard
+                  pattern={pattern.own}
+                  caption={`${familyOf.get(pattern.family)?.label ?? pattern.family} · letzte 90 Tage`}
+                  onHelp={onHelp}
+                  links={[
+                    {
+                      label: "Im Fortschritt ansehen",
+                      // die letzten 90 Tage wie die Karte, mit dem Trefferbild als Hauptbild
+                      route: progressRoute(
+                        { ...initialPeriodState({ family: pattern.family }), show: "target" },
+                        null
+                      ),
+                    },
+                  ]}
+                />
+              )
+            }
             form={
               model.form && (
                 <FormLine
