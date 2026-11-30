@@ -164,7 +164,8 @@ export function StartScreen({
                   links={[
                     {
                       label: "Im Fortschritt ansehen",
-                      // die letzten 90 Tage wie die Karte, mit dem Trefferbild als Hauptbild
+                      // die letzten 90 Tage wie die Karte, mit dem Trefferbild als Hauptbild: Mit `show` in der
+                      // Adresse gilt der gemerkte Zeitraum nicht (`withRememberedChoice`)
                       route: progressRoute(
                         { ...initialPeriodState({ family: pattern.family }), show: "target" },
                         null

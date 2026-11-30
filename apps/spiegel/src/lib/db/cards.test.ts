@@ -315,6 +315,10 @@ describe("offener Durchgang (SF-03, SF-67, SF-72)", () => {
     const card = await shotsOf(cardId)
     expect(card?.shots).toEqual(input.shots.map(toMetricShot))
     expect((await projectionOf(cardId)).values).toEqual(cardProjection(card!).values)
+    // der letzte Stand ergänzt dieselbe Revision: auch dort mit dem Scheibenbild der Disziplin
+    const loss = cardProjection(card!, LP_10M).ringLoss
+    expect(loss).toMatchObject({ n: input.shots.filter((shot) => shot.stellung !== 0).length })
+    expect((await projectionOf(cardId)).ringLoss).toEqual(loss)
   })
 
   it("Neustart der Probe (SF-72): dieselbe Revision, nur der neue Block bleibt", async () => {

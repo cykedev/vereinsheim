@@ -102,6 +102,9 @@ describe("refreshDisciplineCards", () => {
     expect(after.projection!.computedAt.getTime()).toBeGreaterThanOrEqual(
       before.projection!.computedAt.getTime()
     )
+    // der Ringverlust kommt mit dem Scheibenbild: vorher keiner, danach über jeden Wertungsschuss
+    expect(before.projection!.ringLoss).toBeNull()
+    expect(after.projection!.ringLoss).toMatchObject({ n: after.projection!.printedShots })
     // gleiche Version: nichts mehr zu tun
     expect(await refresh()).toBe(0)
   })

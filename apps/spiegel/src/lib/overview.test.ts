@@ -621,13 +621,40 @@ describe("„Dein Muster“ auf Start und im Fortschritt", () => {
     }
   }
 
+  /**
+   * die Datenbank mit Mitschrift: welche Scheiben das Muster für seine Urteile liest (die Lagen samt Grundlage, wie
+   * `patternCardsOf`); die Lagen der Ablesung liest die Seite ohne Grundlage
+   */
+  function recording() {
+    const asked: string[][] = []
+    const spied = db.$extends({
+      query: {
+        cardProjection: {
+          async findMany({ args, query }) {
+            const select = args.select as Record<string, unknown> | undefined
+            const ids = (args.where?.cardId as { in?: string[] } | undefined)?.in
+            if (select?.marks && select.detail && ids) asked.push([...ids].sort())
+            return query(args)
+          },
+        },
+      },
+    })
+    return { db: spied as unknown as typeof db, asked }
+  }
+
   it("Fortschritt: die Sätze über die Scheiben des Zeitraums, Urteile wie im Trefferbild", async () => {
     const query = { ...DEFAULT_PROGRESS, family: family.slug, choice: { type: "all" as const } }
-    const { progress } = await progressPageData(db, owner, query, now)
+    const spy = recording()
+    const { progress } = await progressPageData(spy.db, owner, query, now)
     const { period, counted, own } = await byHand(0, progress!.state.scoring)
     expect(period).toHaveLength(21)
-    // die Saison hat Einschießen: Es zählt nicht, auch nicht in den Urteilen
+    // die Saison hat Einschießen: Die Urteile lesen nur die gezählten Scheiben, nicht alle des Zeitraums
     expect(counted.length).toBeLessThan(period.length)
+    expect(spy.asked).toEqual([counted.map((card) => card.id).sort()])
+    // mit dem Schalter alle
+    const all = recording()
+    await progressPageData(all.db, owner, { ...query, includeWarmup: true }, now)
+    expect(all.asked).toEqual([period.map((card) => card.id).sort()])
     expect(progress?.own).toEqual(own)
     expect(progress?.own.reason).toBeNull()
     expect(progress?.own.sentences[0].more).toMatch(
@@ -666,6 +693,14 @@ describe("„Dein Muster“ auf Start und im Fortschritt", () => {
     expect(period).toHaveLength(18)
     expect(pattern).toEqual({ family: family.slug, own })
     expect(pattern?.own.reason).toBeNull()
+  })
+
+  it("Fortschritt unter zehn Scheiben: keine Lagen gelesen", async () => {
+    const spy = recording()
+    const query = { ...DEFAULT_PROGRESS, family: lgFamily.slug, choice: { type: "all" as const } }
+    const { progress } = await progressPageData(spy.db, site.ownerId, query, context)
+    expect(progress?.own.reason).not.toBeNull()
+    expect(spy.asked).toEqual([])
   })
 
   it("Start ohne Scheiben: kein Muster", async () => {

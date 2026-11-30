@@ -5,7 +5,7 @@ import { periodStateFromRoute } from "@vereinsheim/shot-ui/nav/navigate"
 import type { ListQuery, ProgressQuery } from "@vereinsheim/shot-ui/nav/routes"
 import { DEFAULT_CHOICE, inRange, resolveRange } from "@vereinsheim/shot-ui/period/calendar"
 import { fromProjection } from "@vereinsheim/shot-ui/period/fromProjection"
-import { itemUsual, type PeriodItem } from "@vereinsheim/shot-ui/period/item"
+import { itemUsual } from "@vereinsheim/shot-ui/period/item"
 import {
   lightPeriodModel,
   patternIds,
@@ -75,7 +75,7 @@ export async function overviewCards(
 async function ownPatternOf(
   db: Db,
   ownerId: string,
-  input: Omit<OwnPatternInput, "verdicts"> & { items: readonly PeriodItem[] }
+  input: Omit<OwnPatternInput, "verdicts">
 ): Promise<OwnPattern> {
   const few = ownPattern({ ...input, verdicts: patternVerdicts([]) })
   if (few.reason) return few
