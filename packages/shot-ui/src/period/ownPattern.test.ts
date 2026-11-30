@@ -192,8 +192,12 @@ describe("Dein Muster in Sätzen", () => {
       "Deine Lage ist versetzt: links hoch, im Mittel 2,7 mm.",
       "Die Gruppe ist länglich, eher waagrecht.",
     ])
-    expect(own.headline).toBe("Deine Lage ist versetzt: links hoch, im Mittel 2,7 mm.")
+    // die Kopfzeile kurz, ohne Richtung und Zahl
+    expect(own.headline).toBe("Deine Lage ist versetzt.")
     expect(own.reason).toBeNull()
+    expect(pattern({ usual: null, verdicts: verdicts("fits") }).headline).toBe(
+      "Die Gruppe ist länglich."
+    )
   })
 
   it("trägt kein Urteil einen Satz, sagt die Karte das in einem Satz", () => {

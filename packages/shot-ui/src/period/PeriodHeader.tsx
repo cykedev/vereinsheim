@@ -126,7 +126,10 @@ export interface PeriodHeaderProps {
   sentence: string | null
   /** ein Weg hinter dem Satz, in Spiegel „Genauer vergleichen“ auf die Seite Vergleichen */
   sentenceAction?: ReactNode
-  /** eine Zeile unter dem Satz: „Dein Muster“ in einem Satz mit dem Weg zum Überblick (`OwnPatternLine`) */
+  /**
+   * eine Zeile unter dem Satz: „Dein Muster“ in einem Satz mit dem Weg zum Überblick (`OwnPatternLine`). Unter 768 px
+   * hält sie zwei Zeilen frei, ab 768 px eine: Der Kopf bleibt gleich hoch, ob es ein Muster gibt oder nicht
+   */
   pattern?: ReactNode
   className?: string
 }
@@ -182,7 +185,7 @@ export function PeriodHeader({
       {pattern && (
         <p
           data-pattern-line
-          className="max-w-[46rem] text-[14px] leading-relaxed text-foreground-2 md:col-start-1"
+          className="min-h-[3.25em] max-w-[46rem] text-[14px] leading-relaxed text-foreground-2 md:col-start-1 md:min-h-0"
         >
           {pattern}
         </p>

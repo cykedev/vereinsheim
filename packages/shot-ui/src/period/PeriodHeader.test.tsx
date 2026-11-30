@@ -255,6 +255,8 @@ describe("Filter und Kopf", () => {
           pattern: h("span", null, "MUSTER"),
         })
       )
+    // zwei Zeilen frei unter 768 px (leading-relaxed: 2 × 1,625 em), darüber keine Mindesthöhe
+    expect(head(null)).toMatch(/data-pattern-line="true" class="min-h-\[3\.25em\] [^"]*md:min-h-0/)
     expect(head("Ein Satz.")).toMatch(
       /data-sentence="true"[^>]*>Ein Satz\.<\/p><p data-pattern-line="true" class="[^"]*md:col-start-1[^"]*"><span>MUSTER<\/span><\/p>/
     )

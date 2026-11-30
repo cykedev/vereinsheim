@@ -19,7 +19,10 @@ export interface OwnPattern {
    * Leer ohne Muster (`reason`)
    */
   sentences: readonly PatternSentence[]
-  /** die Antwort in einem kurzen Satz, für die Zeile im Kopf des Zeitraums */
+  /**
+   * die Antwort in einem kurzen Satz ohne Zahl, für die Zeile im Kopf des Zeitraums: Die Zeile soll am Telefon in zwei
+   * Zeilen passen, in jedem Zustand
+   */
   headline: string
   /** statt der Sätze: warum es noch kein Muster gibt; null mit Muster */
   reason: string | null
@@ -46,6 +49,7 @@ export interface OwnPatternInput {
 }
 
 const SPREAD_LEAD = "Die Ringe hängen an der Streuung."
+const NO_PATTERN = "Kein klares Muster."
 const POSITION_LEAD = "Die Ringe hängen an der Lage."
 
 /**
@@ -116,8 +120,10 @@ export function ownPattern(input: OwnPatternInput, words: PeriodWords = CARD_WOR
   const { overTime, shape } = input.verdicts
   const offset = overTime.verdict === "offset"
   const form = shape?.verdict === "elongated" ? shapeSentence(shape) : null
+  const ringLoss =
+    input.usual === null ? null : ringLossSentence(pooled, input.usual, offset, input.scoring)
   const sentences: PatternSentence[] = [
-    input.usual === null ? null : ringLossSentence(pooled, input.usual, offset, input.scoring),
+    ringLoss,
     offset ? { lead: positionWords(overTime).lead, more: null } : null,
     form ? { lead: form, more: null } : null,
   ].filter((sentence) => sentence !== null)
@@ -125,13 +131,21 @@ export function ownPattern(input: OwnPatternInput, words: PeriodWords = CARD_WOR
     ? sentences
     : [
         {
-          lead: "Kein klares Muster.",
+          lead: NO_PATTERN,
           more: "Ein Versatz ist nicht belegt, und die Gruppe zieht in keine klare Richtung.",
         },
       ]
+  // die Kopfzeile in der Folge der Sätze, kurz: der Ringverlust, sonst Lage oder Form ohne Richtung und Zahl
+  const headline = ringLoss
+    ? ringLoss.lead
+    : offset
+      ? "Deine Lage ist versetzt."
+      : form
+        ? "Die Gruppe ist länglich."
+        : NO_PATTERN
   return {
     sentences: shown,
-    headline: shown[0].lead,
+    headline,
     reason: null,
     basis: `Über ${formatInteger(pooled.cards)} ${words.many} mit Lage je Schuss, zusammen ${formatInteger(pooled.shots)} Schuss.`,
   }
