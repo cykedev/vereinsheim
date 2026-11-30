@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation"
 import { useCallback, useState, useTransition } from "react"
 
 import { TARGETS } from "@vereinsheim/shot-core/targets"
-import { helpForMetric } from "@vereinsheim/shot-help/lookup"
 import { ChartSlot } from "@vereinsheim/shot-ui/analysis/charts/frame"
 import { CardChoiceSheet, PeriodChoiceSheet } from "@vereinsheim/shot-ui/compare/ChoiceSheets"
 import { CompareControls, type CompareSideKey } from "@vereinsheim/shot-ui/compare/CompareControls"
@@ -32,7 +31,6 @@ import {
 } from "@vereinsheim/shot-ui/nav/routes"
 import { PeriodChart } from "@vereinsheim/shot-ui/period/PeriodChart"
 import { PeriodChartBar } from "@vereinsheim/shot-ui/period/PeriodChartBar"
-import { PeriodTiles } from "@vereinsheim/shot-ui/period/PeriodTiles"
 import { useHelp } from "@vereinsheim/ui/design2/help-sheet"
 import { Page } from "@vereinsheim/ui/design2/page"
 import { cn } from "@vereinsheim/lib/utils"
@@ -62,8 +60,9 @@ function backToCard(data: ComparePageData): Route | null {
 /**
  * Seite Vergleichen: oben der Umschalter „Zeitraum · Vergleichen“, der Kopf mit Art, Familie, den Seiten A und B und der
  * Wertung, dann die Antwort als Satz und im Raster der Seite das Bild beider Seiten neben der Tabelle aller Zahlen und
- * der Grundlage. Bei zwei Zeiträumen darunter Verlauf und Zahlen wie im Fortschritt (A gegen B), mit Sprungleiste. Jede
- * Wahl ist eine neue Adresse, der Server rechnet neu; bis dahin wird die Seite leiser.
+ * der Grundlage. Bei zwei Zeiträumen darunter der Verlauf wie im Fortschritt (A gegen B), mit Sprungleiste „Bild · Zahlen ·
+ * Verlauf“; jede Zahl steht einmal, in der Tabelle, und klappt dort auf. Jede Wahl ist eine neue Adresse, der Server
+ * rechnet neu; bis dahin wird die Seite leiser.
  */
 export function CompareScreen({
   data,
@@ -219,7 +218,7 @@ export function CompareScreen({
                     />
                     <SectionBlock
                       section={{
-                        id: "comparison",
+                        id: "numbers",
                         node: (
                           <div className="grid min-w-0 content-start gap-2">
                             <CompareTable model={model} onHelp={onHelp} />
@@ -231,9 +230,11 @@ export function CompareScreen({
                       }}
                     />
                   </div>
+                  {/* jede Zahl steht einmal, in der Tabelle: keine Kacheln darunter */}
                   {withTrend && period && (
                     <>
                       <SectionBlock
+                        last
                         section={{
                           id: "history",
                           node: (
@@ -268,22 +269,6 @@ export function CompareScreen({
                                 )}
                               </ChartSlot>
                             </div>
-                          ),
-                        }}
-                      />
-                      <SectionBlock
-                        last
-                        section={{
-                          id: "numbers",
-                          node: (
-                            <PeriodTiles
-                              tiles={period.tiles}
-                              compareLabel={period.compareRange?.label ?? null}
-                              onHelp={(key) => {
-                                const id = helpForMetric(key)?.id
-                                if (id) onHelp(id)
-                              }}
-                            />
                           ),
                         }}
                       />
