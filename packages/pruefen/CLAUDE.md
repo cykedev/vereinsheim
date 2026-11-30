@@ -23,6 +23,10 @@ Bilder von PDFs. Nicht im Gate (braucht Chrome, einen laufenden Server und Daten
 - **Nur Struktur:** Die Helfer im Fenster suchen nach Daten-Attributen und ARIA, die `ui`, `shot-ui` und die Apps
   rendern (`data-app-frame`, `data-app-bar`, `data-app-content`, Rollen der Dialoge), nie nach Texten einer App.
 - Gegen einen fremden Server nur mit ausdrücklichem Schalter der App; `startServer` verweigert einen belegten Port.
+- **Tasten wie am Gerät:** `key` schickt eine Taste mit Zeichen (Enter) als `keyDown` mit Text, alle übrigen als
+  `rawKeyDown`. Ohne Text macht Chrome aus Enter an einem Knopf oder Link keinen Klick; eine Prüfung, die Enter an einem
+  Knopf drückt, fiele dann, obwohl die Seite stimmt (aufgefallen im November 2026 an den Zeilen auf Vergleichen). Eine
+  neue Taste mit Zeichen bekommt ihr `text` in `KEYS`.
 - **Browser-Dialoge** (`beforeunload`, `alert`, `confirm`) nimmt `Page` an, sonst hielte der Dialog jede Navigation an;
   sie stehen in `page.dialogs`. Eine App-Prüfung meldet jeden, den sie nicht erwartet.
 - **Fotos über das Fenster hinaus** (`screenshot(true)`, `screenshotOf`) vergrößern das emulierte Fenster, höchstens auf
