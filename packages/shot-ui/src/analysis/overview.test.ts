@@ -64,12 +64,13 @@ describe("Überblick: acht Kacheln aus dem Fachkern", () => {
     expect(tile("Lage").hint).toBe(
       confidence.real ? directionName(confidence.center) : "kein Versatz belegt"
     )
+    // der Trend als Wort ohne Einheit: die Testkarte hat keinen klaren
     const trend = cardTrend(base, "decimal")!
-    expect(tile("Trend").value).toBe(formatSigned(trend.perTenShots, 2))
-    // Ringe je Schuss alle zehn Schuss, nicht „je 10“
-    expect(tile("Trend").unit).toBe("Ringe")
+    expect(trend.clear).toBe(false)
+    expect(tile("Trend").value).toBe("kein Trend")
+    expect(tile("Trend").unit).toBe("")
     expect(tile("Trend").hint).toBe(
-      `je Schuss alle 10 Schuss · Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe · ${trend.clear ? `klar ${trend.direction === "up" ? "steigend" : "fallend"}` : "nicht klar"}`
+      `je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe · kann Zufall sein`
     )
     // der Median wie Reiter und Kachel an der Scheibe: aus der Registry, ab 3 Schuss mit Zeit
     expect(tile("Tempo").value).toBe(
@@ -90,6 +91,36 @@ describe("Überblick: acht Kacheln aus dem Fachkern", () => {
   it("in ganzen Ringen ein ganzzahliges Ergebnis", () => {
     const rings = overviewTiles(analysisInput(CARD, "rings", LP_10M))
     expect(rings[0].value).toMatch(/^\d+$/)
+  })
+
+  it("Trend: „fallend“ oder „steigend“ nur mit klarem Trend, dazu die Zahl je Zehnerserie", () => {
+    // die Wertung wandert Schuss für Schuss nach außen (klar fallend) oder nach innen (klar steigend)
+    const wandering = (outward: boolean) => {
+      const match = CARD.filter((s) => s.kind === "match")
+      return match.map((s, i) => {
+        const k = outward ? i : match.length - 1 - i
+        const x = k * 400
+        const y = (((k * 3) % 5) - 2) * 150
+        const score = scoreFromCoordinates(LP_10M, x, y)
+        return { ...s, xUm: x, yUm: y, decimalTenths: score.decimalTenths, ring: score.ring }
+      })
+    }
+    for (const [outward, word] of [
+      [true, "fallend"],
+      [false, "steigend"],
+    ] as const) {
+      const moved = analysisInput(wandering(outward), "decimal", LP_10M)
+      const trend = cardTrend(moved.base, "decimal")!
+      expect(trend.clear, word).toBe(true)
+      const t = overviewTiles(moved).find((x) => x.label === "Trend")!
+      expect(t.value).toBe(word)
+      expect(t.unit).toBe("")
+      expect(t.hint).toBe(`je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe · klar`)
+      // fallend mit Minus, steigend mit Plus: Wort und Zahl widersprechen sich nicht
+      expect(t.hint.startsWith(`je Zehnerserie ${outward ? "−" : "+"}`)).toBe(true)
+    }
+    // keine Angabe „je Schuss alle 10 Schuss“ mehr: Das verstand man nicht auf einen Blick
+    expect(tile("Trend").hint).not.toContain("alle 10 Schuss")
   })
 
   it("ohne Wert ein Strich und der Grund", () => {

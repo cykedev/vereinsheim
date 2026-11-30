@@ -24,6 +24,9 @@ import {
 import type { AnalysisInput } from "./input"
 import { shownRingLoss } from "./ringLoss"
 
+/** der Trend über die Scheibe als Wort; eine Richtung gibt es nur mit klarem Trend */
+const TREND_WORD = { up: "steigend", down: "fallend", none: "kein Trend" } as const
+
 export interface OverviewTile {
   label: string
   /** formatierter Wert; null: kein Wert, die Angabe nennt den Grund */
@@ -130,13 +133,12 @@ export function overviewTiles(input: AnalysisInput): OverviewTile[] {
     tile(
       "Trend",
       "verlauf-und-trend",
-      trend ? formatSigned(trend.perTenShots, 2) : null,
-      // der Wert je Schuss, über zehn Schuss; die Serie ändert sich um das Zehnfache
-      "Ringe",
+      // ein Wort statt einer Steigung: auf einen Blick, ob die Scheibe fällt, steigt oder keins von beiden belegt ist
+      trend ? TREND_WORD[trend.direction ?? "none"] : null,
+      "",
+      // die Zahl je Zehnerserie lässt sich an den Serien nachprüfen; daneben, ob der Test sie trägt
       trend
-        ? `je Schuss alle 10 Schuss · Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe · ${
-            trend.clear ? `klar ${trend.direction === "up" ? "steigend" : "fallend"}` : "nicht klar"
-          }`
+        ? `je Zehnerserie ${formatSigned(trend.perTenShots * 10, 1)} Ringe · ${trend.clear ? "klar" : "kann Zufall sein"}`
         : "",
       "ab 10 Schuss"
     ),
