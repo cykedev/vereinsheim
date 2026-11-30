@@ -79,8 +79,8 @@ Fortschritt und am Desktop über einen Untereintrag. Der Vergleich aus dem Forts
    ist eine Zahl für beide Seiten und steht als eigene Zeile darunter.
    **Zeilen klappen auf** (entschieden am 29. November 2026): Bei Gruppen (zwei Zeiträume, Wettkampf und Training) ist
    jede Zeile ein Knopf. Ein Tipp, Enter oder die Leertaste klappt darunter ein Feld auf: je Seite mit ihrem kurzen
-   Namen, über wie viele Scheiben sie rechnet, der Abstand und das Urteil („90 Tage über 7 von 13 · davor 2 Scheiben ·
-   Abstand +0,19 · zu wenige Scheiben“), dazu das „?“ der Kennzahl. Zählt auf einer Seite alles, steht nur ihre Zahl.
+   Namen und einem Doppelpunkt, über wie viele Scheiben sie rechnet, der Abstand und das Urteil („90 Tage: 7 von 13
+   Scheiben · davor: 2 Scheiben · Abstand +0,19 · zu wenige Scheiben“), dazu das „?“ der Kennzahl. Zählt auf einer Seite alles, steht nur ihre Zahl.
    Warum die übrigen nicht zählen, sagt die Grundlage unter der Tabelle; je Seite und Grund wäre die Zeile am Telefon zu
    lang. Bei zwei Scheiben klappt nichts auf. Markup: ein `button` mit `aria-expanded` und `aria-controls`, kein
    `details`, denn die Zeile steht im Raster der Tabelle.

@@ -166,8 +166,9 @@ export function goldSide(row: CompareRow): "a" | "b" | null {
 
 /**
  * Was eine Zeile aufgeklappt sagt: über wie viele Scheiben jede Seite rechnet, mit dem kurzen Namen aus dem Kopf der
- * Tabelle, dann der Abstand A − B und das Urteil in Alltagsworten („90 Tage über 7 von 13 · davor 2 Scheiben · Abstand
- * +0,19 · zu wenige Scheiben“). Zählt auf einer Seite alles, nur ihre Zahl. Warum die übrigen nicht zählen, steht in der
+ * Tabelle und einem Doppelpunkt (ein Name wie „2026“ liefe sonst in die Zahl), dann der Abstand A − B und das Urteil in
+ * Alltagsworten („90 Tage: 7 von 13 Scheiben · davor: 2 Scheiben · Abstand +0,19 · zu wenige Scheiben“). Zählt auf
+ * einer Seite alles, nur ihre Zahl. Warum die übrigen nicht zählen, steht in der
  * Grundlage unter der Tabelle (`basisText`): Je Seite und Grund wäre die Zeile am Telefon zu lang. Bei zwei Scheiben
  * null, dort gibt es nichts aufzuklappen.
  */
@@ -178,10 +179,10 @@ export function rowDetail(
   if (!row.basis) return null
   const side = (name: string, basis: Basis) =>
     basis.counted === 0
-      ? `${name} keine ${CARD_WORDS.one} mit Wert`
+      ? `${name}: keine ${CARD_WORDS.one} mit Wert`
       : basis.counted === basis.of
-        ? `${name} ${countOf(basis.counted, CARD_WORDS)}`
-        : `${name} über ${formatInteger(basis.counted)} von ${formatInteger(basis.of)}`
+        ? `${name}: ${countOf(basis.counted, CARD_WORDS)}`
+        : `${name}: ${formatInteger(basis.counted)} von ${countOf(basis.of, CARD_WORDS)}`
   const c = row.comparison
   return [
     side(names.a.short, row.basis.a),

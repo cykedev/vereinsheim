@@ -344,7 +344,7 @@ describe("Zeilen, Grundlage, Bild", () => {
     })
     const names = { a: { short: "90 Tage" }, b: { short: "davor" } }
     const few = { ...comparison(0.19, "unclear"), test: null }
-    // nicht alle zählen: „über … von …“ je Seite; zählt auf einer Seite alles, nur ihre Zahl
+    // nicht alle zählen: „7 von 13 Scheiben“ je Seite; zählt auf einer Seite alles, nur ihre Zahl
     expect(
       rowDetail(
         {
@@ -356,7 +356,7 @@ describe("Zeilen, Grundlage, Bild", () => {
         },
         names
       )
-    ).toBe("90 Tage über 7 von 13 · davor 2 Scheiben · Abstand +0,19 · zu wenige Scheiben")
+    ).toBe("90 Tage: 7 von 13 Scheiben · davor: 2 Scheiben · Abstand +0,19 · zu wenige Scheiben")
     // die Gründe stehen nicht in der Zeile, sondern in der Grundlage unter der Tabelle
     expect(
       rowDetail(
@@ -376,7 +376,7 @@ describe("Zeilen, Grundlage, Bild", () => {
         },
         names
       )
-    ).toBe("90 Tage 13 Scheiben · davor 1 Scheibe · Abstand +0,20 · besser")
+    ).toBe("90 Tage: 13 Scheiben · davor: 1 Scheibe · Abstand +0,20 · besser")
     expect(
       rowDetail(
         {
@@ -385,7 +385,7 @@ describe("Zeilen, Grundlage, Bild", () => {
         },
         names
       )
-    ).toBe("90 Tage 7 Scheiben · davor 6 Scheiben · Abstand −0,04 · kein klarer Unterschied")
+    ).toBe("90 Tage: 7 Scheiben · davor: 6 Scheiben · Abstand −0,04 · kein klarer Unterschied")
     // eine Seite ohne Wert: kein Abstand, kein Urteil
     expect(
       rowDetail(
@@ -398,7 +398,7 @@ describe("Zeilen, Grundlage, Bild", () => {
         },
         names
       )
-    ).toBe("90 Tage keine Scheibe mit Wert · davor 3 Scheiben")
+    ).toBe("90 Tage: keine Scheibe mit Wert · davor: 3 Scheiben")
     // zwei Scheiben: nichts aufzuklappen
     expect(
       rowDetail(row("result.decimalMean", "higher", comparison(0.2, "higher")), names)

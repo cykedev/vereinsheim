@@ -2883,7 +2883,7 @@ async function compareRows(page: Page): Promise<Check[]> {
         tapped?.expanded === "true" &&
         tapped.open &&
         tapped.help &&
-        /^\S.* (über \d+ von \d+|\d+ Scheiben?|keine Scheibe mit Wert) · /.test(
+        /^[^:·]+: (\d+ von \d+ Scheiben|\d+ Scheiben?|keine Scheibe mit Wert) · /.test(
           tapped.text ?? ""
         ) &&
         // die Zeile bleibt, wo sie war: Aufklappen schiebt nur, was darunter steht
