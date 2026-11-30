@@ -432,6 +432,24 @@ Ganze Karte ist Link auf die Detailseite; keine „Details →"-Buttons. Ausnahm
   wird rot. Formatieren mit `cd <app oder paket> && pnpm exec prettier --write <datei>`. Aufgefallen im Oktober 2026
   beim Umbenennen einer Option über alle Schichten.
 
+- **Teile einer gezeigten Summe nicht einzeln runden**: Steht neben einer Summe, woraus sie besteht („51 Ringe, etwa 48
+  durch die Streuung, 3 durch die Lage“), und sind die Teile Bruchteile (etwa auf eine andere Schusszahl gerechnet),
+  ergeben einzeln gerundete Teile nicht die gerundete Summe („49 Ringe, etwa 47 … 3“). Summe und einen Teil runden, der
+  andere ist der Rest, in Einheiten der Anzeige als ganze Zahlen (`ringLossSentence` in
+  `packages/shot-ui/src/period/ownPattern.ts`). Aufgefallen im Review im November 2026.
+
+- **Neu rechnen, wo sich nichts geändert hat, verdeckt Fehler**: Eine Projektion bei unveränderten Angaben immer neu zu
+  speichern, reparierte still eine verfälschte Zeile, die eine Gegenprobe finden soll (`src/parts/transfer/run.test.ts`
+  fiel). Neu gerechnet wird nur, wenn sich eine Eingabe der Rechnung ändert (bei eingetragenen Scheiben das Scheibenbild
+  der Disziplin), und ein Test hält fest, dass die Zeile sonst unberührt bleibt (Marke in der Zeile, „9b“ in
+  `apps/spiegel/src/lib/db/entered.test.ts`). Aufgefallen im November 2026.
+
+- **Welche Zeilen eine Funktion liest, prüft der Test an der Abfrage, nicht durch Nachrechnen**: Ein Test, der das
+  Ergebnis von Hand mit denselben Aufrufen nachrechnet, bleibt grün, wenn die Auswahl falsch ist und das Ergebnis mit den
+  Testdaten zufällig gleich ausfällt. Prisma erlaubt eine Mitschrift ohne Mock: `db.$extends({ query: { <modell>: {
+  findMany({ args, query }) { … } } } })` hält fest, mit welchen Kennungen gelesen wird (`recording` in
+  `apps/spiegel/src/lib/overview.test.ts`). Gegenprobe: die Auswahl testweise ändern, der Test muss fallen.
+
 ## 10. Design 2 (alle Apps, ADR-030, ADR-032)
 
 - **Tokens aus `@vereinsheim/ui/design2.css`**: dieselben Namen, die die
