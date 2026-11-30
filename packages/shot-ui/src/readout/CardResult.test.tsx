@@ -9,9 +9,14 @@ import { initialViewState } from "../view-state"
 import { CardResult, RESULT_FACTS } from "./CardResult"
 
 const CARD = fortyCard()
-/** Anfang der Zeile der Schusszahl und der Platz der Chips, als Teile eines regulären Ausdrucks */
-const LINE = String.raw`<div data-result-line="true" class="@container"><div class="grid items-center gap-x-3 gap-y-1.5 @min-\[20rem\]:grid-cols-\[minmax\(0,1fr\)_auto\]"><div class="min-w-0">`
-const CHIPS = String.raw`<div data-result-chips="true" class="flex items-center gap-1.5 justify-self-start @min-\[20rem\]:justify-self-end">`
+/** die Klassen eines Elements mit diesem Daten-Attribut */
+const classOf = (html: string, attribute: string) =>
+  new RegExp(`${attribute}="true" class="([^"]*)"`).exec(html)?.[1] ?? ""
+/** die Felder im Raster des Kopfs: Zahl, erste Zeile, Chips, je mit ihren Klassen und ihrem Inhalt */
+const headOf = (html: string) =>
+  /<div data-result-head="true" class="@container"><div class="([^"]*)"><div class="([^"]*)">([\s\S]*?)<\/div><div class="([^"]*)">([\s\S]*?)<\/div><div data-result-chips="true" class="([^"]*)">([\s\S]*?)<\/div><\/div><\/div>/.exec(
+    html
+  )
 const render = (props: Partial<Parameters<typeof CardResult>[0]> = {}) =>
   renderToStaticMarkup(
     createElement(CardResult, {
@@ -40,34 +45,44 @@ describe("Ergebnis der Scheibe", () => {
     expect(text(html)).toContain("CHIPS")
   })
 
-  it("rechts neben der großen Zahl nichts; ein Hinweis unten", () => {
+  it("ein Hinweis unten, nach den Kennzahlen", () => {
     const html = render({ notice: createElement("p", { role: "alert" }, "HINWEIS") })
-    // die Zahl steht allein in ihrer Zeile, die Chips stehen eine Zeile tiefer
-    expect(html).toMatch(
-      /<div class="grid gap-1"><p data-result[^>]*>[\s\S]*?<\/p><div data-result-line/
-    )
     expect(html).not.toContain("data-result-actions")
     expect(html.indexOf("HINWEIS")).toBeGreaterThan(html.indexOf("bester Teiler"))
   })
 
-  it("die Chips rechts in der Zeile der Schusszahl, schmal darunter, nach der Breite des Bereichs", () => {
+  it("die Chips ab 25rem oben rechts in der Zeile der Zahl, schmaler zusammen unter der Schusszahl", () => {
     for (const scoring of ["decimal", "rings"] as const) {
-      const html = render({ state: initialViewState({ scoring }) })
-      // links die Schusszahl, rechts beide Chips beisammen; ob daneben oder darunter, sagt die Container-Abfrage
-      expect(html, scoring).toMatch(
-        new RegExp(
-          `${LINE}<p class="[^"]*">40 Schuss</p></div>${CHIPS}<span>CHIPS</span></div></div></div>`
-        )
-      )
+      const head = headOf(render({ state: initialViewState({ scoring }) }))
+      expect(head, scoring).not.toBeNull()
+      const [, grid, numberCell, number, lineCell, line, chipsCell, chips] = head ?? []
+      // ein Raster: eine Spalte, ab 25rem zwei; die Zahl links oben, darunter die Schusszahl über die ganze Breite
+      expect(grid).toBe("grid gap-x-3 gap-y-1 @min-[25rem]:grid-cols-[minmax(0,1fr)_auto]")
+      expect(numberCell).toBe("row-start-1 min-w-0")
+      expect(number).toMatch(/^<p data-result/)
+      expect(lineCell).toBe("row-start-2 min-w-0 @min-[25rem]:col-span-2")
+      expect(line).toMatch(/^<p class="[^"]*">40 Schuss<\/p>$/)
+      // die Chips schmal in eigener Zeile unter der Schusszahl, links; breit in der Zeile der Zahl, rechts, oben
+      for (const token of [
+        "row-start-3",
+        "justify-self-start",
+        "@min-[25rem]:row-start-1",
+        "@min-[25rem]:col-start-2",
+        "@min-[25rem]:self-start",
+        "@min-[25rem]:justify-self-end",
+      ])
+        expect(chipsCell.split(" "), token).toContain(token)
+      expect(chips).toBe("<span>CHIPS</span>")
       // nie nach dem Inhalt umbrechen: Sonst spränge ein Chip mit der Länge seines Worts die Zeile
-      expect(html).not.toMatch(/data-result-line="true"[^>]*class="[^"]*flex-wrap/)
-      expect(html).not.toMatch(/data-result-chips="true"[^>]*class="[^"]*flex-wrap/)
+      expect(chipsCell).not.toContain("flex-wrap")
     }
-    // ohne Wert steht links der Grund, die Chips bleiben in ihrer Zeile
-    const empty = render({ shots: [] })
-    expect(empty).toMatch(new RegExp(`${LINE}<p[^>]*>[^<]+</p></div>${CHIPS}`))
-    // ohne Chips keine eigene Zeile
-    expect(render({ chips: undefined })).not.toContain("data-result-line")
+    // ohne Wert: links oben der Strich, darunter der Grund, die Chips an derselben Stelle
+    const empty = headOf(render({ shots: [] }))
+    expect(empty?.[3]).toMatch(/^<p data-result[^>]*>–<\/p>$/)
+    expect(empty?.[5]).toMatch(/^<p[^>]*>– [^<]+<\/p>$|^<p[^>]*>[^<]+<\/p>$/)
+    expect(classOf(render({ shots: [] }), "data-result-chips")).toContain("@min-[25rem]:self-start")
+    // ohne Chips kein Raster
+    expect(render({ chips: undefined })).not.toContain("data-result-head")
     expect(render({ chips: undefined })).not.toContain("data-result-chips")
   })
 

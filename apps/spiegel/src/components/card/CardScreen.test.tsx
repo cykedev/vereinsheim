@@ -70,7 +70,7 @@ describe("Seite einer Scheibe: eigene und geteilte", () => {
       disciplines: [],
       fetch: { hex: "ff914420", printouts: [], request: null },
     })
-    // Art und Wertung als zwei Chips in Worten zusammen in der Zeile der Schusszahl, erst die Art
+    // Art und Wertung als zwei Chips in Worten zusammen am Kopf des Ergebnisses, erst die Art
     expect(html).toMatch(
       /<div data-result-chips="true"[^>]*><button type="button" aria-label="Art: Training, auf Wettkampf umstellen"[^>]*data-kind-chip=""[^>]*>[\s\S]*?<\/svg>Training<\/button><button type="button" aria-label="Wertung: [^"]+ umstellen"[^>]*data-scoring-chip=""[^>]*>[\s\S]*?<\/svg>(Zehntel|Ganze)<\/button><\/div>/
     )

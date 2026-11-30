@@ -24,7 +24,7 @@ import {
 import { formatValue } from "../format"
 import { HelpButton } from "../help/HelpButton"
 import { MpiMark } from "../target/MpiMark"
-import { RESULT_FACTS, ResultLine } from "./CardResult"
+import { RESULT_FACTS, ResultHead } from "./CardResult"
 
 /**
  * was die Seite ohne Einzelschüsse von der Scheibe braucht: ihre Summen, ihre Herkunft und ob sie vom Ausdruck noch auf
@@ -39,8 +39,8 @@ export interface SummaryResultProps {
   level: Exclude<DetailLevel, "shots">
   scoring: Scoring
   /**
-   * die Chips der Einstellungen (Art, dann Wertung) in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem
-   * Grund (`ResultLine`, wie `CardResult`)
+   * die Chips der Einstellungen (Art, dann Wertung), oben rechts neben der Zahl oder schmal unter der ersten Zeile: der
+   * Schusszahl, ohne Werte dem Grund (`ResultHead`, wie `CardResult`)
    */
   chips?: ReactNode
   /** ein Hinweis unten, etwa ein Fehler beim Speichern */
@@ -70,45 +70,47 @@ export function SummaryResult({
   const result = level === "none" ? null : sumsResult(card.sums, scoring)
   const mean = summaryValue(inScoring(metricByKey("result.decimalMean")!, scoring), card.sums)
   const reasons = levelReasons(detail, level, card.provenance, card.waiting)
+  const shotsLine = (
+    <p className="text-[13px] text-muted-foreground">
+      {[`${sumsShots(card.sums)} Schuss`, mean ? `Ø ${formatValue(mean.value, 2)} je Schuss` : null]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
+  )
+  const reasonLine = (
+    <p data-summary-reason className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      {reasons.join(" · ")}
+      {onHelp && (
+        <HelpButton
+          label="Grundlage und Herkunft"
+          helpId="grundlage"
+          onClick={() => onHelp("grundlage")}
+        />
+      )}
+    </p>
+  )
   return (
     <div data-card-summary={level} className={cn("grid content-start gap-3", className)}>
       <div className="grid gap-1">
-        <p data-result className="font-display text-[2.6rem] leading-none font-bold tabular-nums">
-          {result === null ? "–" : formatValue(result.tenths / 10, scoring === "rings" ? 0 : 1)}
-          {result !== null && (
-            <small className="ml-2 font-sans text-[15px] font-medium text-muted-foreground">
-              Ringe
-            </small>
-          )}
-        </p>
-        {level !== "none" && (
-          <ResultLine chips={chips}>
-            <p className="text-[13px] text-muted-foreground">
-              {[
-                `${sumsShots(card.sums)} Schuss`,
-                mean ? `Ø ${formatValue(mean.value, 2)} je Schuss` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+        <ResultHead
+          chips={chips}
+          number={
+            <p
+              data-result
+              className="font-display text-[2.6rem] leading-none font-bold tabular-nums"
+            >
+              {result === null ? "–" : formatValue(result.tenths / 10, scoring === "rings" ? 0 : 1)}
+              {result !== null && (
+                <small className="ml-2 font-sans text-[15px] font-medium text-muted-foreground">
+                  Ringe
+                </small>
+              )}
             </p>
-          </ResultLine>
-        )}
-        {/* ohne Werte gibt es keine Zeile der Schusszahl: Die Chips stehen dann neben dem Grund, an derselben Stelle */}
-        <ResultLine chips={level === "none" ? chips : undefined}>
-          <p
-            data-summary-reason
-            className="flex items-center gap-1.5 text-[13px] text-muted-foreground"
-          >
-            {reasons.join(" · ")}
-            {onHelp && (
-              <HelpButton
-                label="Grundlage und Herkunft"
-                helpId="grundlage"
-                onClick={() => onHelp("grundlage")}
-              />
-            )}
-          </p>
-        </ResultLine>
+          }
+          // ohne Werte gibt es keine Zeile der Schusszahl: Dann ist der Grund die erste Zeile
+          line={level !== "none" ? shotsLine : reasonLine}
+        />
+        {level !== "none" && reasonLine}
         {level !== "none" && detail.center?.from === "summary" && (
           <p
             data-center-note

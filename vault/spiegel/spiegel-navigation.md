@@ -539,12 +539,15 @@ Chip schon) und am 30. November 2026 für die Art (der Pokal im Kreis neben dem 
 - **Art** (`KindChip`): „⇄ Training“ neutral, „⇄ Wettkampf“ golden getönt; Name „Art: Training, auf Wettkampf
   umstellen“.
 - **Ort:**
-  - Seite einer Scheibe: beide zusammen rechts in der Zeile der Schusszahl, erst die Art („40 Schuss … [⇄ Training]
-    [⇄ Ganze]“, Platz `chips` von `CardResult` und `SummaryResult`, auch nur aus Probe); rechts neben der großen Zahl
-    steht nichts. Ist der Bereich schmaler als 20rem, stehen beide zusammen unter „40 Schuss“, nie einzeln. Am Telefon im
+  - Seite einer Scheibe: beide zusammen, erst die Art (Platz `chips` von `CardResult` und `SummaryResult`, auch nur
+    aus Probe, auch ohne Werte neben dem „–“). Ab 25rem Breite des Bereichs oben rechts in der Zeile der großen Zahl, an
+    ihrer Oberkante („394 Ringe … [⇄ Training] [⇄ Ganze]“), die Schusszahl darunter allein über die ganze Breite.
+    Schmaler stehen beide zusammen in eigener Zeile unter „40 Schuss“, links, nie einzeln (entschieden am 30. November
+    2026: in der Zeile der Schusszahl wirkten sie schwebend). Die 25rem tragen die breiteste Zahl mit Einheit und die
+    breitesten Chips (386 px); die Box hat bei 1280 px innen 407 px, am Telefon steht der Kopf schmaler. Am Telefon im
     Kopf, ab 768 px in der Box. Die geteilte Seite hat keine Chips.
-  - Start: am Ø je Block die Wertung kurz; dort entfällt „in ganzen Ringen“ im Text. Ist der Block schmal
-    (unter 26rem), steht der Chip in einer eigenen Zeile links unter der Zahl, sonst rechts daneben.
+  - Start: am Ø je Block die Wertung kurz; dort entfällt „in ganzen Ringen“ im Text. Dieselbe Schwelle: unter 25rem
+    steht der Chip in einer eigenen Zeile links unter der Zahl, sonst oben rechts daneben.
   - Liste und Fortschritt: direkt nach dem Chip „Filter“ (`ScoringChip` in `ListControls`, `PeriodControls`), mit Bezug.
     In der Liste „Ø in ganzen Ringen“ / „Ø in Zehnteln“ (er ändert Ø und Abstand, nicht die Spalten der Ergebnisse), im
     Fortschritt „In ganzen Ringen“ / „In Zehnteln“ (die ganze Seite). Am Telefon steht er neben dem Chip „Filter“ in der

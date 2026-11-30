@@ -284,9 +284,9 @@ describe("Block des letzten Abends auf Start", () => {
     expect(only(0)).not.toContain("data-new-records")
   })
 
-  it("der Chip der Wertung steht nach der Breite des Blocks: schmal in eigener Zeile links, breit rechts daneben", () => {
+  it("der Chip der Wertung steht nach der Breite des Blocks: schmal in eigener Zeile links, ab 25rem oben rechts daneben", () => {
     const withChip = render(CARDS, "decimal", { actions: h("span", { "data-chip": true }) })
-    // der Block ist der Container, die Zeile ein Raster: eine Spalte, ab 26rem zwei
+    // der Block ist der Container, die Zeile ein Raster: eine Spalte, ab 25rem zwei, wie an der Scheibe
     expect(withChip).toMatch(/<section data-evening-block="lp-freihand"[^>]*class="@container /)
     const row =
       /<div class="([^"]*)"><p class="[^"]*"><span data-evening-mean[\s\S]*?<\/p><div data-evening-actions="true" class="([^"]*)">/.exec(
@@ -294,12 +294,14 @@ describe("Block des letzten Abends auf Start", () => {
       )
     expect(row).not.toBeNull()
     expect(row?.[1]).toBe(
-      "grid items-center gap-x-3 gap-y-2 @min-[26rem]:grid-cols-[minmax(0,1fr)_auto]"
+      "grid items-center gap-x-3 gap-y-2 @min-[25rem]:grid-cols-[minmax(0,1fr)_auto]"
     )
     // nie von selbst umbrechen: Sonst spränge der Chip mit der Länge seines Worts die Zeile
     expect(row?.[1]).not.toContain("flex-wrap")
     expect(row?.[2]).toContain("justify-self-start")
-    expect(row?.[2]).toContain("@min-[26rem]:justify-self-end")
+    expect(row?.[2]).toContain("@min-[25rem]:justify-self-end")
+    // oben an der Zahl, wie an der Scheibe
+    expect(row?.[2]).toContain("@min-[25rem]:self-start")
     expect(row?.[2]).not.toContain("ml-auto")
   })
 

@@ -114,7 +114,7 @@ describe("Ergebnis einer Scheibe ohne Einzelschüsse, gebaut wie CardResult", ()
     expect(result).toMatch(/data-summary-reason="true"[^>]*>ohne Werte</)
   })
 
-  it("die Chips rechts in der ersten Zeile unter der Zahl: der Schusszahl, ohne Werte dem Grund", () => {
+  it("die Chips wie bei CardResult: ab 25rem oben rechts an der Zahl, schmaler unter der ersten Zeile", () => {
     const withChips = (
       sums: CardSums | undefined,
       d: CardDetail,
@@ -127,23 +127,35 @@ describe("Ergebnis einer Scheibe ohne Einzelschüsse, gebaut wie CardResult", ()
           level,
           scoring: "decimal",
           chips: h("span", null, "CHIPS"),
+          onHelp: () => {},
         })
       )
+    const cells = (html: string) =>
+      /<div data-result-head="true" class="@container"><div class="[^"]*"><div class="row-start-1 min-w-0">(<p data-result[\s\S]*?<\/p>)<\/div><div class="row-start-2 min-w-0 @min-\[25rem\]:col-span-2">([\s\S]*?)<\/div><div data-result-chips="true" class="([^"]*)"><span>CHIPS<\/span><\/div><\/div><\/div>/.exec(
+        html
+      )
+    // mit Summen: die Schusszahl als erste Zeile über die ganze Breite, der Grund darunter außerhalb des Rasters
     const series = withChips(SERIES, detail({ rings: "series", tenths: "series" }), "series")
-    expect(series).toMatch(
-      /<div data-result-line="true" class="@container"><div class="grid[^"]*"><div class="min-w-0"><p[^>]*>40 Schuss · Ø 9,18 je Schuss<\/p><\/div><div data-result-chips="true"[^>]*><span>CHIPS<\/span><\/div><\/div><\/div>/
+    const head = cells(series)
+    expect(head).not.toBeNull()
+    expect(head?.[2]).toBe(
+      '<p class="text-[13px] text-muted-foreground">40 Schuss · Ø 9,18 je Schuss</p>'
     )
+    expect(head?.[3]).toContain("@min-[25rem]:self-start")
     expect(series.match(/data-result-chips/g)).toHaveLength(1)
-    // rechts neben der großen Zahl nichts
-    expect(series).not.toContain("data-result-actions")
-    const none = withChips(undefined, detail({}), "none")
-    expect(none).toMatch(
-      /<div data-result-line="true"[^>]*><div class="grid[^"]*"><div class="min-w-0"><p data-summary-reason="true"[^>]*>ohne Werte<\/p><\/div><div data-result-chips="true"/
+    expect(series.indexOf("data-summary-reason")).toBeGreaterThan(
+      series.indexOf("data-result-chips")
     )
-    expect(none.match(/data-result-chips/g)).toHaveLength(1)
-    // ohne Chips keine eigene Zeile
+    expect(series).not.toContain("data-result-actions")
+    // ohne Werte: neben dem Strich die Chips, darunter der Grund als erste Zeile
+    const none = withChips(undefined, detail({}), "none")
+    const empty = cells(none)
+    expect(empty?.[1]).toMatch(/>–<\/p>$/)
+    expect(empty?.[2]).toMatch(/^<p data-summary-reason="true"[^>]*>ohne Werte/)
+    expect(none.match(/data-summary-reason/g)).toHaveLength(1)
+    // ohne Chips kein Raster
     expect(render(SERIES, detail({ rings: "series", tenths: "series" }), "series")).not.toContain(
-      "data-result-line"
+      "data-result-head"
     )
   })
 })

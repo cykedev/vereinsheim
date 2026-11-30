@@ -136,8 +136,9 @@ export function EveningBlock({
       )}
       <div className="grid gap-1">
         {/* nach der Breite des Blocks, nie nach dem Inhalt: Bräche die Zeile von selbst um, spränge der Chip beim
-            Umstellen zwischen „Zehntel“ und „Ganze Ringe“ in die nächste Zeile und zurück */}
-        <div className="grid items-center gap-x-3 gap-y-2 @min-[26rem]:grid-cols-[minmax(0,1fr)_auto]">
+            Umstellen zwischen „Zehntel“ und „Ganze“ in die nächste Zeile und zurück. Ab 25rem oben rechts an der Zahl,
+            dieselbe Schwelle wie an der Scheibe (`ResultHead`) */}
+        <div className="grid items-center gap-x-3 gap-y-2 @min-[25rem]:grid-cols-[minmax(0,1fr)_auto]">
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span
               data-evening-mean
@@ -153,7 +154,7 @@ export function EveningBlock({
           {actions && (
             <div
               data-evening-actions
-              className="flex items-center gap-1.5 justify-self-start @min-[26rem]:justify-self-end"
+              className="flex items-center gap-1.5 justify-self-start @min-[25rem]:self-start @min-[25rem]:justify-self-end"
             >
               {actions}
             </div>

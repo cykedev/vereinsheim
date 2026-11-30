@@ -159,7 +159,8 @@ async function togglesStay(page: Page, href: string, label: string) {
 
 /**
  * Die Chips in Worten bleiben beim Umstellen an ihrer Stelle, am Telefon und am Desktop: auf Start die Wertung, an der
- * Scheibe Art und Wertung zusammen in der Zeile der Schusszahl, erst die Art. Nach jedem Tipp stehen beide Chips in
+ * Scheibe Art und Wertung zusammen, erst die Art; am Desktop oben rechts in der Zeile der großen Zahl, am Telefon in
+ * eigener Zeile unter der Schusszahl. Nach jedem Tipp stehen beide Chips in
  * derselben Zeile wie vorher, der getippte an demselben Rand, auch wenn „Wettkampf“ breiter ist als „Training“ und
  * „Zehntel“ breiter als „Ganze“; je danach zurückgestellt
  */
@@ -177,11 +178,18 @@ async function scoringChipStays(page: Page, href: string) {
       if (!number) return null
       const r = el.getBoundingClientRect(), n = number.getBoundingClientRect()
       return { top: Math.round(r.top - n.top), left: Math.round(r.left), right: Math.round(r.right),
-        text: txt(el), value: el.dataset.kind ?? el.dataset.scoring }
+        number: Math.round(n.height), text: txt(el), value: el.dataset.kind ?? el.dataset.scoring }
     }
     return { kind: at(${JSON.stringify(KIND)}), scoring: at(${JSON.stringify(SCORING)}) }
   })()`
-  type Place = { top: number; left: number; right: number; text: string; value: string }
+  type Place = {
+    top: number
+    left: number
+    right: number
+    number: number
+    text: string
+    value: string
+  }
   type Places = { kind: Place | null; scoring: Place | null }
   const TEXT = { kind: /^(Training|Wettkampf)$/, scoring: /^(Ganze|Zehntel)$/ } as const
   for (const [width, height] of [
@@ -213,6 +221,10 @@ async function scoringChipStays(page: Page, href: string) {
           const a = after[c]
           return !!b && !!a && near(a.top, b.top, 1) && TEXT[c].test(b.text) && TEXT[c].test(a.text)
         })
+        // an der Scheibe am Desktop oben in der Zeile der Zahl (Oberkante an Oberkante), am Telefon unter ihr
+        const placed =
+          chips.length === 1 ||
+          (width >= 1024 ? near(now?.top ?? -99, 0, 2) : (now?.top ?? 0) > (now?.number ?? 0))
         // an der Scheibe beide in einer Zeile, erst die Art
         const together =
           chips.length === 1 ||
@@ -221,11 +233,12 @@ async function scoringChipStays(page: Page, href: string) {
             near(after.kind.top, after.scoring.top, 1) &&
             after.kind.right <= after.scoring.left)
         check(
-          `${width} px, ${name}: ${tapped === "kind" ? "die Art" : "die Wertung"} steht in Worten da und bleibt beim Umstellen an ihrer Stelle${chips.length > 1 ? ", beide Chips in einer Zeile" : ""}`,
+          `${width} px, ${name}: ${tapped === "kind" ? "die Art" : "die Wertung"} steht in Worten da und bleibt beim Umstellen an ihrer Stelle${chips.length > 1 ? `, beide Chips in einer Zeile ${width >= 1024 ? "oben neben der Zahl" : "unter der Schusszahl"}` : ""}`,
           !!now &&
             now.value !== was.value &&
             stayed &&
             together &&
+            placed &&
             (near(now.left, was.left, 1) || near(now.right, was.right, 1)),
           { before, after }
         )

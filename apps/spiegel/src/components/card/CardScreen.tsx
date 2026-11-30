@@ -364,7 +364,7 @@ export function CardScreen({
     save: (kind) => setCardKind(card.id, kind),
     notSaved: "Die Art ließ sich nicht speichern.",
   })
-  // Art und Wertung als zwei Chips in Worten neben der Schusszahl, erst die Art, auch bei einer Scheibe nur aus Probe:
+  // Art und Wertung als zwei Chips in Worten oben rechts an der großen Zahl, erst die Art, auch bei einer Scheibe nur aus Probe:
   // gezeigt sofort, gespeichert an der Scheibe
   const chips = (
     <>
