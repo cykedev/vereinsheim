@@ -5,6 +5,7 @@ import type { MouseEvent } from "react"
 
 import { JUMP_BAR } from "@vereinsheim/ui/design2/bar"
 import { PAGE_SECTIONS } from "./sections"
+import { SECTION_JUMP_EVENT } from "./useActiveSection"
 
 /**
  * Sprung zum Abschnitt ohne den Sprung des Browsers: In einer `data:`-Seite (Vorschau) oder einem Rahmen mit
@@ -24,6 +25,7 @@ export function jumpToSection(event: MouseEvent<HTMLAnchorElement>, id: string) 
   } catch {
     // ohne Verlauf (data:-Seite, Sandbox) gilt der Sprung ohne Anker in der Adresse
   }
+  window.dispatchEvent(new Event(SECTION_JUMP_EVENT))
 }
 
 /** Spalten auf dem Telefon je Zahl der Abschnitte; Klassen wörtlich für Tailwind */

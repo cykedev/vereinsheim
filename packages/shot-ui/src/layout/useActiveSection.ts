@@ -10,6 +10,12 @@ const PAGE_IDS: readonly PageSection[] = PAGE_SECTIONS.map((section) => section.
 /** ein Abschnitt zählt, sobald sein Anfang die Leiste erreicht hat: Leiste plus 40 px Luft */
 const LINE_PX = BAR_PX + 40
 
+/**
+ * Ereignis nach einem Sprung der Leiste (`jumpToSection`): Stehen Abschnitte nebeneinander, scrollt der Sprung nicht,
+ * und `pushState` löst kein `hashchange` aus; ohne dieses Ereignis bliebe der vorige Abschnitt markiert
+ */
+export const SECTION_JUMP_EVENT = "section-jump"
+
 /** so nah beieinander beginnen Abschnitte, die nebeneinander stehen */
 const SAME_ROW_PX = 2
 
@@ -38,7 +44,7 @@ export function activeSection<T extends string>(
 }
 
 /**
- * Aktiver Abschnitt für die Sprungleiste: misst bei jedem Scrollen und jeder Größenänderung die Kästen der
+ * Aktiver Abschnitt für die Sprungleiste: misst bei jedem Scrollen, jeder Größenänderung und jedem Sprung die Kästen der
  * Elemente mit `data-section` aus `ids` (vier Stück, in Seitenreihenfolge; ohne Angabe die der Scheibe). Ein Scroll-Ereignis statt eines
  * `IntersectionObserver`: dessen Rückrufe bleiben in einem verborgenen Fenster und in der Skriptprüfung aus.
  * Ohne Fenster (Server) null.
@@ -63,11 +69,12 @@ export function useActiveSection<T extends string = PageSection>(
       setActive(activeSection(boxes, atBottom, window.location.hash.slice(1) || null))
     }
     measure()
-    window.addEventListener("scroll", measure, { passive: true })
-    window.addEventListener("resize", measure)
+    // nach einem Sprung der Leiste und bei Zurück oder Vor auch ohne Scrollen: der Anker entscheidet unter Abschnitten
+    // nebeneinander
+    const events = ["scroll", "resize", "hashchange", "popstate", SECTION_JUMP_EVENT] as const
+    for (const name of events) window.addEventListener(name, measure, { passive: true })
     return () => {
-      window.removeEventListener("scroll", measure)
-      window.removeEventListener("resize", measure)
+      for (const name of events) window.removeEventListener(name, measure)
     }
   }, [key])
   return active
