@@ -164,7 +164,7 @@ export type Locator = string
 const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 } as const
 export type Modifier = keyof typeof MODIFIERS
 
-const KEYS: Record<string, { code: string; keyCode: number }> = {
+const KEYS: Record<string, { code: string; keyCode: number; text?: string }> = {
   ArrowLeft: { code: "ArrowLeft", keyCode: 37 },
   ArrowUp: { code: "ArrowUp", keyCode: 38 },
   ArrowRight: { code: "ArrowRight", keyCode: 39 },
@@ -172,7 +172,8 @@ const KEYS: Record<string, { code: string; keyCode: number }> = {
   Home: { code: "Home", keyCode: 36 },
   End: { code: "End", keyCode: 35 },
   Escape: { code: "Escape", keyCode: 27 },
-  Enter: { code: "Enter", keyCode: 13 },
+  // mit Text: Erst ein Tastendruck mit Zeichen löst an einem Knopf oder Link den Klick aus, wie im Browser
+  Enter: { code: "Enter", keyCode: 13, text: "\r" },
   Tab: { code: "Tab", keyCode: 9 },
   Backspace: { code: "Backspace", keyCode: 8 },
   " ": { code: "Space", keyCode: 32 },
@@ -414,13 +415,17 @@ export class Page {
 
   /** eine echte Taste auf das fokussierte Element */
   async key(key: string, modifiers: readonly Modifier[] = []): Promise<void> {
-    const info = KEYS[key] ?? {
+    const info: { code: string; keyCode: number; text?: string } = KEYS[key] ?? {
       code: `Key${key.toUpperCase()}`,
       keyCode: key.toUpperCase().charCodeAt(0),
     }
     const mods = modifiers.reduce((sum, m) => sum | MODIFIERS[m], 0)
     const base = { key, code: info.code, windowsVirtualKeyCode: info.keyCode, modifiers: mods }
-    await this.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base })
+    // eine Taste mit Zeichen als `keyDown` mit Text (Chrome erzeugt dazu das Zeichen), sonst ohne
+    await this.send(
+      "Input.dispatchKeyEvent",
+      info.text ? { type: "keyDown", ...base, text: info.text } : { type: "rawKeyDown", ...base }
+    )
     await this.send("Input.dispatchKeyEvent", { type: "keyUp", ...base })
     await wait(60)
   }
