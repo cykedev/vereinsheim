@@ -51,7 +51,7 @@ export interface GoalStand {
 export const RECENT = 10
 
 /** ein Wert in Zehnteln auf eine Stelle, damit 355,0000001 und 354,9999999 nicht über die Schwelle kippen */
-const rounded = (value: number, scoring: GoalScoring) =>
+export const rounded = (value: number, scoring: GoalScoring) =>
   scoring === "decimal" ? Math.round(value * 10) / 10 : Math.round(value)
 
 const inKind = (card: GoalCard, cards: GoalCards) => cards === "all" || card.kind === cards
