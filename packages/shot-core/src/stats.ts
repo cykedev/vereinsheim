@@ -348,6 +348,22 @@ function erfc(x: number): number {
   return x >= 0 ? r : 2 - r
 }
 
+/**
+ * Zwei Anteile im Vergleich: zweiseitiger z-Test mit gepooltem Anteil, `diff` = Anteil von `a` minus Anteil von `b`. Null,
+ * wenn eine Seite keine Versuche hat oder alle gleich ausgehen (keine Streuung). Mindestzahlen setzt der Aufrufer.
+ */
+export function compareShares(
+  a: { count: number; n: number },
+  b: { count: number; n: number }
+): { diff: number; p: number } | null {
+  if (a.n <= 0 || b.n <= 0) return null
+  const pooled = (a.count + b.count) / (a.n + b.n)
+  const se = Math.sqrt(pooled * (1 - pooled) * (1 / a.n + 1 / b.n))
+  if (se === 0) return null
+  const diff = a.count / a.n - b.count / b.n
+  return { diff, p: normalTwoSided(diff / se) }
+}
+
 /** zweiseitiger p-Wert zu z unter der Standardnormalverteilung: P(|Z| ≥ |z|) */
 export function normalTwoSided(z: number): number {
   return Math.min(1, erfc(Math.abs(z) / Math.SQRT2))

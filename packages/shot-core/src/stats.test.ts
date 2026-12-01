@@ -5,6 +5,7 @@ import {
   chiSquareCdfEven,
   chiSquareQuantileEven,
   chiSquareSurvival,
+  compareShares,
   fQuantile,
   fQuantile2,
   fSurvival,
@@ -70,6 +71,30 @@ describe("Quote mit Wilson-Intervall", () => {
     expect(wilson(0, 0)).toBeNull()
     expect(wilson(11, 10)).toBeNull()
     expect(wilson(2.5, 10)).toBeNull()
+  })
+})
+
+describe("Vergleich zweier Anteile", () => {
+  it("z-Test mit gepooltem Anteil nach Handrechnung", () => {
+    // 0,8 gegen 0,5; gepoolt 0,65, se = √(0,65 · 0,35 · 0,04) = 0,09539, z = 3,145, p = 0,00166
+    const result = compareShares({ count: 40, n: 50 }, { count: 25, n: 50 })
+    expect(result).not.toBeNull()
+    expect(result?.diff).toBeCloseTo(0.3, 10)
+    expect(result?.p).toBeGreaterThan(0.0016)
+    expect(result?.p).toBeLessThan(0.0017)
+  })
+
+  it("die Richtung folgt der ersten Seite", () => {
+    expect(compareShares({ count: 25, n: 50 }, { count: 40, n: 50 })?.diff).toBeCloseTo(-0.3, 10)
+  })
+
+  it("gleiche Anteile geben p = 1", () => {
+    expect(compareShares({ count: 10, n: 20 }, { count: 10, n: 20 })).toEqual({ diff: 0, p: 1 })
+  })
+
+  it("ohne Streuung oder ohne Versuche kein Ergebnis", () => {
+    expect(compareShares({ count: 20, n: 20 }, { count: 30, n: 30 })).toBeNull()
+    expect(compareShares({ count: 0, n: 0 }, { count: 3, n: 10 })).toBeNull()
   })
 })
 
