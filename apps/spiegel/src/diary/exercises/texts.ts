@@ -1,0 +1,131 @@
+// Sichtbare Texte der Übungen an einer Stelle (Textbuch Spiegel, „Tagebuch: Übungen“). Rückfragen stehen in
+// `../consequences.ts`.
+
+import type { GoalScoring } from "../goals/measure"
+
+/** eine Schwelle wie im Formular: ganze Ringe ohne Stelle, Zehntel mit Komma */
+export const thresholdText = (value: number, scoring: GoalScoring) =>
+  scoring === "rings" ? String(Math.round(value)) : value.toFixed(1).replace(".", ",")
+
+/** Abschnitt im Reiter „Ziele“, Seite einer Übung, Wahl im Eintrag */
+export const EXERCISE_TEXTS = {
+  section: "Übungen",
+  newExercise: "Neue Übung",
+  emptyTitle: "Noch keine Übung",
+  emptyText:
+    "Eine Übung ist eine Messlatte für einen Abend. Du wählst sie im Eintrag, Spiegel misst die Scheiben des Eintrags dagegen.",
+  above: "Bleib drüber",
+  series: "Serien-Ziel",
+  /** die Regel als Zeile: „jeder Schuss ≥ 9“, „jede Serie ≥ 92 (10 Schuss)“ */
+  rule: (kind: "above" | "series", threshold: string, seriesShots: number | null) =>
+    kind === "above"
+      ? `jeder Schuss ≥ ${threshold}`
+      : `jede Serie ≥ ${threshold} (${seriesShots ?? 10} Schuss)`,
+  evenings: (n: number) => (n === 1 ? "1 Abend" : `${n} Abende`),
+  lastEvening: (percent: string, day: string) => `zuletzt ${percent} am ${day}`,
+  noEvening: "Noch an keinem Abend geübt",
+  back: "Ziele",
+  question: "Gelingt sie öfter?",
+  practiced: "Geübt",
+  shotsCount: (n: number) => `${n} Schuss`,
+  seriesCount: (n: number) => (n === 1 ? "1 Serie" : `${n} Serien`),
+  longestRun: "Längste Folge",
+  runOn: (length: number, shots: number, day: string) => `${length} auf ${shots} Schuss (${day})`,
+  eveningsTitle: "Abende",
+  noEvenings:
+    "Noch kein Abend mit dieser Übung. Wähle sie im Eintrag eines Abends, dann misst Spiegel die Scheiben.",
+  thisExercise: "Diese Übung",
+  basics: "Name, Messlatte und Disziplin",
+  change: "Ändern",
+  remove: "Löschen",
+  /** Name des Knopfs „Löschen“ für Screenreader */
+  removeLabel: "Übung löschen",
+  removeState:
+    "Danach liegt die Übung 30 Tage im Papierkorb im Profil. Einträge und Scheiben bleiben.",
+  deleted: "Übung gelöscht",
+  /** im Papierkorb unter dem Namen */
+  trashKind: "Übung",
+  /** im Eintrag */
+  entryTitle: "Übung",
+  none: "Keine Übung",
+  entryNoCards: "Spiegel misst, sobald Scheiben im Eintrag sind.",
+  entryNoneOfFamily: "Für diese Disziplin gibt es noch keine Übung.",
+  entryAll: "Alle Abende dieser Übung ›",
+  /** „drüber, 92 von 120 Schuss“, „geschafft, 9 von 12 Serien“ */
+  share: (kind: "above" | "series", count: number, n: number) =>
+    kind === "above" ? `drüber, ${count} von ${n} Schuss` : `geschafft, ${count} von ${n} Serien`,
+  between: (low: string, high: string) => `sicher zwischen ${low} und ${high}`,
+  /** eine Zeile je Scheibe: „31 von 40 · längste Folge 11“ */
+  cardLine: (count: number, n: number, run: number | null) =>
+    run === null ? `${count} von ${n}` : `${count} von ${n} · längste Folge ${run}`,
+  card: (n: number) => `Scheibe ${n}`,
+  /** Gründe neben „–“ */
+  noShots: "ohne Einzelschüsse",
+  noSeries: (shots: number) => `keine Serie mit ${shots} Schuss`,
+  saved: "Übung gewählt.",
+  cleared: "Übung entfernt.",
+  help: "Was heißt das?",
+} as const
+
+/** Urteil eines Abends gegen bis zu vier Abende davor */
+export const EVENING_VERDICT_TEXTS = {
+  above: "Über den Abenden davor.",
+  below: "Unter den Abenden davor.",
+  same: "Kein klarer Unterschied zu den Abenden davor.",
+  few: "Noch zu wenige Abende davor für einen Vergleich.",
+} as const
+
+/** Antwort auf „Gelingt sie öfter?“: die letzten drei Abende gegen alle davor */
+export const EXERCISE_VERDICT_TEXTS = {
+  better: (recent: string, earlier: string) =>
+    `Ja, die letzten drei Abende ${recent}, die Abende davor ${earlier}.`,
+  worse: (recent: string, earlier: string) =>
+    `Nein, die letzten drei Abende ${recent}, die Abende davor ${earlier}.`,
+  same: (recent: string, earlier: string) =>
+    `Kein klarer Unterschied: die letzten drei Abende ${recent}, die Abende davor ${earlier}.`,
+  few: (evenings: number) => `Noch zu wenige Abende für ein Urteil (${evenings} von 5).`,
+} as const
+
+/** das Formular „Neue Übung“ und „Übung ändern“ */
+export const EXERCISE_FORM_TEXTS = {
+  titleNew: "Neue Übung",
+  titleEdit: "Übung ändern",
+  kind: "Was übst du?",
+  aboveHint: "Jeder Schuss erreicht mindestens die Messlatte.",
+  seriesHint: "Jede Serie erreicht mindestens die Messlatte.",
+  threshold: "Messlatte",
+  thresholdAbove: "Ab welchem Wert je Schuss?",
+  thresholdSeries: "Ab wie vielen Ringen je Serie?",
+  scoring: "Wertung",
+  rings: "Ganze",
+  tenths: "Zehntel",
+  seriesShots: "Schüsse je Serie",
+  family: "Disziplin",
+  name: "Name",
+  namePlaceholder: "zum Beispiel: Neuner halten",
+  note: "Notiz",
+  notePlaceholder: "Worauf achtest du dabei?",
+  counts:
+    "Spiegel misst nur Abende, an denen du die Übung im Eintrag wählst. Einschießen und Scheiben, die nicht zählen, bleiben draußen.",
+  cancel: "Abbrechen",
+  create: "Übung anlegen",
+  save: "Speichern",
+  created: "Übung angelegt.",
+  savedForm: "Übung gespeichert.",
+} as const
+
+/** Feldfehler und Fehler der Übungen */
+export const EXERCISE_ERRORS = {
+  name: "Bitte einen Namen.",
+  nameLong: "Höchstens 200 Zeichen.",
+  family: "Bitte eine Disziplin wählen.",
+  ringsAbove: "Bitte einen Ring von 1 bis 10.",
+  tenthsAbove: "Bitte einen Wert wie 9,5 (bis 10,9).",
+  ringsSeries: "Bitte eine Ringzahl wie 92.",
+  tenthsSeries: "Bitte eine Ringzahl wie 93,5.",
+  tooHigh: (shots: number) => `So viele Ringe gehen mit ${shots} Schuss nicht.`,
+  seriesShots: "Bitte 1 bis 20 Schüsse.",
+  noteLong: "Höchstens 2000 Zeichen.",
+  missing: "Diese Übung gibt es nicht mehr.",
+  wrongFamily: "Diese Übung passt nicht zur Disziplin des Eintrags.",
+} as const
