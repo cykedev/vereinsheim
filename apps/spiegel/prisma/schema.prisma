@@ -366,6 +366,7 @@ model User {
   diaryEntries       DiaryEntry[]
   diaryGoals         DiaryGoal[]
   diaryRoutines      DiaryRoutine[]
+  diaryExercises     DiaryExercise[]
   transferRuns       TransferRun[]
   transferItems      TransferItem[]
 }
@@ -788,6 +789,9 @@ model DiaryEntry {
   disturbed     String?
   // Prognose: erwartetes Ergebnis in Ringen
   expectedScore Decimal?               @db.Decimal(5, 1)
+  // die Übung des Abends; gemessen werden die Scheiben dieses Eintrags. Nach dem endgültigen Löschen der Übung null
+  exerciseId    String?
+  exercise      DiaryExercise?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
   // Schlüssel der Übernahme (`treffsicher:<id>`): ein zweiter Lauf ersetzt statt zu verdoppeln
   importKey     String?                @unique
   // Papierkorb: 30 Tage, danach endgültig gelöscht; die Scheiben bleiben verknüpft
@@ -802,6 +806,8 @@ model DiaryEntry {
   @@index([userId, day])
   // Faden je Disziplin
   @@index([userId, familyId, day])
+  // Abende einer Übung
+  @@index([exerciseId])
 }
 
 // eine Scheibe steckt höchstens in einem Eintrag. Gespeichert wird nur, was der Schütze tut: Anlegen und Dazunehmen
@@ -920,6 +926,37 @@ model DiaryRoutine {
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
   // Faden je Disziplin
+  @@index([userId, familyId])
+}
+
+// was eine Übung misst: jeden Schuss gegen die Schwelle („Bleib drüber“) oder jede Serie („Serien-Ziel“)
+enum DiaryExerciseKind {
+  above
+  series
+}
+
+// eine Übung: eine Messlatte für einen Abend, gewählt im Eintrag; Spiegel misst die Scheiben des Eintrags dagegen
+model DiaryExercise {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // `Family.id`, Pflicht: gemessen wird nur in einer Disziplin
+  familyId    Int
+  name        String
+  kind        DiaryExerciseKind
+  // in der Wertung der Übung, Zehntel als eine Nachkommastelle; je Schuss (`above`) oder je Serie (`series`)
+  threshold   Decimal           @db.Decimal(6, 1)
+  scoring     DiaryGoalScoring
+  // Schüsse einer Serie, die zählt (nur `series`)
+  seriesShots Int?
+  note        String?
+  // Papierkorb: 30 Tage, danach endgültig gelöscht
+  deletedAt   DateTime?         @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  entries     DiaryEntry[]
+
+  // Liste je Disziplin, Wahl im Eintrag
   @@index([userId, familyId])
 }
 
