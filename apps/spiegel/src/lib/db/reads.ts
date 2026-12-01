@@ -3,7 +3,7 @@
 // gezeigten (`marksOfCards`); nur die Seite einer Scheibe lädt Schüsse, die der aktuellen Revision.
 
 import type { PatternCard, PeriodCard } from "@vereinsheim/shot-core/analysis"
-import type { Scoring } from "@vereinsheim/shot-core/metrics"
+import type { MetricShot, Scoring } from "@vereinsheim/shot-core/metrics"
 import { TARGETS, type TargetId } from "@vereinsheim/shot-core/targets"
 import {
   markShots,
@@ -540,6 +540,27 @@ export async function seriesOfCards(
   })
   return Object.fromEntries(
     rows.map((row) => [row.cardId, (row.series as unknown as ProjectedSeries[] | null) ?? null])
+  )
+}
+
+/**
+ * Die Schüsse der aktuellen Revision je eigener, sichtbarer Scheibe in Abgabefolge, in einer Abfrage (für die Übungen des
+ * Tagebuchs über `results-read`); fehlende, fremde, wartende und gelöschte Kennungen fehlen
+ */
+export async function shotsOfCards(
+  db: Db,
+  query: { ownerId: string; ids: readonly string[] }
+): Promise<Record<string, MetricShot[]>> {
+  if (!query.ids.length) return {}
+  const rows = await db.card.findMany({
+    where: { id: { in: [...query.ids] }, ownerId: query.ownerId, ...VISIBLE_CARD },
+    select: { id: true, currentRevision: { select: { shots: { orderBy: { seq: "asc" } } } } },
+  })
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.id,
+      (row.currentRevision?.shots ?? []).map(shotFromRow).map(toMetricShot),
+    ])
   )
 }
 

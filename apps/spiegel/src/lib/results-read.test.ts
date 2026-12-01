@@ -14,6 +14,7 @@ import { listable, withFamily } from "./pages"
 import {
   resultCards,
   resultCardSeries,
+  resultCardShots,
   resultFamilies,
   resultFormCards,
   resultGoalCards,
@@ -177,6 +178,19 @@ describe("resultCards", () => {
       { series: 1, shots: 10, result: { value: 94, scoring: "rings", digits: 0 } },
       { series: 2, shots: 10, result: { value: 95, scoring: "rings", digits: 0 } },
     ])
+  })
+
+  it("liefert die Schüsse eigener, sichtbarer Scheiben in Abgabefolge, in einer Abfrage", async () => {
+    const shotsOf = await resultCardShots(db, {
+      ownerId: site.ownerId,
+      ids: [shots, sums, foreign, deleted],
+    })
+    // fremd und gelöscht fehlen; aus Summen ohne Schüsse
+    expect(Object.keys(shotsOf).sort()).toEqual([shots, sums].sort())
+    expect(shotsOf[sums]).toEqual([])
+    expect(shotsOf[shots].map((shot) => shot.ring)).toEqual([...TEN(9), ...TEN(10)])
+    expect(shotsOf[shots].every((shot) => shot.kind === "match")).toBe(true)
+    expect(await resultCardShots(db, { ownerId: site.ownerId, ids: [] })).toEqual({})
   })
 
   it("liefert ohne Serien eine leere Liste, für eine fremde oder gelöschte Scheibe null", async () => {

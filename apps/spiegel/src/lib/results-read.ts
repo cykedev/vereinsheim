@@ -3,9 +3,11 @@
 
 import { seriesCurve } from "@vereinsheim/shot-core/analysis"
 import {
+  asOnPrintout,
   inScoring,
   metricByKey,
   type MetricDefinition,
+  type MetricShot,
   type Scoring,
 } from "@vereinsheim/shot-core/metrics"
 import type { CardMark, CardProjection, ProjectedSeries } from "@vereinsheim/shot-core/projection"
@@ -25,6 +27,7 @@ import {
   familyCards,
   marksOfCards,
   seriesOfCards,
+  shotsOfCards,
   type OverviewCard,
 } from "@/lib/db/reads"
 import { overviewCards } from "@/lib/overview"
@@ -186,6 +189,18 @@ export async function resultCardSeries(
       result: value === null ? null : { value, scoring, digits },
     }
   })
+}
+
+/**
+ * Die Schüsse eigener, sichtbarer Scheiben wie am Ausdruck (`asOnPrintout`: mit Wertung nur die Wertung, nur Probe wie
+ * Wertung), für die Messung einer Übung; fremde, wartende und gelöschte fehlen
+ */
+export async function resultCardShots(
+  db: Db,
+  query: { ownerId: string; ids: readonly string[] }
+): Promise<Record<string, readonly MetricShot[]>> {
+  const shots = await shotsOfCards(db, query)
+  return Object.fromEntries(Object.entries(shots).map(([id, list]) => [id, asOnPrintout(list)]))
 }
 
 /** eine eigene Scheibe einer Familie, wie ein Ziel sie zählt: Ergebnis und Serien in beiden Wertungen */
