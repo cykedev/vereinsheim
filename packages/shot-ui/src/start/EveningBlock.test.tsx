@@ -331,6 +331,18 @@ describe("Grundlage, Grund und Herkunft auf Start", () => {
   }
   const model = startModel({
     cards: [
+      // eine schwächere Scheibe zu 40 Schuss eine Woche davor: Der Rekord der eingetragenen löst sie ab
+      {
+        card: projected(
+          periodCard(
+            "a",
+            0,
+            Array.from({ length: 40 }, () => 90),
+            { startedAtMs: at(22, 18) }
+          )
+        ),
+        family: "lp-freihand",
+      },
       {
         card: projected(periodCard("m", 0, [101, 99], { startedAtMs: at(29, 18) })),
         family: "lp-freihand",

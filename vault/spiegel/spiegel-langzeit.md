@@ -169,9 +169,10 @@ bleibt der eingebaute Vergleich.
     Zahl für Fortschritt und Start).
   - Rekorde anderer Schusszahlen liegen zugeklappt unter „Andere Schusszahlen (20 Schuss: 6 Rekorde)“ mit voller
     Bezeichnung; offen, wenn darin ein neuer liegt. Jeder Rekord steht einmal.
-  - „neu“ (ein Punkt in Gold, das Wort daneben) trägt ein Rekord aus dem gewählten Zeitraum, solange es auch ältere
-    gibt. Liegt jeder Rekord im Zeitraum (etwa „Alles“), steht die Marke nicht, sie unterschiede nichts. Ohne neuen
-    Rekord steht „Im Zeitraum kein neuer Rekord.“.
+  - „neu“ (ein Punkt in Gold, das Wort daneben) trägt ein Rekord aus dem gewählten Zeitraum, der einen früheren
+    ablöst: Vor dem Zeitraum gab es schon einen Rekord derselben Art und Schusszahl (`replacedRecordKeys`, dieselbe
+    Regel wie auf Start, seit 1. Dezember 2026). Der erste Rekord einer Schusszahl und die erste beste Form sind keine
+    neuen. Bei „Alles“ steht die Marke nie. Ohne neuen Rekord steht „Im Zeitraum kein neuer Rekord.“.
   - Die ganze Zeile eines Rekords ist der Knopf, mit Linien dazwischen wie in der Liste der Scheiben.
   - Die Rekorde der gewählten Scheibe sind markiert und sagen „gezeigt“. Liegt die Scheibe außerhalb des Zeitraums,
     steht „außerhalb“ ohne Knopf.

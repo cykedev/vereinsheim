@@ -161,8 +161,9 @@ describe("Analyse über den Zeitraum", () => {
     expect(render(now)).not.toContain("data-other-records")
   })
 
-  it("„neu“ trägt ein Rekord aus dem Zeitraum, mit goldenem Punkt; liegt jeder im Zeitraum, keiner", () => {
-    const old = periodCard("alt", 200, [109, 109, 109])
+  it("„neu“ trägt ein Rekord aus dem Zeitraum, der einen früheren ablöst, mit goldenem Punkt; liegt jeder im Zeitraum, keiner", () => {
+    // eine alte Scheibe mit einem Schuss 10,9: Sie behält einige Rekorde, die übrigen löst der Zeitraum ab
+    const old = periodCard("alt", 200, [109, 40, 40])
     const html = render([...now, old])
     const items = recordItems(html)
     const fresh = items.filter((r) => r.html.includes("data-record-new"))
@@ -171,10 +172,12 @@ describe("Analyse über den Zeitraum", () => {
     const mark =
       /<span data-new="true"[^>]*><span aria-hidden="true" class="[^"]*\bbg-gold\b[^"]*"><\/span>neu<\/span>/
     for (const r of items) {
-      const isNew = r.card !== "alt"
+      const outside = r.card === "alt"
+      // die beste Form (R8) gibt es erst ab der fünften Scheibe, also erst im Zeitraum: Sie löst nichts ab
+      const isNew = !outside && r.key !== "R8"
       expect(r.html.includes('data-record-new="true"'), r.key).toBe(isNew)
       expect(mark.test(r.html), r.key).toBe(isNew)
-      expect(r.html.includes("außerhalb"), r.key).toBe(!isNew)
+      expect(r.html.includes("außerhalb"), r.key).toBe(outside)
     }
     // das Wort in foreground-2, nicht in Gold: Gold ist ein Zeichen, kein Text
     expect(fresh[0].html).toMatch(/<span data-new="true" class="[^"]*\btext-foreground-2\b/)
@@ -197,8 +200,11 @@ describe("Analyse über den Zeitraum", () => {
 
   it("„Andere Schusszahlen“ ist offen, wenn darin ein neuer Rekord liegt, sonst zu", () => {
     const old = periodCard("alt", 200, [109, 109, 109])
-    // die lange Scheibe im Zeitraum, eine alte davor: ihre Rekorde sind neu
-    expect(othersOf(render([...now, old, long(12)]))?.[1]).toBe(' open=""')
+    const oldLong = periodCard("lang-alt", 210, [90, 90, 90, 90, 90])
+    // die lange Scheibe im Zeitraum, eine schwächere lange davor: Ihre Rekorde lösen ab und sind neu
+    expect(othersOf(render([...now, old, oldLong, long(12)]))?.[1]).toBe(' open=""')
+    // ohne lange Scheibe davor ist sie die erste ihrer Schusszahl: nichts neu, zu
+    expect(othersOf(render([...now, old, long(12)]))?.[1]).toBeUndefined()
     // die lange Scheibe vor dem Zeitraum: kein neuer darin
     expect(othersOf(render([...now, long(200)]))).not.toBeNull()
     expect(othersOf(render([...now, long(200)]))?.[1]).toBeUndefined()

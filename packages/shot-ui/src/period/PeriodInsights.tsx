@@ -15,7 +15,7 @@ import { othersSummary, recordRows, splitRecords, usualHeading, type RecordRow }
 export { recordRows, type RecordRow } from "./records"
 
 export interface PeriodInsightsProps {
-  model: Pick<PeriodModel, "records" | "cards" | "usual"> &
+  model: Pick<PeriodModel, "records" | "cards" | "usual" | "newRecords"> &
     Partial<Pick<PeriodModel, "recordProvenance">>
   scoring: Scoring
   timeZone: string
@@ -77,7 +77,9 @@ export function RecordsCard({
   const provenanceOf = (id: string) => quietProvenance(model.recordProvenance?.[id])
   const here = (r: RecordRow) => inPeriod.has(r.record.cardId)
   const marking = rows.some((r) => !here(r))
-  const isNew = (r: RecordRow) => marking && here(r)
+  // „neu“ nur, wenn der Rekord einen früheren ablöst (`PeriodModel.newRecords`)
+  const replaced = new Set(model.newRecords)
+  const isNew = (r: RecordRow) => replaced.has(r.key)
   const row = (r: RecordRow, name: string) => {
     const shown = r.record.cardId === chosen
     const text = (

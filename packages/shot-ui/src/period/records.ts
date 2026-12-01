@@ -66,6 +66,22 @@ export interface RecordRow {
   shots: number | null
 }
 
+/**
+ * Neue Rekorde sind die, die einen früheren ablösen: Ihr Halter liegt im gezeigten Abschnitt (`isHere`, ein Abend oder
+ * ein Zeitraum), und vor ihm gab es schon einen Rekord derselben Art und Schusszahl (`earlier`, die Zeilen aus den
+ * Scheiben davor). Der erste Rekord einer Schusszahl ist kein neuer: Er hat nichts abgelöst.
+ */
+export function replacedRecordKeys(
+  rows: readonly RecordRow[],
+  earlier: readonly RecordRow[],
+  isHere: (cardId: string) => boolean
+): Set<string> {
+  const before = new Set(earlier.map((row) => row.key))
+  return new Set(
+    rows.filter((row) => isHere(row.record.cardId) && before.has(row.key)).map((row) => row.key)
+  )
+}
+
 /** die Zeilen der Rekorde R1–R8, R10, R11 in der Folge der Gruppen, je Rekord nach Schusszahl */
 export function recordRows(
   records: PeriodModel["records"],

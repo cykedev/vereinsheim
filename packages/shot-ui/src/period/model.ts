@@ -41,7 +41,7 @@ import {
   type NamedPeriod,
 } from "./calendar"
 import { byStart, itemRecords, itemUsual, itemValues, itemVolume, type PeriodItem } from "./item"
-import { recordRows } from "./records"
+import { recordRows, replacedRecordKeys } from "./records"
 import type { PeriodMetricKey, PeriodState } from "./state"
 import { WARMUP_REASON } from "./warmup"
 
@@ -158,6 +158,11 @@ export interface PeriodModel {
    */
   newest: string | null
   records: PeriodRecords
+  /**
+   * Schlüssel der Rekorde, die im Zeitraum einen früheren ablösen (`replacedRecordKeys`, gegen die Scheiben vor dem
+   * Zeitraum, mit denselben Filtern); bei „Alles“ leer
+   */
+  newRecords: readonly string[]
   /**
    * übliche Schusszahl und Serienlänge der Familie (`itemUsual`): über alle Arten und die 365 Tage vor heute, ohne
    * Einschießen, nicht über den Zeitraum der Seite; ihre Rekorde stehen oben
@@ -488,10 +493,25 @@ export function periodModel(input: {
       ])
     ),
   }
-  const records = itemRecords(input.items, scoring, {
+  const recordFilter = {
     kind: state.kind === "all" ? undefined : state.kind,
     includeWarmup: state.includeWarmup,
-  })
+  }
+  const records = itemRecords(input.items, scoring, recordFilter)
+  const newRecords = [
+    ...replacedRecordKeys(
+      recordRows(records, scoring),
+      recordRows(
+        itemRecords(
+          input.items.filter((item) => item.startedAtMs < range.fromMs),
+          scoring,
+          recordFilter
+        ),
+        scoring
+      ),
+      (id) => inPeriod.has(id)
+    ),
+  ]
   const provenanceOf = new Map(
     input.items.flatMap((item) => (item.provenance ? [[item.id, item.provenance] as const] : []))
   )
@@ -532,6 +552,7 @@ export function periodModel(input: {
     calendar,
     newest: perShot.at(-1)?.id ?? null,
     records,
+    newRecords,
     // ohne Einschießen, auch mit dem Schalter: eine Zahl für Start und Fortschritt, gleich bei jedem Filter
     usual: itemUsual(input.items, scoring, nowMs),
     summary: {

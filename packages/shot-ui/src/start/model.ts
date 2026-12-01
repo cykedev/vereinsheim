@@ -25,7 +25,13 @@ import { periodBasis, type Basis } from "../period/basis"
 import type { NamedPeriod } from "../period/calendar"
 import { fromProjection } from "../period/fromProjection"
 import { byStart, periodModel } from "../period/model"
-import { isUsualRecord, NEW_RECORDS, recordRows, type RecordRow } from "../period/records"
+import {
+  isUsualRecord,
+  NEW_RECORDS,
+  recordRows,
+  replacedRecordKeys,
+  type RecordRow,
+} from "../period/records"
 import { initialPeriodState } from "../period/state"
 
 /** so viele Scheiben vor dem Abend ergeben den Schnitt */
@@ -80,8 +86,8 @@ export interface EveningBlock {
     band: { low: number; high: number } | null
   }[]
   /**
-   * Rekorde der Familie, deren Scheibe am Abend liegt: nur die der üblichen Schusszahl und die ohne Schusszahl
-   * (`isUsualRecord`), höchstens fünf, in der Folge der Gruppen
+   * Rekorde der Familie, deren Scheibe am Abend liegt und die einen früheren ablösen (`replacedRecordKeys`): nur die der
+   * üblichen Schusszahl und die ohne Schusszahl (`isUsualRecord`), höchstens fünf, in der Folge der Gruppen
    */
   records: RecordRow[]
   /** wie viele neue Rekorde darüber hinaus im Fortschritt stehen, auch die anderer Schusszahlen */
@@ -187,9 +193,17 @@ export function startModel(input: StartInput): StartModel {
       partial: p.partial,
       band: p.band,
     }))
-    const newRecords = recordRows(projectedRecords(ofFamily, scoring), scoring).filter((row) =>
-      ids.has(row.record.cardId)
+    // nur Rekorde, die einen früheren ablösen (`replacedRecordKeys`): der erste einer Schusszahl ist keiner
+    const recordList = recordRows(projectedRecords(ofFamily, scoring), scoring)
+    const recordsBefore = recordRows(
+      projectedRecords(
+        ofFamily.filter((c) => c.startedAtMs < firstMs),
+        scoring
+      ),
+      scoring
     )
+    const replaced = replacedRecordKeys(recordList, recordsBefore, (id) => ids.has(id))
+    const newRecords = recordList.filter((row) => replaced.has(row.key))
     // die übliche Schusszahl wie im Fortschritt mit seiner Grundeinstellung: Rekorde bei anderer Schusszahl sind
     // weniger wichtig und stehen nur dort
     const usual = projectedUsual(ofFamily, scoring, input.nowMs)

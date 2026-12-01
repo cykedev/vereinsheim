@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import type { ListInputCard } from "../list/evenings"
 import { urlFromRoute } from "../nav/routes"
 import { NOW, periodCard, projected, TZ } from "../period/testSeason"
-import { recordRows } from "../period/records"
+import { recordRows, replacedRecordKeys } from "../period/records"
 import { startModel } from "./model"
 
 const DAY = 86_400_000
@@ -110,8 +110,11 @@ describe("Start: der letzte Abend", () => {
   })
 
   it("jeder Block in der Wertung seiner Familie: Zahl, Streifen, Ø der Zeilen, Rekorde und Form", () => {
-    // 9,9 und 10,1: in Zehnteln 10,0 je Schuss, in ganzen Ringen (9 + 10) / 2 = 9,5
+    // 9,9 und 10,1: in Zehnteln 10,0 je Schuss, in ganzen Ringen (9 + 10) / 2 = 9,5. Eine Woche davor je eine
+    // schwächere Scheibe zu zwei Schuss, damit der Rekord des Abends einen früheren ablöst
     const cards = [
+      lg(periodCard("g0", 0, [95, 95], { startedAtMs: at(22, 18) })),
+      lp(periodCard("p0", 0, [95, 95], { startedAtMs: at(22, 19) })),
       lg(periodCard("g", 0, [99, 101], { startedAtMs: at(29, 18) })),
       lp(periodCard("p", 0, [99, 101], { startedAtMs: at(29, 19) })),
     ]
@@ -133,13 +136,14 @@ describe("Start: der letzte Abend", () => {
       "decimal",
     ])
     expect(lgBlock.mean).toBeCloseTo(9.5, 9)
-    expect(lgBlock.strip[0].value).toBeCloseTo(9.5, 9)
+    expect(lgBlock.strip.at(-1)?.value).toBeCloseTo(9.5, 9)
     expect(lgBlock.rows[0].mean).toBeCloseTo(9.5, 9)
     expect(lgBlock.records.find((r) => r.key === "R1:2")?.value).toBe("19 Ringe")
     expect(lpBlock.mean).toBeCloseTo(10, 9)
     expect(lpBlock.rows[0].mean).toBeCloseTo(10, 9)
     expect(lpBlock.records.find((r) => r.key === "R1:2")?.value).toBe("20,0 Ringe")
-    expect(m.form?.mean).toBeCloseTo(9.5, 9)
+    // die Form über beide Scheiben in ganzen Ringen: (9 + 9 + 9 + 10) / 4
+    expect(m.form?.mean).toBeCloseTo(9.25, 9)
     expect(new Set(asked)).toEqual(new Set(["lg-freihand", "lp-freihand"]))
   })
 
@@ -207,16 +211,17 @@ describe("Start: der letzte Abend", () => {
   })
 
   it("neue Rekorde: höchstens fünf in der Folge der Gruppen, der Rest als Zahl mit Weg in den Fortschritt", () => {
-    // der erste Abend der Familie: jeder Rekord ist neu
-    const first = model([lg(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) }))])
-    const block = first.blocks[0]
-    const all = recordRows(
-      projectedRecords(
-        [projected(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) }))],
-        "decimal"
-      ),
+    // eine schwächere Scheibe zu vier Schuss davor: Der Abend löst mehr als fünf ihrer Rekorde ab
+    const old = periodCard("old", 0, [100, 92, 88, 91], { startedAtMs: at(22, 18) })
+    const evening = periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) })
+    const block = model([lg(old), lg(evening)]).blocks[0]
+    const rows = recordRows(
+      projectedRecords([projected(old), projected(evening)], "decimal"),
       "decimal"
     )
+    const before = recordRows(projectedRecords([projected(old)], "decimal"), "decimal")
+    const replaced = replacedRecordKeys(rows, before, (id) => id === "e")
+    const all = rows.filter((r) => replaced.has(r.key))
     expect(all.length).toBeGreaterThan(5)
     expect(block.records.map((r) => r.key)).toEqual(all.slice(0, 5).map((r) => r.key))
     expect(block.moreRecords).toBe(all.length - 5)
@@ -233,21 +238,52 @@ describe("Start: der letzte Abend", () => {
     expect(few.moreRecords).toBe(0)
   })
 
+  it("der erste Rekord einer Schusszahl ist kein neuer, auch nicht am ersten Abend", () => {
+    const first = model([lg(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) }))])
+    expect(first.blocks[0].records).toEqual([])
+    expect(first.blocks[0].moreRecords).toBe(0)
+    // eine Scheibe zu zwei Schuss davor: Die erste Scheibe zu vier Schuss hält ihre Rekorde, löst aber keinen ab (den
+    // besten Teiler behält die Scheibe davor)
+    const later = model([
+      lg(periodCard("old", 0, [80, 80], { startedAtMs: at(22, 18) })),
+      lg(periodCard("e", 0, [100, 104, 95, 109], { startedAtMs: at(29, 18) })),
+    ]).blocks[0]
+    expect(later.records).toEqual([])
+    expect(later.moreRecords).toBe(0)
+  })
+
   it("neue Rekorde nur der üblichen Schusszahl und ohne Schusszahl; andere zählen nur im Link", () => {
-    // üblich sind zwei Schuss; der Abend hat eine Scheibe zu fünf: Sie hält jeden Rekord zu fünf Schuss, aber keinen
-    // ohne Schusszahl (kein Zehner, kein Schuss ab 9, der Teiler der ersten bleibt)
-    const before = [20, 21, 22].map((day, i) =>
-      lg(periodCard(`old${i}`, 0, [100, 100], { startedAtMs: at(day, 18) }))
-    )
+    // üblich sind zwei Schuss; der Abend hat eine Scheibe zu fünf, davor eine schwächere zu fünf: Der Abend löst jeden
+    // Rekord zu fünf Schuss ab, aber keinen ohne Schusszahl (kein Zehner, kein Schuss ab 9, der Teiler der ersten bleibt)
+    const before = [
+      ...[20, 21, 22].map((day, i) =>
+        lg(periodCard(`old${i}`, 0, [100, 100], { startedAtMs: at(day, 18) }))
+      ),
+      lg(periodCard("old5", 0, [80, 80, 80, 80, 80], { startedAtMs: at(19, 18) })),
+    ]
     const long = lg(periodCard("e", 0, [85, 85, 85, 85, 85], { startedAtMs: at(29, 18) }))
     const block = model([...before, long]).blocks[0]
-    const all = recordRows(
+    const rows = recordRows(
       projectedRecords(
         [...before, long].map((c) => c.card),
         "decimal"
       ),
       "decimal"
-    ).filter((r) => r.record.cardId === "e")
+    )
+    // die beste Form (R8) entsteht erst mit der fünften Scheibe am Abend: Sie löst nichts ab und zählt nicht
+    expect(rows.find((r) => r.key === "R8")?.record.cardId).toBe("e")
+    const replaced = replacedRecordKeys(
+      rows,
+      recordRows(
+        projectedRecords(
+          before.map((c) => c.card),
+          "decimal"
+        ),
+        "decimal"
+      ),
+      (id) => id === "e"
+    )
+    const all = rows.filter((r) => replaced.has(r.key))
     expect(all.length).toBeGreaterThan(0)
     expect(all.every((r) => r.shots === 5)).toBe(true)
     expect(block.records).toEqual([])

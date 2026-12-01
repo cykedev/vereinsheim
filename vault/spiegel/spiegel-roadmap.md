@@ -281,14 +281,15 @@ Was zwischen den Features offen ist und keinen eigenen Abschnitt hat.
   angleichen.
 - **Benachrichtigung des Admins außerhalb der App** (etwa Mail bei einer neuen Zustimmung): nie entschieden; heute steht
   sie nur in der Übersicht unter „Wartet auf dich“.
-- **„Neue Rekorde“ auf Start** zählen auch die erste Scheibe einer Schusszahl, ohne früheren Halter. An echten Abenden
-  prüfen, ob nur Rekorde erscheinen sollen, die einen früheren ablösen.
+- **„Neue Rekorde“ auf Start und „neu“ im Fortschritt:** erledigt (1. Dezember 2026): nur noch Rekorde, die einen
+  früheren ablösen (`replacedRecordKeys`); der erste Rekord einer Schusszahl ist kein neuer.
 
 ### Fachkern und Darstellung
 
-- **Nur-Probe-Scheibe kann Wettkampf werden:** `kindOfRow` übergeht bei „nur Probe“ nur die Liste, nicht die Quelle; bei
-  nicht leerem `Status` (andere Vereine) zeigt die Seite „Wettkampf“ ohne Schalter. Vorschlag: bei `probeOnly` immer
-  Training, außer der Schütze hat gewählt ([[spiegel-navigation]], „Art der Scheibe“).
+- **Art einer Scheibe nur aus Probe:** Ohne Wahl trägt sie die Art ihrer Quelle (`Status`), die Liste aus Meyton zählt
+  nicht ([[spiegel-navigation]] „Art der Scheibe“: der Probeblock vor einem Wettkampf trägt dessen Art). An der
+  Vereinsanlage ist `Status` leer, dort ist sie Training. Einen Schalter hat jede eigene Scheibe (Chip der Art).
+  Offen nur, ob bei anderen Vereinen eine Probe vor dem Wettkampf als Training gelten soll. Heute gilt sie als Wettkampf.
 - **Projektion und Nachrechnen:** Ändert eine neue `PROJECTION_VERSION` die Form von `values` oder `records`, lesen die
   Übersichten bis zum Ende von `refreshStaleProjections` die alte Form. Regel festlegen: Formänderungen nur additiv oder
   mit Lesefallback ([[adr-031]]).
