@@ -71,8 +71,18 @@ async function setDiary(page: Page, base: string, on: boolean): Promise<boolean>
   )
 }
 
-/** alle Ziele und Abläufe des Kontos in den Papierkorb */
+/** alle Ziele, Übungen und Abläufe des Kontos in den Papierkorb */
 async function removeGoalsAndRoutines(page: Page, base: string) {
+  await page.goto(`${base}/diary/goals`)
+  const exercises = await page.ev<string[]>(
+    `$$("[data-exercise]").map((a) => a.getAttribute("data-exercise"))`
+  )
+  for (const id of exercises) {
+    await page.goto(`${base}/diary/exercises/${id}`)
+    await page.click(`button("Übung löschen")`)
+    await confirm(page, "Löschen")
+    await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
+  }
   await page.goto(`${base}/diary/goals`)
   const goals = await page.ev<string[]>(`$$("[data-goal]").map((a) => a.getAttribute("data-goal"))`)
   for (const id of goals) {
@@ -93,7 +103,7 @@ async function removeGoalsAndRoutines(page: Page, base: string) {
   }
 }
 
-/** alle Einträge, Ziele und Abläufe in den Papierkorb, dann den Teil des Tagebuchs im Papierkorb leeren, dann aus */
+/** alle Einträge, Ziele, Übungen und Abläufe in den Papierkorb, dann den Teil des Tagebuchs im Papierkorb leeren, dann aus */
 async function cleanUp(page: Page, base: string) {
   await page.goto(`${base}/diary`)
   if (await page.ev<boolean>(`location.pathname === "/diary"`)) {
@@ -464,6 +474,7 @@ async function run(page: Page, { base, check, record }: Context) {
     )) && (await page.waitFor(`!!$('[data-entry-card="${cardId}"]')`, 10_000)),
     await page.ev<string>(`location.pathname`)
   )
+  const entryPath = await page.ev<string>(`location.pathname`)
   await page.goto(`${base}/profile/trash`)
   await page.click(`button("Endgültig löschen", $("[data-diary-trash] [data-trash-entry]"))`)
   await confirm(page, "Endgültig löschen")
@@ -473,6 +484,7 @@ async function run(page: Page, { base, check, record }: Context) {
   )
 
   await goals(page, { base, check, record })
+  await exercises(page, { base, check, record }, entryPath)
   await routines(page, { base, check, record })
   await analysis(page, { base, check, record })
 
@@ -874,4 +886,95 @@ async function analysis(page: Page, { base, check, record }: Context) {
     })
   )
   await page.viewport(390, 844)
+}
+
+/**
+ * Übungen: im Reiter „Ziele“ der Leerzustand, anlegen „Bleib drüber 9“, im Eintrag mit der gemessenen Scheibe wählen,
+ * die Messung des Abends, die Seite der Übung mit dem Abend, Löschen mit „Rückgängig“
+ */
+async function exercises(page: Page, { base, check, record }: Context, entryPath: string) {
+  await page.goto(`${base}/diary/goals`)
+  check(
+    "Übungen: im Reiter Ziele der Abschnitt mit Leerzustand und „Neue Übung“",
+    (await page.ev<boolean>(`!!$("[data-exercise-list]")`)) &&
+      (await page.ev<boolean>(`txt($("[data-exercise-list]")).includes("Noch keine Übung")`))
+  )
+  await page.click(`link("Neue Übung", $("[data-exercise-list]"))`)
+  await page.waitFor(`location.pathname === "/diary/exercises/new"`, 10_000)
+  check(
+    "Übungen: neu mit Disziplin vorgewählt und „Bleib drüber“",
+    await page.ev<boolean>(
+      `!!$('[role="group"][aria-label="Disziplin"] [aria-pressed="true"]') && button("Bleib drüber")?.getAttribute("aria-checked") === "true"`
+    )
+  )
+  await typeInto(page, "[data-exercise-threshold]", "9")
+  await typeInto(page, "[data-exercise-name]", "Neuner zum Prüfen")
+  await page.click(`$("[data-exercise-save]")`)
+  const created = await page.waitFor(
+    String.raw`/^\/diary\/exercises\/(?!new$)[^/]+$/.test(location.pathname)`,
+    10_000
+  )
+  const exercisePath = await page.ev<string>(`location.pathname`)
+  check(
+    "Übungen: anlegen öffnet die Übung, noch ohne Abend",
+    created &&
+      (await page.waitFor(`txt($("[data-exercise-stand]")).includes("Noch kein Abend")`, 10_000)),
+    exercisePath
+  )
+
+  // im Eintrag wählen: die Scheibe des Eintrags ist gemessen, also steht ein Anteil da
+  await page.goto(`${base}${entryPath}`)
+  await page.click(`button("Neuner zum Prüfen", $("[data-entry-exercise]"))`)
+  const measured = await page.waitFor(
+    String.raw`/\d+ %/.test(txt($("[data-entry-exercise-measure]"))) && /drüber, \d+ von \d+ Schuss/.test(txt($("[data-entry-exercise-measure]")))`,
+    10_000
+  )
+  check(
+    "Übungen: im Eintrag gewählt, misst Spiegel die Scheiben des Eintrags",
+    measured,
+    await page.ev<string>(`txt($("[data-entry-exercise]")).slice(0, 160)`)
+  )
+  await page.goto(`${base}${entryPath}`)
+  check(
+    "Übungen: die Wahl bleibt nach dem Neuladen",
+    await page.ev<boolean>(
+      `button("Neuner zum Prüfen", $("[data-entry-exercise]"))?.getAttribute("aria-checked") === "true"`
+    )
+  )
+  await page.click(`link("Alle Abende dieser Übung ›")`)
+  check(
+    "Übungen: die Seite der Übung nennt den Abend und führt zum Eintrag",
+    (await page.waitFor(`location.pathname === "${exercisePath}"`, 10_000)) &&
+      (await page.waitFor(
+        `$$("[data-exercise-evening]").some((a) => a.getAttribute("href") === "${entryPath}")`,
+        10_000
+      )) &&
+      (await page.ev<boolean>(`!!$("[data-exercise-chart]")`))
+  )
+
+  // Telefon, schmal: kein seitliches Scrollen
+  record(
+    await noSideScroll(page, {
+      minFieldPx: 16,
+      base,
+      paths: [
+        "/diary/goals",
+        exercisePath,
+        "/diary/exercises/new",
+        `${exercisePath}/edit`,
+        entryPath,
+      ],
+      widths: [390, 360],
+    })
+  )
+  await page.viewport(390, 844)
+
+  await page.goto(`${base}${exercisePath}`)
+  await page.click(`button("Übung löschen")`)
+  await confirm(page, "Löschen")
+  check(
+    "Übungen: Löschen geht zurück zu den Zielen mit „Rückgängig“",
+    (await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)) &&
+      (await page.waitFor(`txt($("[data-undo-bar]")).includes("Übung gelöscht")`, 10_000))
+  )
 }

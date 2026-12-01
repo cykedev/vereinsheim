@@ -1,4 +1,4 @@
-// Nahtstelle im Papierkorb: Einträge, Ziele und Abläufe des Tagebuchs neben den Scheiben ([[adr-033]]). Der Papierkorb kennt nur den
+// Nahtstelle im Papierkorb: Einträge, Ziele, Abläufe und Übungen des Tagebuchs neben den Scheiben ([[adr-033]]). Der Papierkorb kennt nur den
 // Platz, den Satz darüber und ob etwas darin liegt.
 
 import type { ReactNode } from "react"
@@ -21,7 +21,14 @@ export async function trashParts(
   ])
   return {
     lead: PROFILE_TEXTS.trashLead,
-    content: <DiaryTrash items={items} goals={things.goals} routines={things.routines} />,
-    count: items.length + things.goals.length + things.routines.length,
+    content: (
+      <DiaryTrash
+        items={items}
+        goals={things.goals}
+        routines={things.routines}
+        exercises={things.exercises}
+      />
+    ),
+    count: items.length + things.goals.length + things.routines.length + things.exercises.length,
   }
 }

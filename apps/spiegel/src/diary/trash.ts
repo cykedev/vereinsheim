@@ -119,27 +119,36 @@ export async function purgeExpiredDiaryTrash(
   return entries.count + goals.count + routines.count + exercises.count
 }
 
-/** ein Ziel oder Ablauf im Papierkorb: Name und wie lange noch */
+/** ein Ziel, Ablauf oder eine Übung im Papierkorb: Name und wie lange noch */
 export interface DiaryTrashThing {
   id: string
   name: string
   left: string
 }
 
-/** die eigenen Ziele und Abläufe im Papierkorb, zuletzt gelöschte oben */
+/** die eigenen Ziele, Abläufe und Übungen im Papierkorb, zuletzt gelöschte oben */
 export async function diaryTrashThings(
   db: Db,
   userId: string,
   nowMs = Date.now()
-): Promise<{ goals: DiaryTrashThing[]; routines: DiaryTrashThing[] }> {
+): Promise<{
+  goals: DiaryTrashThing[]
+  routines: DiaryTrashThing[]
+  exercises: DiaryTrashThing[]
+}> {
   const where = { userId, deletedAt: { not: null } }
-  const [goals, routines] = await Promise.all([
+  const [goals, routines, exercises] = await Promise.all([
     db.diaryGoal.findMany({
       where,
       orderBy: { deletedAt: "desc" },
       select: { id: true, title: true, deletedAt: true },
     }),
     db.diaryRoutine.findMany({
+      where,
+      orderBy: { deletedAt: "desc" },
+      select: { id: true, name: true, deletedAt: true },
+    }),
+    db.diaryExercise.findMany({
       where,
       orderBy: { deletedAt: "desc" },
       select: { id: true, name: true, deletedAt: true },
@@ -151,6 +160,11 @@ export async function diaryTrashThings(
       id: r.id,
       name: r.name,
       left: leftText(r.deletedAt!, nowMs),
+    })),
+    exercises: exercises.map((e) => ({
+      id: e.id,
+      name: e.name,
+      left: leftText(e.deletedAt!, nowMs),
     })),
   }
 }
