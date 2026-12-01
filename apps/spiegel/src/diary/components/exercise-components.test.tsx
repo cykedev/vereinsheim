@@ -37,6 +37,7 @@ const evening = (over: Partial<ExerciseEvening> = {}): ExerciseEvening => ({
     { cardId: "c1", startedAtMs: 1, count: 31, n: 40, run: 11, reason: null },
     { cardId: "c2", startedAtMs: 2, count: 0, n: 0, run: null, reason: "noShots" },
   ],
+  uncounted: 0,
   ...over,
 })
 const entryView = (over: Partial<EntryExerciseView> = {}): EntryExerciseView => ({
@@ -53,7 +54,9 @@ const entryView = (over: Partial<EntryExerciseView> = {}): EntryExerciseView => 
   ...over,
 })
 const renderEntry = (view: EntryExerciseView) =>
-  renderToStaticMarkup(createElement(EntryExercise, { entryId: "e1", familySlug: "lp", view }))
+  renderToStaticMarkup(
+    createElement(EntryExercise, { entryId: "e1", familySlug: "lp", view, timeZone: ZONE })
+  )
 
 describe("Abschnitt Übungen", () => {
   it("ohne Übung der Leerzustand mit „Neue Übung“", () => {
@@ -90,6 +93,11 @@ describe("Übung im Eintrag", () => {
     expect(
       renderEntry(entryView({ evening: evening({ cards: [], n: 0, count: 0, rate: null }) }))
     ).toContain("Spiegel misst, sobald Scheiben im Eintrag sind.")
+    expect(
+      renderEntry(
+        entryView({ evening: evening({ cards: [], n: 0, count: 0, rate: null, uncounted: 2 }) })
+      )
+    ).toContain("Im Eintrag stehen nur Einschießen und Scheiben, die nicht zählen.")
     const none = renderEntry(entryView({ options: [], chosen: null, evening: null, verdict: null }))
     expect(none).toContain("Für diese Disziplin gibt es noch keine Übung.")
     expect(none).toContain('href="/diary/exercises/new?family=lp&amp;entry=e1"')

@@ -96,7 +96,11 @@ export async function updateExercise(
     if (!(await lockExercise(tx, userId, exerciseId))) return EXERCISE_ERRORS.missing
     await tx.diaryExercise.update({ where: { id: exerciseId }, data: columns(parsed.data) })
     await tx.diaryEntry.updateMany({
-      where: { userId, exerciseId, NOT: { familyId: parsed.data.familyId } },
+      where: {
+        userId,
+        exerciseId,
+        OR: [{ familyId: null }, { NOT: { familyId: parsed.data.familyId } }],
+      },
       data: { exerciseId: null },
     })
     return null

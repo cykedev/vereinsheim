@@ -6,6 +6,7 @@ import { ValuesTable } from "@vereinsheim/shot-ui/analysis/charts/ChartRuler"
 import { percentText } from "@vereinsheim/shot-ui/format"
 
 import type { ExerciseEvening } from "../exercises/measure"
+import { EXERCISE_TEXTS } from "../exercises/texts"
 
 const H = 140
 const PAD = { left: 40, right: 8, top: 10, bottom: 22 }
@@ -31,10 +32,7 @@ export function ExerciseChart({
   if (!points.length) return null
   const y = (rate: number) => PAD.top + (1 - rate) * (H - PAD.top - PAD.bottom)
   const at = (day: string) => new Date(zonedDayStartMs(day, timeZone) + 12 * 3_600_000)
-  const label =
-    kind === "above"
-      ? "Anteil der Schüsse über der Messlatte je Abend"
-      : "Anteil der Serien über der Messlatte je Abend"
+  const label = EXERCISE_TEXTS.chartLabel(kind)
   return (
     <div data-exercise-chart className="grid gap-2">
       <ChartSlot height={H}>
@@ -97,12 +95,12 @@ export function ExerciseChart({
       </ChartSlot>
       <ValuesTable
         caption={label}
-        columns={["Tag", "Anteil", "sicher zwischen"]}
+        columns={[...EXERCISE_TEXTS.chartColumns]}
         rows={points.map((p) => [
           formatShortDate(at(p.day), timeZone),
-          `${percentText(p.rate!)} (${p.count} von ${p.n})`,
+          `${percentText(p.rate!)} (${EXERCISE_TEXTS.countOf(p.count, p.n)})`,
           p.low !== null && p.high !== null
-            ? `${percentText(p.low)} bis ${percentText(p.high)}`
+            ? EXERCISE_TEXTS.chartRange(percentText(p.low), percentText(p.high))
             : "–",
         ])}
       />

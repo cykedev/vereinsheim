@@ -228,7 +228,7 @@ export const ANALYSIS_HELP = {
     caution:
       "Ein Abend allein sagt wenig. Ob die Übung öfter gelingt, zeigt erst der Vergleich über mehrere Abende.",
     minimum:
-      "Ein Abend wird ab zwei Abenden davor verglichen, die Übung ab fünf Abenden. „Über“ oder „Ja“ steht nur, wenn der Unterschied klar ist, sonst „kein klarer Unterschied“.",
+      "Ein Abend wird ab zwei Abenden davor verglichen, die Übung ab fünf Abenden. Jede Seite braucht mindestens 20 Schuss, beim Serien-Ziel 6 Serien. „Über“ und „unter“ beim Abend, „Ja“ und „Nein“ bei der Übung stehen nur, wenn der Unterschied klar ist. Sonst steht „kein klarer Unterschied“.",
   },
 } as const satisfies Record<string, HelpText>
 

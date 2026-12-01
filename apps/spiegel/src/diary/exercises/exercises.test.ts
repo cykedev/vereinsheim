@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createPrismaClient } from "@/lib/db"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 import { createWithout, setBasics, setExercise } from "../entries"
-import { purgeExpiredDiaryTrash } from "../trash"
+import { diaryTrashThings, purgeExpiredDiaryTrash } from "../trash"
 import {
   EXERCISE_TRASH_ERRORS,
   createExercise,
@@ -93,6 +93,9 @@ describe("Übungen schreiben", () => {
   it("Papierkorb: löschen, zurückholen, nach 30 Tagen nicht mehr, endgültig löschen", async () => {
     const id = await created()
     expect(await deleteExercise(db, site.ownerId, id)).toBeNull()
+    expect((await diaryTrashThings(db, site.ownerId)).exercises).toEqual([
+      expect.objectContaining({ id, name: "Neuner halten" }),
+    ])
     expect(await deleteExercise(db, site.ownerId, id)).toBe(EXERCISE_ERRORS.missing)
     expect(await restoreExercise(db, site.ownerId, id, Date.now() + 31 * DAY_MS)).toBe(
       EXERCISE_TRASH_ERRORS.expired

@@ -49,6 +49,7 @@ export const EXERCISE_TEXTS = {
   entryTitle: "Übung",
   none: "Keine Übung",
   entryNoCards: "Spiegel misst, sobald Scheiben im Eintrag sind.",
+  entryOnlyUncounted: "Im Eintrag stehen nur Einschießen und Scheiben, die nicht zählen.",
   entryNoneOfFamily: "Für diese Disziplin gibt es noch keine Übung.",
   entryAll: "Alle Abende dieser Übung ›",
   /** „drüber, 92 von 120 Schuss“, „geschafft, 9 von 12 Serien“ */
@@ -61,10 +62,21 @@ export const EXERCISE_TEXTS = {
   card: (n: number) => `Scheibe ${n}`,
   /** Gründe neben „–“ */
   noShots: "ohne Einzelschüsse",
+  /** Gründe neben „–“ für einen ganzen Abend auf der Seite der Übung */
+  eveningNoCards: "ohne Scheiben",
+  eveningOnlyUncounted: "nur Einschießen und Scheiben, die nicht zählen",
+  /** „98 von 120“ */
+  countOf: (count: number, n: number) => `${count} von ${n}`,
+  /** der Verlauf einer Übung */
+  chartLabel: (kind: "above" | "series") =>
+    kind === "above"
+      ? "Anteil der Schüsse über der Messlatte je Abend"
+      : "Anteil der Serien über der Messlatte je Abend",
+  chartColumns: ["Tag", "Anteil", "sicher zwischen"] as const,
+  chartRange: (low: string, high: string) => `${low} bis ${high}`,
   noSeries: (shots: number) => `keine Serie mit ${shots} Schuss`,
   saved: "Übung gewählt.",
   cleared: "Übung entfernt.",
-  help: "Was heißt das?",
 } as const
 
 /** Urteil eines Abends gegen bis zu vier Abende davor */

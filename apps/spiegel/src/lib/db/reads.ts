@@ -535,7 +535,7 @@ export async function seriesOfCards(
 ): Promise<Record<string, ProjectedSeries[] | null>> {
   if (!query.ids.length) return {}
   const rows = await db.cardProjection.findMany({
-    where: { cardId: { in: [...query.ids] }, card: { ownerId: query.ownerId, deletedAt: null } },
+    where: { cardId: { in: [...query.ids] }, card: { ownerId: query.ownerId, ...VISIBLE_CARD } },
     select: { cardId: true, series: true },
   })
   return Object.fromEntries(

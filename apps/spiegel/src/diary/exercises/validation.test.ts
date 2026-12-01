@@ -73,6 +73,12 @@ describe("parseExercise", () => {
     expect("data" in spaced && spaced.data.name).toBe("Neuner halten")
   })
 
+  it("ohne Disziplin ein Feldfehler", () => {
+    expect(parseExercise(input({ familyId: null }), FAMILIES)).toEqual({
+      fieldErrors: { familyId: [EXERCISE_ERRORS.family] },
+    })
+  })
+
   it("lehnt eine fremde Disziplin und kaputte Eingaben ab", () => {
     expect(parseExercise(input({ familyId: 8 }), FAMILIES)).toEqual({ invalid: true })
     expect(parseExercise({ name: "x" }, FAMILIES)).toEqual({ invalid: true })

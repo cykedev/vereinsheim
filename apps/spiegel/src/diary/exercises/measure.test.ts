@@ -79,7 +79,12 @@ describe("measureEvening: Bleib drüber", () => {
       AT
     )
     expect(evening.cards.map((c) => c.cardId)).toEqual(["a", "b"])
-    expect(evening).toMatchObject({ count: 6, n: 7, bestRun: { length: 2, shots: 2 } })
+    expect(evening).toMatchObject({
+      count: 6,
+      n: 7,
+      bestRun: { length: 2, shots: 2 },
+      uncounted: 2,
+    })
   })
 
   it("ohne Einzelschüsse ein Grund und kein Anteil", () => {
@@ -122,6 +127,7 @@ const evening = (count: number, n: number, day = "2026-11-01"): ExerciseEvening 
   high: null,
   bestRun: null,
   cards: [],
+  uncounted: 0,
 })
 
 describe("eveningVerdict", () => {
@@ -144,8 +150,17 @@ describe("eveningVerdict", () => {
     expect(eveningVerdict(RINGS_9, evening(30, 50), [...old, ...recent])).toBe("same")
   })
 
-  it("unter der Mindestzahl kein Urteil", () => {
+  it("unter der Mindestzahl kein Urteil, auf jeder Seite", () => {
     expect(eveningVerdict(RINGS_9, evening(10, 10), [evening(5, 25), evening(5, 25)])).toBe("same")
+    // der Abend reicht, die Abende davor zusammen nicht (19 Schuss)
+    expect(eveningVerdict(RINGS_9, evening(40, 40), [evening(1, 10), evening(1, 9)])).toBe("same")
+    // dieselben Anteile mit genug Schüssen davor urteilen
+    expect(eveningVerdict(RINGS_9, evening(40, 40), [evening(2, 20), evening(2, 20)])).toBe("above")
+  })
+
+  it("beim Serien-Ziel zählen 6 Serien je Seite", () => {
+    expect(eveningVerdict(SERIES_92, evening(6, 6), [evening(0, 3), evening(0, 3)])).toBe("above")
+    expect(eveningVerdict(SERIES_92, evening(5, 5), [evening(0, 3), evening(0, 3)])).toBe("same")
   })
 })
 

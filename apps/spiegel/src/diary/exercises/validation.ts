@@ -17,7 +17,7 @@ export type ExerciseKind = "above" | "series"
 export const exerciseInput = z.object({
   name: z.string().max(NAME_MAX + 200),
   kind: z.enum(["above", "series"]),
-  familyId: z.number().int().positive(),
+  familyId: z.number().int().positive().nullable(),
   threshold: z.string().max(20),
   scoring: z.enum(["rings", "decimal"]),
   seriesShots: z.number().int().nullable(),
@@ -56,8 +56,9 @@ export function parseExercise(
   const parsed = exerciseInput.safeParse(raw)
   if (!parsed.success) return { invalid: true }
   const input = parsed.data
-  if (!families.has(input.familyId)) return { invalid: true }
+  if (input.familyId !== null && !families.has(input.familyId)) return { invalid: true }
   const errors: ExerciseFieldErrors = {}
+  if (input.familyId === null) errors.familyId = [EXERCISE_ERRORS.family]
   const name = input.name.replace(/\s+/g, " ").trim()
   if (!name) errors.name = [EXERCISE_ERRORS.name]
   else if (name.length > NAME_MAX) errors.name = [EXERCISE_ERRORS.nameLong]
@@ -77,7 +78,8 @@ export function parseExercise(
   } else if (threshold === null || threshold > shotMax(input.scoring) + 1e-9) {
     errors.threshold = [rings ? EXERCISE_ERRORS.ringsAbove : EXERCISE_ERRORS.tenthsAbove]
   }
-  if (Object.keys(errors).length || threshold === null) return { fieldErrors: errors }
+  if (Object.keys(errors).length || threshold === null || input.familyId === null)
+    return { fieldErrors: errors }
   return {
     data: {
       name,

@@ -62,6 +62,8 @@ export interface ExerciseEvening {
   bestRun: { length: number; shots: number } | null
   /** die Scheiben in zeitlicher Folge, ohne Einschießen und ohne die, die nicht zählen */
   cards: ExerciseCardResult[]
+  /** Scheiben des Eintrags, die nicht zählen (Einschießen, vom Schützen ausgenommen) */
+  uncounted: number
 }
 
 /** mindestens so viele Schüsse bzw. Serien je Seite, damit ein Vergleich urteilt */
@@ -101,8 +103,8 @@ export function measureEvening(
   cards: readonly ExerciseCardInput[],
   evening: { entryId: string; day: string }
 ): ExerciseEvening {
-  const results = cards
-    .filter((card) => !card.warmup && !card.excluded)
+  const counted = cards.filter((card) => !card.warmup && !card.excluded)
+  const results = counted
     .sort((a, b) => a.startedAtMs - b.startedAtMs)
     .map((card) => measureCard(rule, card))
   const count = results.reduce((sum, card) => sum + card.count, 0)
@@ -121,6 +123,7 @@ export function measureEvening(
     high: interval?.high ?? null,
     bestRun,
     cards: results,
+    uncounted: cards.length - counted.length,
   }
 }
 

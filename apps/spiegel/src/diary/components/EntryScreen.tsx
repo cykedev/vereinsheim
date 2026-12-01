@@ -63,7 +63,7 @@ export function EntryScreen({
   timeZone: string
   /** weitere Zeilen im Kasten „Dieser Eintrag“ (Löschen) */
   actions?: ReactNode
-  /** die Übung des Eintrags (`entryExercise`); null ohne Scheiben oder Disziplin */
+  /** die Übung des Eintrags (`entryExercise`); null, wenn der Eintrag kein Training mit Scheiben ist oder keine Disziplin hat */
   exercise?: EntryExerciseView | null
 }) {
   const router = useRouter()
@@ -165,9 +165,12 @@ export function EntryScreen({
 
         {entry.kind === "shooting" && exercise && (
           <EntryExercise
+            // eine Wahl von außen (Disziplin geändert) setzt die Auswahl neu
+            key={`${exercise.chosen?.id ?? "none"}-${entry.family?.id ?? "none"}`}
             entryId={entry.id}
             familySlug={entry.family?.slug ?? null}
             view={exercise}
+            timeZone={timeZone}
           />
         )}
 

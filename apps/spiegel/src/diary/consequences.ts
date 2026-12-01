@@ -252,3 +252,26 @@ export function exerciseDiscard(): Decision {
     destructive: true,
   }
 }
+
+/** die Disziplin einer Übung ändern, die schon in Einträgen gewählt ist */
+export function exerciseFamilyChange({
+  name,
+  entries,
+}: {
+  name: string
+  entries: number
+}): Decision {
+  const which = entries === 1 ? "einem Eintrag" : `${entries} Einträgen`
+  return {
+    title: "Disziplin der Übung ändern?",
+    about: `Die Übung „${name}“ ist in ${which} gewählt.`,
+    happens: [
+      `Eine Übung misst nur in ihrer Disziplin. Spiegel nimmt sie deshalb aus ${which} heraus.`,
+      "Danach zählt sie nur noch Einträge der neuen Disziplin.",
+    ],
+    notHappening: ["Einträge und Scheiben bleiben, wie sie sind."],
+    undo: "Die alte Disziplin wieder wählen und die Übung in den Einträgen neu wählen.",
+    confirmLabel: "Disziplin ändern",
+    destructive: true,
+  }
+}

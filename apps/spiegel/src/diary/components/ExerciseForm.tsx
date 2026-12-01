@@ -17,7 +17,7 @@ import { Segmented } from "@vereinsheim/ui/design2/segmented"
 import type { ActionResult } from "@/lib/types"
 
 import { saveEntryExercise } from "../actions"
-import { exerciseDiscard } from "../consequences"
+import { exerciseDiscard, exerciseFamilyChange } from "../consequences"
 import { createExerciseAction, updateExerciseAction } from "../exercises/actions"
 import { EXERCISE_FORM_TEXTS as T, EXERCISE_TEXTS, thresholdText } from "../exercises/texts"
 import { DEFAULT_SERIES_SHOTS, type ExerciseData, type ExerciseKind } from "../exercises/validation"
@@ -75,6 +75,7 @@ export function ExerciseForm({
   families,
   familySlug = null,
   entryId = null,
+  entries = 0,
 }: {
   exerciseId: string | null
   exercise: ExerciseData | null
@@ -83,6 +84,8 @@ export function ExerciseForm({
   familySlug?: string | null
   /** aus einem Eintrag geöffnet: danach zurück dorthin, die neue Übung dort gewählt */
   entryId?: string | null
+  /** beim Ändern: so viele Einträge haben die Übung gewählt (für die Rückfrage beim Wechsel der Disziplin) */
+  entries?: number
 }) {
   const router = useRouter()
   const id = useId()
@@ -90,6 +93,7 @@ export function ExerciseForm({
   const [form, setForm] = useState(start)
   const [result, setResult] = useState<ActionResult<unknown> | null>(null)
   const [pending, startTransition] = useTransition()
+  const [askFamily, setAskFamily] = useState(false)
   const dirty = JSON.stringify(form) !== JSON.stringify(start)
   useUnsavedChangesGuard({ enabled: dirty && !pending })
   const leave = useNavigationConfirm({ isDirty: dirty && !pending })
@@ -122,7 +126,7 @@ export function ExerciseForm({
       const input = {
         name: form.name,
         kind: form.kind,
-        familyId: form.familyId ?? 0,
+        familyId: form.familyId,
         threshold: form.threshold,
         scoring: form.scoring,
         seriesShots: series ? (Number.isInteger(shots) ? shots : 0) : null,
@@ -158,7 +162,9 @@ export function ExerciseForm({
         className={`grid gap-5 ${PAGE_SINGLE}`}
         onSubmit={(event) => {
           event.preventDefault()
-          submit()
+          // eine andere Disziplin nimmt die Übung aus den Einträgen der alten (Kein Knopf ohne Folge)
+          if (exercise && entries > 0 && form.familyId !== exercise.familyId) setAskFamily(true)
+          else submit()
         }}
       >
         <Link
@@ -313,6 +319,17 @@ export function ExerciseForm({
           pending={pending}
         />
       </form>
+      {exercise && (
+        <DecisionDialog
+          decision={exerciseFamilyChange({ name: exercise.name, entries })}
+          open={askFamily}
+          onOpenChange={setAskFamily}
+          onConfirm={() => {
+            setAskFamily(false)
+            submit()
+          }}
+        />
+      )}
       <DecisionDialog
         decision={exerciseDiscard()}
         open={leave.isConfirmOpen}

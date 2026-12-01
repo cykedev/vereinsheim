@@ -18,5 +18,12 @@ export default async function EditExerciseRoute({ params }: { params: Promise<{ 
     goalFormFamilies(db, userId, timeZone),
   ])
   if (!exercise) notFound()
-  return <ExerciseForm exerciseId={exercise.id} exercise={exercise} families={families} />
+  return (
+    <ExerciseForm
+      exerciseId={exercise.id}
+      exercise={exercise}
+      entries={exercise.entries}
+      families={families}
+    />
+  )
 }

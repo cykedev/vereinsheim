@@ -9,6 +9,7 @@ import { Page } from "@vereinsheim/ui/design2/page"
 
 import { ActionRow } from "@/components/card/ActionRow"
 
+import type { ExerciseEvening } from "../exercises/measure"
 import type { ExerciseView } from "../exercises/queries"
 import { EXERCISE_TEXTS, EXERCISE_VERDICT_TEXTS } from "../exercises/texts"
 import { dayLabel } from "../summaries"
@@ -17,6 +18,17 @@ import { DeleteExercise } from "./DeleteExercise"
 import { DiaryHelp } from "./DiaryHelp"
 import { ExerciseChart } from "./ExerciseChart"
 import { BOX, ROW_BUTTON } from "./styles"
+
+/** warum ein Abend keinen Anteil hat: keine Scheiben, nur ungezählte, sonst der Grund der ersten Scheibe */
+export function eveningReason(evening: ExerciseEvening, seriesShots: number): string {
+  if (evening.cards.length === 0)
+    return evening.uncounted > 0
+      ? EXERCISE_TEXTS.eveningOnlyUncounted
+      : EXERCISE_TEXTS.eveningNoCards
+  return evening.cards[0].reason === "noSeries"
+    ? EXERCISE_TEXTS.noSeries(seriesShots)
+    : EXERCISE_TEXTS.noShots
+}
 
 /** die Antwort auf „Gelingt sie öfter?“ in einem Satz */
 export function verdictSentence(verdict: ExerciseView["verdict"]): string {
@@ -132,12 +144,17 @@ export function ExerciseScreen({
                     <span className="text-sm font-semibold">{dayLabel(evening.day, timeZone)}</span>
                     <span className="text-sm tabular-nums">
                       {evening.rate === null ? (
-                        "–"
+                        <>
+                          –{" "}
+                          <span className="text-muted-foreground">
+                            {eveningReason(evening, exercise.data.seriesShots ?? 10)}
+                          </span>
+                        </>
                       ) : (
                         <>
                           {percentText(evening.rate)}{" "}
                           <span className="text-muted-foreground">
-                            ({evening.count} von {evening.n})
+                            ({EXERCISE_TEXTS.countOf(evening.count, evening.n)})
                           </span>
                         </>
                       )}

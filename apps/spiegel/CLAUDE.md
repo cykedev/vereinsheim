@@ -463,12 +463,12 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   „Eintrag anlegen“ an Scheibe und Start ist eine Server Action in `PartLine.run` (`PartLineAction`). Schreiben nur über `src/diary/entries.ts`
   (serialisierbar, Zeile des Eintrags `FOR UPDATE`), die Actions prüfen Sitzung und Schalter. Texte in
   `src/diary/texts.ts`, Folgen in `src/diary/consequences.ts`. Skriptprüfung im Abschnitt „Tagebuch“
-  (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele und Abläufe des Demo-Kontos löscht und das Tagebuch
+  (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele, Übungen und Abläufe des Demo-Kontos löscht und das Tagebuch
   ausschaltet. **Ziele** (`src/diary/goals/`): Spiegel misst (`measureGoal`, rein, über `resultGoalCards` und die Serien
   der Projektion) und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. **Übungen** (`src/diary/exercises/`, [[spiegel-diary]] „Übungen“): eine Messlatte je Eintrag, gemessen über die Scheiben des Eintrags (`cardsOfEntries`, Schüsse über `resultCardShots`, Serien über `resultSeriesOfCards`), rein in `measure.ts`, Urteil nur mit Test (`compareShares`); im Reiter „Ziele“ unter den Zielen, im Eintrag nach Vorhaben und Notiz. **Abläufe** (`src/diary/routines/`) stehen
   im eigenen Reiter `/diary/routines` je Disziplin (`routineGroups`), ohne Disziplin unter „Ohne Disziplin“, bearbeitet
   als ein Text (`textToSteps`); „Fragen“ (`/diary/thread`, im Code der Faden) zeigt keine Abläufe. Client-Komponenten des
-  Tagebuchs importieren aus `queries.ts`, `goals/queries.ts` und `routines/queries.ts` nur Typen: Ein Wert daraus zieht
+  Tagebuchs importieren aus `queries.ts`, `goals/queries.ts`, `routines/queries.ts` und `exercises/queries.ts` nur Typen: Ein Wert daraus zieht
   die Datenbank ins Bündel des Browsers (`next build` scheitert mit `node:module`); geteilte Werte stehen in
   `src/diary/paths.ts` und `components/styles.ts`. **Auswertung** (`src/diary/analysis/`, `/diary/analysis`): Einflüsse
   gegen die Form (Abstand des Ø je Schuss zum Schnitt der fünf gezählten Scheiben vor dem Abend) und Selbstbild, alles

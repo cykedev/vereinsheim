@@ -4,7 +4,9 @@ import { Plus } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
+import { toast } from "sonner"
 
+import { formatTimeOfDay } from "@vereinsheim/lib/format"
 import { getErrorMessage } from "@vereinsheim/lib/forms/fieldErrors"
 import { percentText } from "@vereinsheim/shot-ui/format"
 import { Segmented } from "@vereinsheim/ui/design2/segmented"
@@ -35,10 +37,12 @@ export function EntryExercise({
   entryId,
   familySlug,
   view,
+  timeZone,
 }: {
   entryId: string
   familySlug: string | null
   view: EntryExerciseView
+  timeZone: string
 }) {
   const router = useRouter()
   const [chosen, setChosen] = useState(view.chosen?.id ?? NONE)
@@ -59,6 +63,7 @@ export function EntryExercise({
         setChosen(view.chosen?.id ?? NONE)
         return
       }
+      toast.success(next === NONE ? EXERCISE_TEXTS.cleared : EXERCISE_TEXTS.saved)
       router.refresh()
     })
   }
@@ -114,7 +119,11 @@ export function EntryExercise({
         <div data-entry-exercise-measure className="grid gap-2">
           <span className="text-[13px] text-muted-foreground">{view.chosen.rule}</span>
           {!evening || evening.cards.length === 0 ? (
-            <p className="text-sm text-foreground-2">{EXERCISE_TEXTS.entryNoCards}</p>
+            <p className="text-sm text-foreground-2">
+              {evening && evening.uncounted > 0
+                ? EXERCISE_TEXTS.entryOnlyUncounted
+                : EXERCISE_TEXTS.entryNoCards}
+            </p>
           ) : (
             <>
               {evening.rate !== null && (
@@ -133,9 +142,10 @@ export function EntryExercise({
                 </span>
               )}
               <ul className="grid divide-y divide-border text-sm tabular-nums">
-                {evening.cards.map((card, i) => (
+                {evening.cards.map((card) => (
                   <li key={card.cardId} className="flex justify-between gap-3 py-1.5">
-                    <span>{EXERCISE_TEXTS.card(i + 1)}</span>
+                    {/* nach der Uhrzeit wie die Scheiben des Eintrags oben, nicht nach Nummer */}
+                    <span>{formatTimeOfDay(new Date(card.startedAtMs), timeZone)}</span>
                     {card.reason ? (
                       <span>
                         –{" "}

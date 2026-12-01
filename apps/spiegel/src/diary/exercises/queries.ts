@@ -253,15 +253,18 @@ export async function entryExercise(
   }
 }
 
-/** eine eigene Übung zum Ändern, nicht im Papierkorb; sonst null */
+/** eine eigene Übung zum Ändern, nicht im Papierkorb, mit der Zahl der Einträge, die sie gewählt haben; sonst null */
 export async function exerciseForEdit(
   db: Db,
   userId: string,
   exerciseId: string
-): Promise<(ExerciseData & { id: string }) | null> {
+): Promise<(ExerciseData & { id: string; entries: number }) | null> {
   const row = (await db.diaryExercise.findFirst({
     where: { id: exerciseId, userId, deletedAt: null },
     select: EXERCISE_SELECT,
   })) as ExerciseRow | null
-  return row ? toData(row) : null
+  if (!row) return null
+  // auch Einträge im Papierkorb: auch sie verlieren die Übung beim Wechsel der Disziplin
+  const entries = await db.diaryEntry.count({ where: { userId, exerciseId } })
+  return { ...toData(row), entries }
 }

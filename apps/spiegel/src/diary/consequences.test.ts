@@ -15,6 +15,7 @@ import {
   diarySectionRemove,
   exerciseDelete,
   exerciseDiscard,
+  exerciseFamilyChange,
   exercisePurgeNow,
   goalDelete,
   goalDiscard,
@@ -55,6 +56,8 @@ const ALL: [string, Decision][] = [
   ["Übung löschen", exerciseDelete({ name: "Neuner halten" })],
   ["Übung endgültig", exercisePurgeNow({ name: "Neuner halten" })],
   ["Übung verwerfen", exerciseDiscard()],
+  ["Übung Disziplin", exerciseFamilyChange({ name: "Neuner halten", entries: 3 })],
+  ["Übung Disziplin einer", exerciseFamilyChange({ name: "Neuner halten", entries: 1 })],
 ]
 
 describe("Folgen im Tagebuch", () => {
