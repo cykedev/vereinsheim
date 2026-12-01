@@ -19,7 +19,7 @@ Leitbild ist ein Profi-Werkzeug, das viele gute Informationen zeigt, mit denen m
 - **Viel, aber geordnet, und nichts doppelt:** Statistiken nach Themen, das Wichtigste (Priorität A) zuerst, der Rest auf Antippen. Eine Zahl, die aus einer anderen folgt oder dasselbe nur verrauschter misst, fällt weg (Maßstab Sa); die Zeile bleibt mit Grund, die ID wird nie wiederverwendet.
 - **Ehrlich:** Jede Zahl steht auf einer sichtbaren Grundlage (n, Zeitraum, Filter). Unter der Mindestzahl steht „–“ mit Grund, Unsicherheit wird gezeigt, und „unklar“ ist ein normales Ergebnis.
 - **Handlungsnah:** Wo es geht, sagt die Statistik, was zu tun ist („Lage echt; läge die Gruppe in der Mitte, brächten 40 weitere Schuss zusammen etwa 2,4 Ringe mehr“) statt nur Zahlen zu liefern.
-- **Messdaten, kein Tagebuch:** Ziele, Absicht, Reflexion und Befinden bleiben laut [[adr-026]] in Treffsicher. Spiegel liefert die Messung, Übungen mit messbarem Kriterium und die Auswertung.
+- **Messung im Ergebnisteil, Absicht im Tagebuch:** Ziele, Übungen, Absicht, Reflexion und Befinden liegen seit [[adr-033]] im Tagebuch von Spiegel. Der Ergebnisteil liefert Messung und Kriterium, die Urteile folgen denselben Regeln.
 
 ## Notation
 
@@ -195,6 +195,7 @@ Nur endgültige, vollständige Scheiben, ohne einen verdächtigen Schuss unter d
 | W4 | Tempo unter Druck | Tempo und Tempo-Konstanz im Wettkampf gegen Training | B | SP-2.7 |
 | W5 | Soll-Schnitt zum Ziel | (Ziel − bisher) / Restschüsse; nachträglich, ab wann das Ziel außer Reichweite war | B | SP-2.8 |
 | W6 | Zielwahrscheinlichkeit | Anteil der letzten N Scheiben, die das Ziel erreichten, mit Wilson | C | SP-2.8 |
+| W7 | Gelingt die Übung öfter? | Anteil über der Messlatte (Schüsse oder Serien) zweier Seiten, z-Test mit gepooltem Anteil (`compareShares`), klar bei p < 0,05 und je Seite mindestens 20 Schuss bzw. 6 Serien; ein Abend gegen bis zu vier davor, die Übung die letzten drei Abende gegen alle davor | A | SP-2.8, Tagebuch (Übungen) |
 
 ### 13 Datenlage
 

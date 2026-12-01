@@ -465,7 +465,7 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   `src/diary/texts.ts`, Folgen in `src/diary/consequences.ts`. Skriptprüfung im Abschnitt „Tagebuch“
   (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele und Abläufe des Demo-Kontos löscht und das Tagebuch
   ausschaltet. **Ziele** (`src/diary/goals/`): Spiegel misst (`measureGoal`, rein, über `resultGoalCards` und die Serien
-  der Projektion) und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. **Abläufe** (`src/diary/routines/`) stehen
+  der Projektion) und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. **Übungen** (`src/diary/exercises/`, [[spiegel-diary]] „Übungen“): eine Messlatte je Eintrag, gemessen über die Scheiben des Eintrags (`cardsOfEntries`, Schüsse über `resultCardShots`, Serien über `resultSeriesOfCards`), rein in `measure.ts`, Urteil nur mit Test (`compareShares`); im Reiter „Ziele“ unter den Zielen, im Eintrag nach Vorhaben und Notiz. **Abläufe** (`src/diary/routines/`) stehen
   im eigenen Reiter `/diary/routines` je Disziplin (`routineGroups`), ohne Disziplin unter „Ohne Disziplin“, bearbeitet
   als ein Text (`textToSteps`); „Fragen“ (`/diary/thread`, im Code der Faden) zeigt keine Abläufe. Client-Komponenten des
   Tagebuchs importieren aus `queries.ts`, `goals/queries.ts` und `routines/queries.ts` nur Typen: Ein Wert daraus zieht

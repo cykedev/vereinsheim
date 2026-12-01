@@ -3,7 +3,7 @@ id: spiegel-diary
 type: subsystem
 title: "Spiegel — Tagebuch: Einträge, Fragen, Auswertung und Stellen"
 aliases: [tagebuch, diary, treffsicher-2-0, trainingstagebuch-in-spiegel]
-keywords: [auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher, zählt nicht, nicht mitzählen]
+keywords: [übung, übungen, bleib drüber, serien-ziel, messlatte, gelingt sie öfter, w7, auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher, zählt nicht, nicht mitzählen]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-033]]", "[[adr-030]]", "[[adr-029]]"]
 relates_to: ["[[spiegel-navigation]]", "[[spiegel-privacy]]", "[[spiegel-data-model]]", "[[spiegel-db-schema]]", "[[spiegel-roadmap]]", "[[spiegel-account-transfer]]", "[[spiegel-langzeit]]"]
@@ -130,6 +130,29 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
   (`startLines` gibt je Block eine Liste, `StartScreen` zeigt Titel, Zustand, Aktion): „Ziel ab 350 · 6 von 20
   Scheiben ›“, „Ziel ab 91 · 31 von 56 Serien ›“, beim Schnitt „Ziel Schnitt 350 · bisher 347,2 ›“; zählt noch nichts,
   „… · noch keine Scheibe zählt ›“ statt „0 von 0“.
+
+## Übungen: eine Messlatte für einen Abend
+
+Seit dem 1. Dezember 2026 (SP-2.8, erste Stufe, [[adr-033]] Nachtrag). Eine Übung (`DiaryExercise`) hat Name,
+Disziplin, Art, Messlatte in der Wertung der Übung, beim Serien-Ziel die Schüsse je Serie, eine Notiz und den
+Papierkorb wie Ziele. Der Eintrag verweist auf seine Übung (`DiaryEntry.exerciseId`, nach dem endgültigen Löschen der
+Übung null); eine andere Disziplin am Eintrag oder an der Übung löst die Übung.
+
+- **Arten:** „Bleib drüber“ (jeder Schuss ab der Messlatte: Anteil der Schüsse, längste Folge I10) und „Serien-Ziel“
+  (jede Serie mit den Schüssen der Übung ab der Messlatte: Anteil der Serien). In ganzen Ringen zählt der Ring.
+- **Was zählt:** die Scheiben des Eintrags (verknüpft und dazugekommen), ohne Einschießen und ohne Scheiben, die nicht
+  zählen. Eine Scheibe nimmt man heraus, indem man sie aus dem Eintrag löst; ein eigenes Anhaken gibt es nicht.
+- **Seiten:** im Reiter „Ziele“ unter den Zielen der Abschnitt „Übungen“ (`ExerciseList`), die Seite einer Übung
+  `/diary/exercises/[id]` mit „Gelingt sie öfter?“, Verlauf je Abend mit Wilson-Band (`ExerciseChart`), Zahlen und den
+  Abenden, das Formular `/diary/exercises/new` (mit `?family=` aus einem Eintrag) und `/diary/exercises/[id]/edit`; im
+  Eintrag nach Vorhaben und Notiz der Kasten „Übung“ (`EntryExercise`) mit Wahl und Messung des Abends.
+- **Urteile** nur mit Test (W7, `compareShares` im Fachkern): ein Abend gegen bis zu vier Abende davor (ab zwei), die
+  Seite die letzten drei Abende gegen alle davor (ab fünf); jede Seite mit mindestens 20 Schuss bzw. 6 Serien. Sonst
+  „kein klarer Unterschied“ bzw. „noch zu wenige Abende“.
+- **Code:** `src/diary/exercises/` (Texte, Prüfung, Messung `measureEvening`/`eveningVerdict`/`exerciseVerdict` rein,
+  Schreiben, Actions, Lesen); Schüsse und Serien über `resultCardShots` und `resultSeriesOfCards`, die Scheiben je
+  Eintrag über `cardsOfEntries`. Papierkorb, Export und Löschjob kennen die Übungen; die Skriptprüfung legt eine an,
+  wählt sie im Eintrag und löscht sie.
 
 ## Auswertung: Einflüsse und Selbstbild
 

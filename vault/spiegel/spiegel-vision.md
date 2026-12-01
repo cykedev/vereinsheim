@@ -37,7 +37,7 @@ relates_to: ["[[treffsicher-requirements]]", "[[meyton-interfaces]]"]
 
 ## Was Spiegel nicht ist
 
-- **Kein Tagebuch.** Absicht, Reflexion, Befinden und Ziele bleiben in Treffsicher ([[treffsicher-requirements]]); Treffsicher übernimmt Ergebnisse aus Spiegel.
+- **Ergebnisse und Tagebuch getrennt.** Absicht, Reflexion, Befinden, Ziele und Übungen liegen seit [[adr-033]] im Tagebuch von Spiegel, einem eigenen Teil; der Ergebnisteil kennt es nicht und liefert nur Messung und Kriterium.
 - **Keine Ligaverwaltung.** Das ist Ringwerk; Ringwerk kann später Ergebnisse aus Spiegel beziehen.
 - **Keine Stand-Anzeige für Monitore.** Das leisten Meyton selbst und Projekte wie Meyton-Live-Display ([[meyton-interfaces]]).
 - **Kein Ersatz für die amtliche Wertung.** Ring, Zehntel und Teiler zeigt Spiegel so, wie Meyton sie gewertet hat.
