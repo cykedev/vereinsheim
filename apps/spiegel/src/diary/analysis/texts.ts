@@ -221,6 +221,15 @@ export const ANALYSIS_HELP = {
     minimum:
       "Ein Urteil gibt es ab 5 Serien auf jeder Seite. Erwartet und geschossen sowie vorher und nachher zeigen nur Zahlen.",
   },
+  exercise: {
+    title: "Übung",
+    what: "Hier siehst du, wie oft die Übung an einem Abend gelingt: bei „Bleib drüber“ der Anteil der Schüsse über der Messlatte, beim Serien-Ziel der Anteil der Serien. Es zählen die Scheiben des Eintrags, ohne Einschießen und ohne Scheiben, die nicht zählen.",
+    read: "„Sicher zwischen“ ist der Bereich, in dem der wahre Anteil mit 95 % liegt. Je mehr Schüsse, desto enger. Die längste Folge hängt an der Schusszahl, Spiegel nennt sie deshalb immer mit ihr.",
+    caution:
+      "Ein Abend allein sagt wenig. Ob die Übung öfter gelingt, zeigt erst der Vergleich über mehrere Abende.",
+    minimum:
+      "Ein Abend wird ab zwei Abenden davor verglichen, die Übung ab fünf Abenden. „Über“ oder „Ja“ steht nur, wenn der Unterschied klar ist, sonst „kein klarer Unterschied“.",
+  },
 } as const satisfies Record<string, HelpText>
 
 export type AnalysisHelpId = keyof typeof ANALYSIS_HELP

@@ -161,6 +161,8 @@ export interface EntryView {
   competition: boolean
   /** keine Scheibe verknüpft oder dazugekommen: Tag, Art und Disziplin sind änderbar */
   basicsEditable: boolean
+  /** die gewählte Übung (auch eine im Papierkorb); die Seite liest sie über `entryExercise` */
+  exerciseId: string | null
 }
 
 /** die Seite eines eigenen Eintrags, der nicht im Papierkorb liegt; sonst null */
@@ -237,6 +239,7 @@ export async function entryView(
     thread,
     competition: own.some((card) => card.kind === "competition"),
     basicsEditable: set.linked.length === 0 && set.added.length === 0,
+    exerciseId: row.exerciseId,
   }
 }
 

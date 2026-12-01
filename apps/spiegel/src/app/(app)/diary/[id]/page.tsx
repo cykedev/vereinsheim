@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { DeleteEntry } from "@/diary/components/DeleteEntry"
 import { EntryScreen } from "@/diary/components/EntryScreen"
+import { entryExercise } from "@/diary/exercises/queries"
 import { requireDiary } from "@/diary/page-guard"
 import { entryView } from "@/diary/queries"
 import { dayLabel } from "@/diary/summaries"
@@ -24,9 +25,17 @@ export default async function EntryRoute({ params }: { params: Promise<{ id: str
     ...entry.cards.offered.map((card) => card.id),
     ...entry.cards.elsewhere.map(({ card }) => card.id),
   ]
-  const [marks, families] = await Promise.all([
+  const [marks, families, exercise] = await Promise.all([
     resultMarks(db, { ownerId: userId, ids: cardIds }),
     resultFamilies(db, userId),
+    entry.kind === "shooting" && entry.family
+      ? entryExercise(
+          db,
+          userId,
+          { id: entry.id, familyId: entry.family.id, exerciseId: entry.exerciseId },
+          timeZone
+        )
+      : null,
   ])
   return (
     <EntryScreen
@@ -36,6 +45,7 @@ export default async function EntryRoute({ params }: { params: Promise<{ id: str
       dayLabel={dayLabel(entry.day, timeZone)}
       threadDayLabel={entry.thread ? dayLabel(entry.thread.day, timeZone) : null}
       timeZone={timeZone}
+      exercise={exercise}
       actions={
         <DeleteEntry
           entryId={entry.id}

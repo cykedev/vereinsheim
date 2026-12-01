@@ -212,3 +212,43 @@ export function routineDiscard(): Decision {
     destructive: true,
   }
 }
+
+export function exerciseDelete({ name }: { name: string }): Decision {
+  return {
+    title: "Übung löschen?",
+    about: `Du löschst die Übung „${name}“.`,
+    happens: [
+      "Sie liegt 30 Tage im Papierkorb (im Profil). So lange steht sie nirgends, auch nicht in den Einträgen.",
+      "Danach löscht Spiegel sie endgültig.",
+    ],
+    notHappening: ["Einträge und Scheiben bleiben, wie sie sind."],
+    undo: "30 Tage lang im Papierkorb wiederherstellen.",
+    confirmLabel: "Löschen",
+    destructive: true,
+  }
+}
+
+export function exercisePurgeNow({ name }: { name: string }): Decision {
+  return {
+    title: "Übung endgültig löschen?",
+    about: `Du löschst die Übung „${name}“ endgültig.`,
+    happens: ["Spiegel löscht sie sofort. Die Einträge nennen sie danach nicht mehr."],
+    notHappening: ["Einträge und Scheiben bleiben."],
+    undo: "Das lässt sich nicht rückgängig machen.",
+    confirmLabel: "Endgültig löschen",
+    destructive: true,
+  }
+}
+
+/** das Formular einer Übung mit Ungespeichertem verlassen */
+export function exerciseDiscard(): Decision {
+  return {
+    title: "Änderungen verwerfen?",
+    about: "An der Übung ist etwas geändert und noch nicht gespeichert.",
+    happens: ["Die Änderungen sind weg."],
+    notHappening: ["Was schon gespeichert war, bleibt."],
+    undo: "Neu eintragen.",
+    confirmLabel: "Verwerfen",
+    destructive: true,
+  }
+}

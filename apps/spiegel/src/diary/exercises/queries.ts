@@ -204,7 +204,13 @@ export interface EntryExerciseView {
   /** die Übungen der Disziplin des Eintrags zur Wahl */
   options: { id: string; name: string; rule: string }[]
   /** die gewählte Übung; null ohne oder wenn sie im Papierkorb liegt */
-  chosen: { id: string; name: string; kind: ExerciseKind; rule: string } | null
+  chosen: {
+    id: string
+    name: string
+    kind: ExerciseKind
+    rule: string
+    seriesShots: number | null
+  } | null
   /** die Messung dieses Eintrags; null ohne Übung */
   evening: ExerciseEvening | null
   verdict: ReturnType<typeof eveningVerdict> | null
@@ -232,7 +238,13 @@ export async function entryExercise(
   const evening = all[at] ?? null
   return {
     options,
-    chosen: { id: chosen.id, name: chosen.name, kind: chosen.kind, rule: ruleText(chosen) },
+    chosen: {
+      id: chosen.id,
+      name: chosen.name,
+      kind: chosen.kind,
+      rule: ruleText(chosen),
+      seriesShots: chosen.seriesShots,
+    },
     evening,
     verdict:
       evening && evening.rate !== null

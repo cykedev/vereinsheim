@@ -13,6 +13,9 @@ import {
   diaryOff,
   diaryOn,
   diarySectionRemove,
+  exerciseDelete,
+  exerciseDiscard,
+  exercisePurgeNow,
   goalDelete,
   goalDiscard,
   goalPurgeNow,
@@ -49,6 +52,9 @@ const ALL: [string, Decision][] = [
   ["Ablauf löschen", routineDelete({ name: "Mein Ablauf" })],
   ["Ablauf endgültig", routinePurgeNow({ name: "Mein Ablauf" })],
   ["Ablauf verwerfen", routineDiscard()],
+  ["Übung löschen", exerciseDelete({ name: "Neuner halten" })],
+  ["Übung endgültig", exercisePurgeNow({ name: "Neuner halten" })],
+  ["Übung verwerfen", exerciseDiscard()],
 ]
 
 describe("Folgen im Tagebuch", () => {
@@ -121,6 +127,9 @@ describe("Folgen im Tagebuch", () => {
       "Er liegt 30 Tage im Papierkorb (im Profil). So lange steht er nirgends, auch nicht unter „Abläufe“."
     )
     expect(routine.notHappening).toEqual(["Einträge und Fragen bleiben, wie sie sind."])
+    const exercise = exerciseDelete({ name: "Neuner halten" })
+    expect(exercise.about).toBe("Du löschst die Übung „Neuner halten“.")
+    expect(exercise.notHappening).toEqual(["Einträge und Scheiben bleiben, wie sie sind."])
     expect(routinePurgeNow({ name: "Mein Ablauf" }).undo).toBe(
       "Das lässt sich nicht rückgängig machen."
     )

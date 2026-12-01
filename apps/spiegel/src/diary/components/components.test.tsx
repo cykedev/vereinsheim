@@ -56,6 +56,7 @@ const entry = (over: Partial<EntryView> = {}): EntryView => ({
   thread: null,
   competition: false,
   basicsEditable: true,
+  exerciseId: null,
   ...over,
 })
 const screen = (e: EntryView) =>
