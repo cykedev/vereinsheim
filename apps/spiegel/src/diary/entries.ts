@@ -9,6 +9,7 @@ import type { Db } from "@/lib/db"
 import { resultCardSeries, resultCards, resultFamilies } from "@/lib/results-read"
 
 import { cardPlace, entryCards, type CardLinkRow } from "./cards"
+import { EXERCISE_ERRORS } from "./exercises/texts"
 import { lastQuestion } from "./queries"
 import { isAspectOf, stageOf, valueOfStage, type ScalePart, type Stage } from "./scales"
 import { ERRORS } from "./texts"
@@ -235,8 +236,43 @@ export async function setBasics(
       return ENTRY_ERRORS.hasCards
     await tx.diaryEntry.update({
       where: { id: entryId },
-      data: { day: dateOfDay(basics.day), kind: basics.kind, familyId: basics.familyId },
+      data: {
+        day: dateOfDay(basics.day),
+        kind: basics.kind,
+        familyId: basics.familyId,
+        // eine Übung misst nur Einträge mit Scheiben in ihrer Disziplin
+        ...(basics.familyId !== current.familyId || basics.kind !== "shooting"
+          ? { exerciseId: null }
+          : {}),
+      },
     })
+    return null
+  })
+}
+
+/**
+ * Die Übung des Eintrags wählen oder lösen (null): nur eine eigene Übung, nicht im Papierkorb, mit der Disziplin des
+ * Eintrags; der Eintrag hat Scheiben (`shooting`)
+ */
+export async function setExercise(
+  db: Db,
+  userId: string,
+  entryId: string,
+  exerciseId: string | null
+): Promise<string | null> {
+  return run(db, async (tx) => {
+    const entry = await lockEntry(tx, userId, entryId)
+    if (!entry) return ERRORS.missing
+    if (exerciseId !== null) {
+      const exercise = await tx.diaryExercise.findFirst({
+        where: { id: exerciseId, userId, deletedAt: null },
+        select: { familyId: true },
+      })
+      if (!exercise) return EXERCISE_ERRORS.missing
+      if (entry.kind !== "shooting" || exercise.familyId !== entry.familyId)
+        return EXERCISE_ERRORS.wrongFamily
+    }
+    await tx.diaryEntry.update({ where: { id: entryId }, data: { exerciseId } })
     return null
   })
 }

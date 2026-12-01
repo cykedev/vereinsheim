@@ -104,18 +104,19 @@ export async function purgeEntryNow(
   return count === 1 ? null : TRASH_ERRORS.notInTrash
 }
 
-/** abgelaufene Einträge, Ziele und Abläufe aller Konten endgültig löschen (beim Start und stündlich); die Zahl */
+/** abgelaufene Einträge, Ziele, Abläufe und Übungen aller Konten endgültig löschen (beim Start und stündlich); die Zahl */
 export async function purgeExpiredDiaryTrash(
   db: Db,
   { nowMs }: { nowMs: number }
 ): Promise<number> {
   const where = { deletedAt: { lte: new Date(nowMs - DIARY_TRASH_DAYS * DAY_MS) } }
-  const [entries, goals, routines] = await Promise.all([
+  const [entries, goals, routines, exercises] = await Promise.all([
     db.diaryEntry.deleteMany({ where }),
     db.diaryGoal.deleteMany({ where }),
     db.diaryRoutine.deleteMany({ where }),
+    db.diaryExercise.deleteMany({ where }),
   ])
-  return entries.count + goals.count + routines.count
+  return entries.count + goals.count + routines.count + exercises.count
 }
 
 /** ein Ziel oder Ablauf im Papierkorb: Name und wie lange noch */
