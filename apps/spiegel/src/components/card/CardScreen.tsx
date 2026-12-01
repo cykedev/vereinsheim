@@ -13,7 +13,7 @@ import {
 
 import type { MetricShot, Scoring } from "@vereinsheim/shot-core/metrics"
 import { cardDetail } from "@vereinsheim/shot-core/projection"
-import { TARGETS } from "@vereinsheim/shot-core/targets"
+import type { TargetImage } from "@vereinsheim/shot-core/targets"
 import {
   AnalysisPanel,
   ANALYSIS_TABS,
@@ -149,8 +149,11 @@ export function CardScreen({
   path: ownPath,
   context: pageContext,
   display,
+  target,
 }: {
   card: PageCard
+  /** das Scheibenbild der Disziplin; eine Scheibe ohne Scheibenbild hat keine Seite (404) */
+  target: TargetImage
   route: CardRoute
   /** was nur der Besitzer hat: Rückweg und Blättern, Art und Wertung, Disziplin, Teilen, Löschen; null auf der geteilten Seite */
   own: {
@@ -177,7 +180,6 @@ export function CardScreen({
   display: TargetDisplay
 }) {
   const onHelp = useHelp()
-  const target = TARGETS[card.targetId ?? "lp-10m"]
   // wie am Ausdruck (ADR-027): mit Wertung nur die Wertung, nur Probe zeigt sich wie Wertung; Probe neben Summen der
   // Wertung zählt nicht, die Seite zeigt dann die Summen (ADR-033)
   const shots = useMemo(

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
+import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { contextCardIds, neighbours } from "@vereinsheim/shot-ui/nav/context"
 import { routeFromUrl } from "@vereinsheim/shot-ui/nav/routes"
 
@@ -71,6 +72,7 @@ export default async function CardRoutePage({
   return (
     <CardScreen
       card={card}
+      target={TARGETS[card.targetId]}
       route={route}
       own={{
         near: ids ? neighbours(ids, id) : null,

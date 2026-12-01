@@ -72,7 +72,6 @@ function PendingCard({ item, marks }: { item: PendingItem; marks: MarkShot[] }) 
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const target = TARGETS[item.targetId ?? "lp-10m"]
   const run = (action: (cardId: string) => ReturnType<typeof confirmFirstCard>) =>
     startTransition(async () => {
       setError(null)
@@ -94,7 +93,7 @@ function PendingCard({ item, marks }: { item: PendingItem; marks: MarkShot[] }) 
     >
       <div className="flex items-center gap-3">
         {item.targetId && marks.length ? (
-          <MiniTarget target={target} shots={marks} className="size-14 shrink-0" />
+          <MiniTarget target={TARGETS[item.targetId]} shots={marks} className="size-14 shrink-0" />
         ) : null}
         <div className="grid min-w-0">
           <span className="text-[15px] font-semibold">{item.when}</span>

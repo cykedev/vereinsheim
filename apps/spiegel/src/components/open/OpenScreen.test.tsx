@@ -57,6 +57,18 @@ describe("Offen", () => {
     expect(html).toContain('<svg viewBox="-47.6 -47.6 95.2 95.2"')
   })
 
+  it("ohne Scheibenbild keine kleine Scheibe, auch mit Lagen; die Entscheidung bleibt", () => {
+    const html = renderToStaticMarkup(
+      createElement(OpenScreen, {
+        items: [{ ...item(0), targetId: null }],
+        marks: { c1: [[0, 0, 10]] },
+      })
+    )
+    expect(html).not.toContain("<svg viewBox")
+    expect(html).toContain(">Ja, meine<")
+    expect(html).toContain(">Nicht meine<")
+  })
+
   it("ohne Wartendes der Satz", () => {
     const html = render([])
     expect(html).toContain("Nichts zu prüfen.")

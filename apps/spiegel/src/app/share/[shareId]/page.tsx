@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { routeFromUrl } from "@vereinsheim/shot-ui/nav/routes"
 
 import { CardScreen } from "@/components/card/CardScreen"
@@ -31,6 +32,7 @@ export default async function SharedCardPage({ params }: { params: Promise<{ sha
     <SharedShell>
       <CardScreen
         card={card}
+        target={TARGETS[card.targetId]}
         route={route}
         own={null}
         path={sharePath(shareId)}

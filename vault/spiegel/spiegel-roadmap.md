@@ -268,7 +268,10 @@ Was zwischen den Features offen ist und keinen eigenen Abschnitt hat.
   deployen, dann die Brücke; Ergänzung zu [[adr-027]]. Danach ist Ignorieren ohne Nachladen nicht mehr umkehrbar.
   Braucht eine neue Brücke im Schützenhaus.
 - **Scheiben ohne Scheibenbild zeigen:** Eine Disziplin mit „Eigene Scheibe“ (etwa Zimmerstutzen) fehlt in allen
-  Übersichten, die Seite der Scheibe antwortet 404. Ein neutrales Raster (SF-17) brächte sie zurück.
+  Übersichten, die Seite der Scheibe antwortet 404. Ein neutrales Raster (SF-17) ist verschoben, bis es Bedarf gibt: Am
+  1. Dezember 2026 gab es in Prod keine bestätigte Disziplin mit eigener Scheibe, nur ignorierte Vereinsspiele, und die
+  brauchen eine eigene Wertung statt eines Rasters (siehe „Teiler als Wertung“). Wird Zimmerstutzen 15 m regelmäßig
+  geschossen, kommt er als Scheibenbild in die Bibliothek (Maße in [[spiegel-target-library]]).
 - **Teiler als Wertung** der Vereinsspiele (Schach, Balken, Dart); heute ignoriert Spiegel sie.
 - **Art je Disziplin** (etwa „LG Liga“ immer Wettkampf) als Vorgabe zwischen Liste und Quelle.
 - **Auswertung der Ratenbegrenzung** hat keine Ansicht fürs Telefon (`@vereinsheim/ui/admin`).

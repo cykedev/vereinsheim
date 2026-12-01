@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import type { MetricShot } from "@vereinsheim/shot-core/metrics"
+import { TARGETS } from "@vereinsheim/shot-core/targets"
 import { routeFromUrl, type CardRoute } from "@vereinsheim/shot-ui/nav/routes"
 import { DEFAULT_TARGET_DISPLAY } from "@vereinsheim/shot-ui/target/display"
 
@@ -52,6 +53,7 @@ const render = (own: Parameters<typeof CardScreen>[0]["own"], shown: PageCard = 
   renderToStaticMarkup(
     createElement(CardScreen, {
       card: shown,
+      target: TARGETS["lp-10m"],
       route,
       own,
       path: own ? `/cards/${card.id}` : "/share/3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c",
