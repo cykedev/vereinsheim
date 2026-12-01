@@ -17,6 +17,7 @@ import {
   releaseCard,
   setBasics,
   setExecution,
+  setExercise,
   setExpected,
   setOutcome,
   setScale,
@@ -108,6 +109,17 @@ export async function releaseEntryCard(entryId: string, cardId: string): Promise
   if ("error" in g) return g
   if (!isId(entryId) || !isId(cardId)) return { error: ERRORS.missing }
   return done(await releaseCard(db, g.userId, entryId, cardId, g.timeZone), true)
+}
+
+/** die Übung des Eintrags wählen; null löst sie */
+export async function saveEntryExercise(
+  entryId: string,
+  exerciseId: string | null
+): Promise<ActionResult> {
+  const g = await guard()
+  if ("error" in g) return g
+  if (!isId(entryId) || (exerciseId !== null && !isId(exerciseId))) return { error: ERRORS.missing }
+  return done(await setExercise(db, g.userId, entryId, exerciseId))
 }
 
 export async function saveEntryText(
