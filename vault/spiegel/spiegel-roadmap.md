@@ -248,8 +248,8 @@ Was zwischen den Features offen ist und keinen eigenen Abschnitt hat.
   Nachfragen, wo es auftritt.
 - **Liste und Fortschritt „Alles“** schicken rund 1 MB an den Browser ([[spiegel-db-schema]]); weniger ginge nur mit
   einer anderen Form der Daten.
-- **Auf einem echten iPhone prüfen** (bisher nur Emulation in Chrome): VoiceOver, auch an den weichen Kreisen (sagt
-  VoiceOver den Wechsel von Art und Wertung an?), sicherer Rand unten und im Querformat links und rechts (Notch),
+- **Auf einem echten iPhone prüfen** (bisher nur Emulation in Chrome): VoiceOver, auch an den Chips von Art und Wertung
+  (sagt VoiceOver den Wechsel an?), sicherer Rand unten und im Querformat links und rechts (Notch),
   Ziehen am Diagramm-Lineal gegen senkrechtes Scrollen (`touch-action`, [[spiegel-mobile]]). Am Desktop ebenso nie
   selbst angesehen: Fokus-Reihenfolge mit echter Tastatur, Hover und Fokus von Navigation, Kacheln und Listenzeilen.
 - **Leseprobe der Hilfe** (Abnahme von SP-1.11): Die Texte hat noch niemand ohne Statistik-Wissen gelesen. Dasselbe
@@ -295,6 +295,11 @@ Was zwischen den Features offen ist und keinen eigenen Abschnitt hat.
   den Abstand zu den fünf davor, oder C4, `againstOwnAverage` und Regel 6 streichen.
 - **„Stufe 3“ der Durchsicht** (auf einer einzelnen Scheibe ausblenden, was dort nur Zufall zeigt) gehört zu SP-1.8;
   teilweise erledigt (Probe-Auswertung entfernt, Hinweise an großen Zahlen). Schließen oder als Rest übernehmen.
+- **„Als Wertung zählen“** (SF-05): Probe, die eigentlich die Wertung war, kann der Schütze nicht als Wertung nehmen.
+- **Wertung endgültig gelöscht, Probe des Abends bleibt:** „Scheibe holen“ öffnet dann die Probe, die Sperre der
+  Wertung bleibt. Randfall, bisher nur festgehalten.
+- **Zeitfenster für `overviewCards`:** rechnet wie Start über alle eigenen Scheiben; bei langer Historie wächst das
+  mit.
 
 ### Daten und Datenschutz
 
@@ -315,13 +320,20 @@ Was zwischen den Features offen ist und keinen eigenen Abschnitt hat.
 ### Prüfung im Browser
 
 - **Skriptprüfung:** „Stufe 2 der Inventur“ aus dem Labor fehlt in `pnpm --filter spiegel pruefen` (Antippen auf der
-  Scheibe über `getScreenCTM`, 16-px-Abstände in allen Reitern, Kacheln ohne Anschnitt, Wertung per Kreis über alle
+  Scheibe über `getScreenCTM`, 16-px-Abstände in allen Reitern, Kacheln ohne Anschnitt, Wertung per Chip über alle
   Bausteine). Die Dialoge des Schützen („Nicht meine“, „Zustimmung widerrufen“, abgelehnte Nummer entfernen) öffnet sie
   nie. Für Zustände, die die Demo-Daten nicht haben (Mischabend, Scheibe nur aus dem PDF, drei Beobachtungen im Kopf am
   Telefon), erfundene Scheiben in `demoCardSeeds` ergänzen.
+- **Lage des Toasts** (über der unteren Leiste, nicht über einer klebenden Leiste) prüft die Skriptprüfung nicht.
+  Der Reiter „Lage“ springt dort beim Wählen manchmal ([[pruefen-reiter-lage-scroll-jump]]).
 
 ### Für den QR-Weg (SP-1.7 b)
 
 - Eine als „nicht meine“ zurückgewiesene Scheibe ohne Sportpassnummer kann kein Admin wieder zulassen, die Zahl in der
   Übersicht zählt sie aber mit.
 - Caddy nimmt höchstens 5 MiB je Anfrage an; mit Upload-Wegen des QR-Wegs (Teilen auf Android) die Grenze neu prüfen.
+- `printout-import` legt Aufträge an die Anlage an; mit dem Fenster der Aufträge gefahrlos, aber nicht nötig.
+- Das Tracing aus `src/lib/printouts/files.ts` eingrenzen: Es zieht lokal `uploads/` nach `.next/standalone`
+  ([[conventions]] §9, „Ein Pfad aus dem Arbeitsverzeichnis zieht Dateien ins Image“).
+- Vorschaubilder der Belege laden je Besuch die ganze Datei (`private, no-store`); ein Zwischenspeicher wäre ein eigener
+  kleiner Schritt.
