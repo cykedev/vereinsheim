@@ -92,7 +92,7 @@ describe("Übung im Eintrag", () => {
     ).toContain("Spiegel misst, sobald Scheiben im Eintrag sind.")
     const none = renderEntry(entryView({ options: [], chosen: null, evening: null, verdict: null }))
     expect(none).toContain("Für diese Disziplin gibt es noch keine Übung.")
-    expect(none).toContain('href="/diary/exercises/new?family=lp"')
+    expect(none).toContain('href="/diary/exercises/new?family=lp&amp;entry=e1"')
   })
 
   it("beim Serien-Ziel ohne längste Folge und mit dem Grund der Serien", () => {

@@ -44,7 +44,11 @@ export function EntryExercise({
   const [chosen, setChosen] = useState(view.chosen?.id ?? NONE)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const newHref = `/diary/exercises/new${familySlug ? `?family=${encodeURIComponent(familySlug)}` : ""}`
+  // zurück in diesen Eintrag, die neue Übung dort gleich gewählt
+  const newHref = `/diary/exercises/new?${new URLSearchParams({
+    ...(familySlug ? { family: familySlug } : {}),
+    entry: entryId,
+  })}`
   const choose = (next: string) => {
     setChosen(next)
     setError(null)
@@ -72,16 +76,20 @@ export function EntryExercise({
         <h2 id={`${entryId}-exercise-title`} className={LABEL}>
           {EXERCISE_TEXTS.entryTitle}
         </h2>
-        <DiaryHelp id="exercise" />
-      </div>
-      {view.options.length === 0 ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-foreground-2">
-          {EXERCISE_TEXTS.entryNoneOfFamily}
-          <Link href={newHref} className={`${LINK} inline-flex items-center gap-1`}>
+        <span className="flex items-center gap-3">
+          <Link
+            href={newHref}
+            data-entry-exercise-new
+            className={`${LINK} inline-flex items-center gap-1`}
+          >
             <Plus aria-hidden className="size-3.5" />
             {EXERCISE_TEXTS.newExercise}
           </Link>
-        </p>
+          <DiaryHelp id="exercise" />
+        </span>
+      </div>
+      {view.options.length === 0 ? (
+        <p className="text-sm text-foreground-2">{EXERCISE_TEXTS.entryNoneOfFamily}</p>
       ) : (
         <div className="grid gap-2">
           <Segmented

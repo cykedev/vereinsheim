@@ -111,6 +111,8 @@ export const EXERCISE_FORM_TEXTS = {
   create: "Übung anlegen",
   save: "Speichern",
   created: "Übung angelegt.",
+  createdChosen: "Übung angelegt und im Eintrag gewählt.",
+  backEntry: "Eintrag",
   savedForm: "Übung gespeichert.",
 } as const
 

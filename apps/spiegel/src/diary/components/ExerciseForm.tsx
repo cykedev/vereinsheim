@@ -16,6 +16,7 @@ import { Segmented } from "@vereinsheim/ui/design2/segmented"
 
 import type { ActionResult } from "@/lib/types"
 
+import { saveEntryExercise } from "../actions"
 import { exerciseDiscard } from "../consequences"
 import { createExerciseAction, updateExerciseAction } from "../exercises/actions"
 import { EXERCISE_FORM_TEXTS as T, EXERCISE_TEXTS, thresholdText } from "../exercises/texts"
@@ -73,12 +74,15 @@ export function ExerciseForm({
   exercise,
   families,
   familySlug = null,
+  entryId = null,
 }: {
   exerciseId: string | null
   exercise: ExerciseData | null
   families: readonly FamilyDefaults[]
   /** vorgewählte Disziplin („Neue Übung“ aus einem Eintrag) */
   familySlug?: string | null
+  /** aus einem Eintrag geöffnet: danach zurück dorthin, die neue Übung dort gewählt */
+  entryId?: string | null
 }) {
   const router = useRouter()
   const id = useId()
@@ -89,7 +93,11 @@ export function ExerciseForm({
   const dirty = JSON.stringify(form) !== JSON.stringify(start)
   useUnsavedChangesGuard({ enabled: dirty && !pending })
   const leave = useNavigationConfirm({ isDirty: dirty && !pending })
-  const back = exerciseId ? `/diary/exercises/${exerciseId}` : "/diary/goals"
+  const back = exerciseId
+    ? `/diary/exercises/${exerciseId}`
+    : entryId
+      ? `/diary/${entryId}`
+      : "/diary/goals"
   const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }))
   const series = form.kind === "series"
 
@@ -125,8 +133,15 @@ export function ExerciseForm({
         : await createExerciseAction(input)
       setResult(answer)
       if ("error" in answer) return
-      toast.success(exerciseId ? T.savedForm : T.created)
       const target = exerciseId ?? (answer as { data?: { id: string } }).data?.id ?? null
+      if (!exerciseId && entryId && target) {
+        // die Übung ist angelegt; scheitert nur die Wahl, steht sie im Eintrag zur Wahl
+        const chosen = await saveEntryExercise(entryId, target)
+        toast.success("error" in chosen ? T.created : T.createdChosen)
+        router.replace(`/diary/${entryId}`)
+        return
+      }
+      toast.success(exerciseId ? T.savedForm : T.created)
       router.replace(target ? `/diary/exercises/${target}` : "/diary/goals")
     })
 
@@ -156,7 +171,7 @@ export function ExerciseForm({
           className="inline-flex items-center gap-1.5 justify-self-start text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ArrowLeft aria-hidden className="size-4" />
-          {exerciseId && exercise ? exercise.name : EXERCISE_TEXTS.back}
+          {exerciseId && exercise ? exercise.name : entryId ? T.backEntry : EXERCISE_TEXTS.back}
         </Link>
         <h1 className="font-display text-[1.7rem] leading-tight font-bold tracking-tight">
           {exerciseId ? T.titleEdit : T.titleNew}
