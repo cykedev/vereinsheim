@@ -203,6 +203,14 @@ export async function resultCardShots(
   return Object.fromEntries(Object.entries(shots).map(([id, list]) => [id, asOnPrintout(list)]))
 }
 
+/** die Serien eigener, sichtbarer Scheiben aus der Projektion, für die Messung einer Übung; null vor Version 7 */
+export async function resultSeriesOfCards(
+  db: Db,
+  query: { ownerId: string; ids: readonly string[] }
+): Promise<Record<string, ProjectedSeries[] | null>> {
+  return seriesOfCards(db, query)
+}
+
 /** eine eigene Scheibe einer Familie, wie ein Ziel sie zählt: Ergebnis und Serien in beiden Wertungen */
 export interface GoalCard {
   id: string

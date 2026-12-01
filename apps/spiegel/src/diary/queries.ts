@@ -63,6 +63,29 @@ async function linkData(db: Db, userId: string, timeZone: string, ids?: readonly
   return { entries: entries.map(toRef), links: links as CardLinkRow[], cards }
 }
 
+/**
+ * Die Scheiben je Eintrag (verknüpft mit Scheibe und dazugekommen, in zeitlicher Folge), wie die Seite eines Eintrags
+ * sie zeigt; für die Messung der Übungen. Einträge im Papierkorb halten keine Scheibe.
+ */
+export async function cardsOfEntries(
+  db: Db,
+  userId: string,
+  timeZone: string
+): Promise<Map<string, ResultCard[]>> {
+  const { entries, links, cards } = await linkData(db, userId, timeZone)
+  const sets = entryCards(entries, links, cards.map(toCardRef))
+  const cardOf = new Map(cards.map((card) => [card.id, card]))
+  const result = new Map<string, ResultCard[]>()
+  for (const [entryId, set] of sets)
+    result.set(
+      entryId,
+      [...set.linked, ...set.added]
+        .flatMap((id) => cardOf.get(id) ?? [])
+        .sort((a, b) => a.startedAtMs - b.startedAtMs)
+    )
+  return result
+}
+
 const familyMap = async (db: Db, userId: string) =>
   new Map((await resultFamilies(db, userId)).map((family) => [family.id, family]))
 
