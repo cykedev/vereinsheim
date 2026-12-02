@@ -542,6 +542,9 @@ model Card {
   // vom Schützen gesetzt: die Scheibe zählt in keiner Zahl (Fortschritt, Rekorde, Start, Ziele, Auswertung), bleibt
   // aber in der Liste und auf ihrer Seite; null: zählt
   excludedAt        DateTime?       @db.Timestamptz(3)
+  // Fingerabdrücke (`shotFingerprint`) der Schüsse, die der Schütze herausgenommen hat (SF-12): Jeder Stand und jedes
+  // Neulesen lässt sie weg (`writeRevision`); die Rohdaten bleiben
+  excludedShots     String[]        @default([])
   // Ort als Freitext für Scheiben ohne Brücke; null: die Anlage (Brücke) oder ohne Angabe
   place             String?
   // Schlüssel der Übernahme (`treffsicher:<id>`): ein zweiter Lauf ersetzt statt zu verdoppeln
