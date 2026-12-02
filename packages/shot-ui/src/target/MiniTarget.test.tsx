@@ -98,3 +98,22 @@ describe("Platzhalter einer Scheibe ohne Lagen je Schuss", () => {
     expect(html).not.toContain("<title>Schwerpunkt")
   })
 })
+
+describe("gewählte Schüsse markiert", () => {
+  it("ein roter Ring über den Treffern je gewähltem Schuss mit Lage; der Index zählt in `shots`", () => {
+    // Index 2 hat keine Lage und bleibt ohne Ring, Index 3 bekommt einen
+    const html = render({ marked: (i) => i === 2 || i === 3 })
+    const rings = [
+      ...html.matchAll(
+        /<circle data-marked="true" cx="([^"]*)"[^>]*stroke="var\(--destructive\)"/g
+      ),
+    ]
+    expect(rings.map((m) => m[1])).toEqual(["1.5"])
+    // nach dem letzten Treffer gezeichnet
+    expect(html.lastIndexOf("<circle cx=")).toBeLessThan(html.indexOf("data-marked"))
+    expect(render()).not.toContain("data-marked")
+    expect(render({ marked: () => true, shots: [], placeholder: true })).not.toContain(
+      "data-marked"
+    )
+  })
+})

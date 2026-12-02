@@ -37,6 +37,8 @@ export interface MiniTargetProps {
    * echte kleine Scheibe
    */
   placeholder?: boolean
+  /** rot umrandet: gewählte Schüsse (Blatt „Schüsse herausnehmen“); `index` zählt in `shots` */
+  marked?: (index: number) => boolean
   className?: string
 }
 
@@ -53,9 +55,12 @@ export function MiniTarget({
   probeCorner: corner = false,
   dim = false,
   placeholder = false,
+  marked,
   className,
 }: MiniTargetProps) {
   const drawn = placeholder ? [] : shots.filter(hasPosition)
+  const rings =
+    placeholder || !marked ? [] : shots.filter((shot, i) => marked(i) && hasPosition(shot))
   const computed =
     given ??
     miniView(
@@ -102,6 +107,20 @@ export function MiniTarget({
           />
         )
       })}
+      {/* über allen Treffern, damit kein Treffer die Markierung verdeckt */}
+      {rings.map((shot, i) => (
+        <circle
+          key={`marked-${i}`}
+          data-marked="true"
+          cx={mm(shot.xUm as number)}
+          cy={-mm(shot.yUm as number)}
+          r={calR + 0.9}
+          fill="none"
+          stroke="var(--destructive)"
+          strokeWidth={2}
+          {...HAIR}
+        />
+      ))}
     </svg>
   )
 }

@@ -17,11 +17,15 @@ export const TIME_UNKNOWN = "ohne Uhrzeit"
 export const cardTime = (startedAtMs: number, timeZone: string, timeUnknown?: boolean) =>
   timeUnknown ? null : formatTimeOfDay(new Date(startedAtMs), timeZone)
 
+/** leise in der Metazeile, wenn der Schütze Schüsse herausgenommen hat (SF-12): Die Zahlen der Seite sind ohne sie */
+export const shotsOutWord = (n: number) =>
+  n === 1 ? "ohne 1 herausgenommenen Schuss" : `ohne ${n} herausgenommene Schüsse`
+
 /**
  * „Wettkampf · Liste RWK_LP · gemessen · Sa 26.09.2026 · 10:30“ oder „Training · eingetragen · Vereinsheim Nord ·
  * Sa 26.09.2026 · 10:30“ als Teile für `CardHeader` (`meta`); ohne Liste (PDF, eigene Scheiben), Herkunft oder Ort
  * fehlt der Teil, ohne bekannte Uhrzeit (`timeUnknown`) auch sie. Zählt die Scheibe nicht (`excluded`), steht das direkt
- * nach der Art. Das Datum ist der Kalendertag des Beginns; die Liste der Scheiben ordnet eine Scheibe vor 4 Uhr
+ * nach der Art, danach herausgenommene Schüsse (`shotsOut`). Das Datum ist der Kalendertag des Beginns; die Liste der Scheiben ordnet eine Scheibe vor 4 Uhr
  * dem Abend davor zu, die Seite der Scheibe nennt den echten Tag.
  */
 export function cardMeta(
@@ -34,6 +38,8 @@ export function cardMeta(
     timeUnknown?: boolean
     /** die Scheibe zählt nicht (vom Schützen gesetzt); nur auf der eigenen Seite */
     excluded?: boolean
+    /** so viele Schüsse hat der Schütze herausgenommen; nur auf der eigenen Seite */
+    shotsOut?: number
   } = {}
 ): string[] {
   const at = new Date(card.startedAtMs)
@@ -41,6 +47,7 @@ export function cardMeta(
   return [
     kind,
     ...(extra.excluded ? [EXCLUDED_WORD] : []),
+    ...(extra.shotsOut ? [shotsOutWord(extra.shotsOut)] : []),
     ...(list ? [`Liste ${list.name}`] : []),
     ...(extra.provenance ? [PROVENANCE_WORDS[extra.provenance]] : []),
     ...(extra.place ? [extra.place] : []),

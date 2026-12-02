@@ -91,4 +91,17 @@ describe("Metazeile im Kopf einer Scheibe", () => {
       "10:30",
     ])
   })
+
+  it("herausgenommene Schüsse nach „zählt nicht“, in der Zahl gebeugt", () => {
+    const card = periodCard("w", 0, [100], { kind: "competition", startedAtMs: AT })
+    expect(cardMeta(card, TZ, null, { excluded: true, shotsOut: 2 })).toEqual([
+      "Wettkampf",
+      "zählt nicht",
+      "ohne 2 herausgenommene Schüsse",
+      "Sa 26.09.2026",
+      "10:30",
+    ])
+    expect(cardMeta(card, TZ, null, { shotsOut: 1 })[1]).toBe("ohne 1 herausgenommenen Schuss")
+    expect(cardMeta(card, TZ, null, { shotsOut: 0 })).toHaveLength(3)
+  })
 })
