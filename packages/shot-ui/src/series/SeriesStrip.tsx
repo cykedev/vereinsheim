@@ -1,7 +1,12 @@
 "use client"
 
 import { seriesCurve, seriesSigma } from "@vereinsheim/shot-core/analysis"
-import { isDrawn, type MetricShot, type SeriesSum } from "@vereinsheim/shot-core/metrics"
+import {
+  isDrawn,
+  metricByKey,
+  type MetricShot,
+  type SeriesSum,
+} from "@vereinsheim/shot-core/metrics"
 import type { TargetImage } from "@vereinsheim/shot-core/targets"
 import { cn } from "@vereinsheim/lib/utils"
 import { useMemo } from "react"
@@ -10,6 +15,7 @@ import { Dash } from "../Dash"
 import { REASON_TEXT } from "../detail"
 import { formatValue } from "../format"
 import { miniView, seriesTileView, tileColumns } from "../geometry"
+import { NO_SPREAD } from "../reasons"
 import { formatTotal, isProbeShot, seriesKeyOf } from "../shots"
 import { MiniTarget } from "../target/MiniTarget"
 import { useElementWidth } from "../target/useAnimatedViewBox"
@@ -35,6 +41,9 @@ export interface SeriesStripProps {
   className?: string
 }
 
+/** Stellen der Streuung wie die Kennzahl „Streuung“ der Scheibe */
+const SIGMA_DIGITS = metricByKey("group.sigma")!.decimals
+
 const spreadLabel = (spread: Block["spread"]) =>
   !spread
     ? ""
@@ -51,12 +60,9 @@ interface Block {
   unit: string
   sub: string
   indices: number[]
-  /** Streuung σ der Serie in mm (eine Stelle) oder der Grund ohne Wert; null, wenn keine Serie der Scheibe eine hat */
+  /** Streuung σ der Serie in mm oder der Grund ohne Wert; null, wenn keine Serie der Scheibe einen Wert hat */
   spread: { value: string } | { reason: string } | null
 }
-
-/** der Grund am „–“ der Streuung einer Serie: σ rechnet ab drei Schuss mit Lage (P5) */
-export const SPREAD_REASON = "unter 3 Schuss mit Lage"
 
 /**
  * Serien als kleine Scheiben (spiegel-ui-design): je Serie eine kleine Scheibe, alle im gleichen Ausschnitt um die
@@ -80,7 +86,7 @@ export function SeriesStrip({
 
   const blocks = useMemo<Block[]>(() => {
     const result: Block[] = []
-    // die Streuung je Serie steht nur, wenn die Scheibe Lagen hat: dann an jeder Kachel, ohne Wert mit Grund
+    // die Streuung je Serie steht nur, wenn mindestens eine Serie einen Wert hat: dann an jeder Kachel, ohne Wert mit Grund
     const sigmas = new Map(seriesSigma(shots).map((s) => [s.series, s.sigmaMm]))
     const anySpread = [...sigmas.values()].some((sigma) => sigma !== null)
     for (const point of seriesCurve(shots, state.scoring)) {
@@ -95,8 +101,8 @@ export function SeriesStrip({
         spread: !anySpread
           ? null
           : sigma === null
-            ? { reason: SPREAD_REASON }
-            : { value: formatValue(sigma, 1) },
+            ? { reason: NO_SPREAD }
+            : { value: formatValue(sigma, SIGMA_DIGITS) },
       })
     }
     if (result.length || !sums?.length) return result

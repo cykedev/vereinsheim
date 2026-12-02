@@ -325,7 +325,7 @@ async function desktopCard(page: Page, href: string) {
   check(
     "Seite einer Scheibe: unter jeder Serie „Streuung … mm“ oder „–“ mit Grund, auf derselben Höhe in der Kachel",
     spread.tiles > 0 &&
-      spread.texts.every((t) => /^Streuung (\d+,\d mm|–)/.test(t)) &&
+      spread.texts.every((t) => /^Streuung (\d+,\d\d mm|–)/.test(t)) &&
       spread.tops.every((top) => top === spread.tops[0]),
     spread
   )
@@ -540,9 +540,11 @@ async function anchorsAndFit(page: Page, href: string) {
     Math.round(shotsTop)
   )
 
-  // 1024 × 640: zwei Reihen Serien mit Ergebnis und Streuung passen mit einer Scheibe ab `MIN_TARGET_PX` darunter
+  // zwei Reihen Serien mit Ergebnis und Streuung passen ab 640 px Höhe unter eine Scheibe ab `MIN_TARGET_PX`, bei 600
+  // nicht mehr: dann bleibt die Scheibe so groß, wie sie allein passt
   for (const [width, height, withSeries] of [
     [812, 375, false],
+    [1024, 600, false],
     [1024, 640, true],
     [1024, 768, true],
   ] as const) {

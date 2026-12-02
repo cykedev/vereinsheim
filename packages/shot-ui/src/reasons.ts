@@ -41,6 +41,9 @@ export const NO_CENTER = "ab 3 Schuss mit Lage (nicht alle auf einer Linie)"
 /** ohne Prüfung auf Ausreißer: der Fachkern (`outliers`) braucht fünf Schüsse mit Lage; Kachel und Reiter gleich */
 export const NO_OUTLIERS = "ab 5 Schuss mit Lage"
 
+/** Streuung einer Serie: σ rechnet ab drei Schuss mit Lage (P5) */
+export const NO_SPREAD = "ab 3 Schuss mit Lage"
+
 /** Wie die Schüsse heißen, über die der Ø ohne Ergebnis rechnet: in Zehnteln die mit Zehntel, sonst mit Ring */
 export const valuedWord = (scoring: Scoring) => (scoring === "decimal" ? "mit Zehntel" : "mit Ring")
 

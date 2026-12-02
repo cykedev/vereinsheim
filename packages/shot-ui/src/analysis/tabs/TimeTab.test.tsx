@@ -231,7 +231,7 @@ describe("Reiter Zeit und Verlauf, Karten", () => {
       expect(cells).toEqual([
         `S${p.series} (${p.shots})`,
         formatValue(p.total!, 1),
-        sigma === null ? "–" : formatValue(sigma, 1),
+        sigma === null ? "–" : formatValue(sigma, 2),
         formatValue(offset / 1000, 2),
       ])
     }

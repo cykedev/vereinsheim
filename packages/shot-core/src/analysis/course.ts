@@ -198,7 +198,9 @@ export function seriesSigma(
   const groups = new Map<number, MetricShot[]>()
   for (const shot of shots) {
     if (shot.kind !== "match" || shot.series === null) continue
-    groups.set(shot.series, [...(groups.get(shot.series) ?? []), shot])
+    const list = groups.get(shot.series) ?? []
+    list.push(shot)
+    groups.set(shot.series, list)
   }
   return [...groups]
     .sort((a, b) => a[0] - b[0])

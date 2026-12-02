@@ -48,6 +48,8 @@ function LegendItem({ children, label }: { children: ReactNode; label: string })
 
 /** Mindestzahl für die Streuung des Tempos, wie in der Kachel „Tempo“ */
 const TEMPO_MISSING = "ab 4 Schuss mit Zeit"
+/** Streuung je Serie mit den Stellen der Kennzahl „Streuung“ der Scheibe */
+const SIGMA = metricByKey("group.sigma")!
 
 /**
  * was als Pause gilt, nach der Grundlage der Schwelle; Zahlen aus der Regel in `shot-core/time`.
@@ -382,7 +384,7 @@ export function timeCards({
                             {p.total === null ? "–" : formatValue(p.total, digits)}
                           </td>
                           <td className="px-2 py-1.5 text-right">
-                            {sigma === null ? "–" : formatValue(sigma, 1)}
+                            {sigma === null ? "–" : formatValue(sigma, SIGMA.decimals)}
                           </td>
                           <td className="px-2 py-1.5 text-right">
                             {offset === undefined ? "–" : formatValue(offset / 1000, 2)}

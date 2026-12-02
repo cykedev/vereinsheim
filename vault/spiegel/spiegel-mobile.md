@@ -83,8 +83,8 @@ lang wirkt: die Analyse als eigene Ansicht.
   Überblicks, ihre Spalten nach der Breite des Bereichs; in der schmalen Spalte neben der Scheibe würden Kacheln
   Werte abschneiden.
 - **Serien unter der Scheibe:** Scheibe und Serien zusammen so groß, dass beide ins Fenster passen; die Scheibe wird
-  dafür kleiner, aber nicht unter 280 px (bei 1280 × 900 rund 560 px, bei 1024 × 768 knapp 450 px; bei 1024 × 600
-  passt nur die Scheibe allein). Rechts reicht die Schusstabelle bis zur Unterkante der Serien und scrollt in sich, so
+  dafür kleiner, aber nicht unter 280 px (mit Ergebnis und Streuung unter jeder Serie bei 1280 × 900 rund 510 px, bei
+  1024 × 768 rund 370 px, bei 1024 × 640 rund 290 px; bei 1024 × 600 passt nur die Scheibe allein). Rechts reicht die Schusstabelle bis zur Unterkante der Serien und scrollt in sich, so
   steht die obere Hälfte der Seite wie ein Bildschirm da.
 - **Ergebnis als Box, Kopf im Raster:** Ab 768 px steht das Ergebnis (Schusszahl, Zehner, Innenzehner, bester
   Teiler, die Chips der Art und der Wertung) als Box rechts über der Ablesung, der Kopf mit Titel und Beobachtungen über

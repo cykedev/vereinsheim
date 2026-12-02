@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 
 import { MATCH } from "../__fixtures__/cards"
 import { r50 } from "../geometry"
-import { computeMetric, FLAG_SUSPICIOUS, metricByKey, type MetricShot } from "../metrics"
+import {
+  computeMetric,
+  FLAG_OVER_TARGET,
+  FLAG_SUSPICIOUS,
+  metricByKey,
+  type MetricShot,
+} from "../metrics"
 import {
   cardTrend,
   fatigue,
@@ -92,7 +98,7 @@ describe("Serienkurve, Streuung und Schwerpunkt je Serie (I1, I5, I6)", () => {
     expect(spread[1].sigmaMm).toBe(computeMetric(sigma, TIRED.slice(10)))
   })
 
-  it("Streuung je Serie: unter drei Schuss mit Lage kein Wert, ein verdächtiger Platzhalter zählt nicht", () => {
+  it("Streuung je Serie: unter drei Schuss mit Lage kein Wert, verdächtige und Schüsse über der Soll-Zahl zählen nicht", () => {
     const short = [...TIRED.slice(0, 10), ...TIRED.slice(10, 12)]
     expect(seriesSigma(short).map((s) => [s.series, s.n, s.sigmaMm === null])).toEqual([
       [1, 10, false],
@@ -103,6 +109,11 @@ describe("Serienkurve, Streuung und Schwerpunkt je Serie (I1, I5, I6)", () => {
     )
     expect(seriesSigma(suspicious)[0].n).toBe(9)
     expect(seriesSigma(suspicious)[0].sigmaMm!).toBeLessThan(1)
+    // ein Schuss über der Soll-Zahl hat eine Lage, zählt aber nie mit ihr (SF-08)
+    const over = { ...TIRED[9], seq: 21, series: 1, xUm: 40_000, yUm: 0, flags: [FLAG_OVER_TARGET] }
+    const withOver = seriesSigma([...TIRED, over])[0]
+    expect(withOver.n).toBe(10)
+    expect(withOver.sigmaMm).toBe(seriesSigma(TIRED)[0].sigmaMm)
     const noPosition = TIRED.map((s) => ({ ...s, xUm: null, yUm: null }))
     expect(seriesSigma(noPosition).map((s) => s.sigmaMm)).toEqual([null, null])
   })
