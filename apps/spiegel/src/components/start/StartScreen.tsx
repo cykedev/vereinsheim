@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import type { Scoring } from "@vereinsheim/shot-core/metrics"
 import type { CardMark } from "@vereinsheim/shot-core/projection"
@@ -71,9 +71,9 @@ export function waitingText(waiting: number): string | null {
 }
 
 /**
- * Start: „Offen“ (wartende erste Scheiben), je Familie des letzten Abends der Abend im Formband, „Dein Muster“ der
- * letzten 90 Tage und die Form. Modell und Muster hat die Seite auf dem Server gerechnet (`startPageData` aus den
- * Projektionen).
+ * Start: „Offen“ (wartende erste Scheiben), je Familie des letzten Abends der Abend im Formband, die Ziele, „Dein
+ * Muster“ der letzten 90 Tage und die Form. Modell und Muster hat die Seite auf dem Server gerechnet (`startPageData`
+ * aus den Projektionen).
  */
 export function StartScreen({
   model,
@@ -83,6 +83,7 @@ export function StartScreen({
   open,
   waiting = 0,
   lines = {},
+  goals = null,
   pattern = null,
 }: {
   model: StartModel
@@ -96,6 +97,8 @@ export function StartScreen({
   waiting?: number
   /** Zeilen anderer Teile je Block (Tagebuch, Ziel), Schlüssel `Tag|Familie` */
   lines?: Readonly<Record<string, readonly PartLine[]>>
+  /** ein Kasten eines anderen Teils nach den Abenden („Deine Ziele“ aus dem Tagebuch), fertig vom Server */
+  goals?: ReactNode
   /** „Dein Muster“ der Familie der Form über die letzten 90 Tage; null ohne Scheiben */
   pattern?: StartPattern | null
 }) {
@@ -119,6 +122,7 @@ export function StartScreen({
         {model.blocks.length === 0 ? (
           <>
             <OpenBox items={open} />
+            {goals}
             <NoCards />
           </>
         ) : (
@@ -155,6 +159,7 @@ export function StartScreen({
                 />
               )
             })}
+            goals={goals}
             pattern={
               pattern && (
                 <OwnPatternCard
