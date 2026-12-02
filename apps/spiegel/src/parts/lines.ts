@@ -4,8 +4,6 @@
 
 import { createEntryForCard } from "@/diary/actions"
 import { cardPlaceOf, eveningEntries } from "@/diary/queries"
-import { startGoals } from "@/diary/goals/queries"
-import { startState, startTitle } from "@/diary/goals/stand-text"
 import { diarySettings } from "@/diary/settings"
 import { dayLabel } from "@/diary/summaries"
 import type { Db } from "@/lib/db"
@@ -61,8 +59,7 @@ const line = (state: string, href: string, action: string): PartLine => ({
 /**
  * Je Block auf Start (Abend und Familie) die Zeilen des Tagebuchs. Erst der Eintrag: der Eintrag der neuesten Scheibe des
  * Blocks, die in einem steckt oder angeboten ist, sonst „Eintrag anlegen“ mit der neuesten freien Scheibe (legt direkt
- * an). Dann das Ziel: das zuletzt angelegte laufende Ziel der Familie mit Messung und sein Stand. Schlüssel
- * `Tag|Familie`.
+ * an). Die Ziele stehen im eigenen Kasten (`@/parts/start`). Schlüssel `Tag|Familie`.
  */
 export async function startLines(
   db: Db,
@@ -73,34 +70,12 @@ export async function startLines(
   }
 ): Promise<Record<string, PartLine[]>> {
   if (!query.blocks.length || !(await diarySettings(db, query.ownerId)).enabled) return {}
-  const [targets, goals] = await Promise.all([
-    eveningEntries(db, query.ownerId, query.blocks, query.timeZone),
-    startGoals(
-      db,
-      query.ownerId,
-      query.blocks.map((block) => block.familySlug),
-      query.timeZone
-    ),
-  ])
+  const targets = await eveningEntries(db, query.ownerId, query.blocks, query.timeZone)
   const lines: Record<string, PartLine[]> = {}
   for (const block of query.blocks) {
     const key = `${block.day}|${block.familySlug}`
     const target = targets.get(key)
-    const goal = goals.get(block.familySlug)
-    lines[key] = [
-      ...(target ? [entryLine(key, target)] : []),
-      ...(goal
-        ? [
-            {
-              key: `goal:${goal.id}`,
-              title: startTitle(goal.rule),
-              state: startState(goal.rule, goal.stand),
-              href: `/diary/goals/${goal.id}`,
-              action: "",
-            },
-          ]
-        : []),
-    ]
+    lines[key] = target ? [entryLine(key, target)] : []
   }
   return lines
 }

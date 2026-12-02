@@ -1,4 +1,4 @@
-// Die Sätze zum Stand eines gemessenen Ziels: Zeile in der Liste, große Zahl, Kacheln, Grundlage, Zeile auf Start.
+// Die Sätze zum Stand eines gemessenen Ziels: Zeile in der Liste, große Zahl, Kacheln, Grundlage, Abstand eines Schnitts.
 // Reine Funktionen über `measureGoal` (Textbuch Spiegel, „Tagebuch (2b)“).
 
 import { formatValue, percentText } from "@vereinsheim/shot-ui/format"
@@ -42,10 +42,6 @@ const reach = (rule: GoalRule) =>
 
 const meanOf = (stand: GoalStand) =>
   stand.points.length ? stand.points.reduce((s, p) => s + p.value, 0) / stand.points.length : null
-
-/** „noch keine Serie zählt“, „noch kein Schuss zählt“ */
-const nothingYet = (unit: GoalUnit) =>
-  unit === "shot" ? "noch kein Schuss zählt" : `noch keine ${unitWord(unit, 1)} zählt`
 
 /** gezählt wird nichts: im Zeitraum keine Scheibe, oder es gibt welche und keine zählt */
 export function nothingCounted(rule: GoalRule, stand: GoalStand): string {
@@ -188,26 +184,6 @@ export function basisLine(stand: GoalStand): string | null {
       return `${n} ${why} ${n === 1 ? "zählt" : "zählen"} nicht`
     }),
   ].join(" · ")
-}
-
-/**
- * der Zustand der Zeile auf Start: „6 von 14 Scheiben“, beim Schnitt „bisher 352,9“; zählt nichts, „noch keine Scheibe
- * zählt“ (bei Serie und Streuung „noch keine Serie zählt“, je Schuss „noch kein Schuss zählt“) statt „0 von 0“
- */
-export function startState(rule: GoalRule, stand: GoalStand): string {
-  if (!stand.counted || (rule.measure === "average" && stand.mean === null))
-    return nothingYet(unitOf(rule.measure))
-  if (rule.measure === "average") return `bisher ${meanText(stand.mean!)}`
-  return `${stand.hits} von ${stand.counted} ${unitWord(unitOf(rule.measure), stand.counted)}`
-}
-
-/** vorn in der Zeile auf Start: „Ziel ab 350“, „Ziel Schnitt 350“, „Ziel jeder Schuss ab 9“, „Ziel Streuung bis 10,0 mm“ */
-export function startTitle(rule: Pick<GoalRule, "measure" | "threshold" | "scoring">): string {
-  const threshold = ruleThresholdText(rule)
-  if (rule.measure === "average") return `Ziel Schnitt ${threshold}`
-  if (rule.measure === "shot") return `Ziel jeder Schuss ab ${threshold}`
-  if (rule.measure === "spread") return `Ziel Streuung bis ${threshold}`
-  return `Ziel ab ${threshold}`
 }
 
 /** die Messlatte als kurze Zeile im Blatt „geübt“: „Scheibe ab 355“, „Schnitt 350“, „Jeder Schuss ab 9“, „Streuung bis 10,0 mm“ */

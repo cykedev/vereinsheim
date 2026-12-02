@@ -10,7 +10,6 @@ import { writeEnteredCard } from "@/lib/db/entered"
 import { createTestSite, type TestSite } from "../../test/fixtures"
 
 import { createGoal } from "@/diary/goals/goals"
-import type { GoalInput } from "@/diary/goals/validation"
 
 import { cardLines, startLines } from "./lines"
 
@@ -140,55 +139,25 @@ describe("Stellen für das Tagebuch", () => {
     ).toMatchObject({ action: "Eintrag anlegen" })
   })
 
-  it("auf Start nach dem Eintrag die Zeile zum laufenden Ziel mit Messung, zuletzt angelegtes zuerst", async () => {
+  it("auf Start keine Zeile zum Ziel: Ziele stehen im eigenen Kasten", async () => {
     await setDiaryEnabled(db, site.ownerId, true)
     const day = formatIsoDate(new Date(Date.now() - 7 * 86_400_000), ZONE)
     const c = await card(day)
     const blocks = [{ day, familySlug: slug, cardIds: [c] }]
     const from = formatIsoDate(new Date(Date.now() - 30 * 86_400_000), ZONE)
     const to = formatIsoDate(new Date(Date.now() + 30 * 86_400_000), ZONE)
-    const goal = (title: string, measure: GoalInput["measure"]) =>
-      createGoal(db, site.ownerId, {
-        title,
-        kind: "result",
-        familyId: site.familyId,
-        from,
-        to,
-        measure,
-      }) as Promise<{ id: string }>
-    await goal("ohne Messung", null)
-    const first = await goal("Scheibe", {
-      measure: "card",
-      threshold: "1",
-      scoring: "rings",
-      shots: 40,
-      cards: "all",
-    })
-    const latest = await goal("Serie", {
-      measure: "series",
-      threshold: "90",
-      scoring: "rings",
-      shots: 10,
-      cards: "all",
-    })
+    const goal = (await createGoal(db, site.ownerId, {
+      title: "Scheibe",
+      kind: "result",
+      familyId: site.familyId,
+      from,
+      to,
+      measure: { measure: "card", threshold: "1", scoring: "rings", shots: 20, cards: "all" },
+    })) as { id: string }
     const lines = (await startLines(db, { ownerId: site.ownerId, blocks, timeZone: ZONE }))[
       `${day}|${slug}`
     ]
-    expect(lines.map((line) => line.title)).toEqual(["Tagebuch", "Ziel ab 90"])
-    expect(lines[1]).toMatchObject({ href: `/diary/goals/${latest.id}`, action: "" })
-    expect(lines[1].state).toMatch(/^(\d+ von \d+ Serien?|noch keine Serie zählt)$/)
-    const average = await goal("Schnitt", {
-      measure: "average",
-      threshold: "350",
-      scoring: "rings",
-      shots: 40,
-      cards: "all",
-    })
-    const withAverage = (await startLines(db, { ownerId: site.ownerId, blocks, timeZone: ZONE }))[
-      `${day}|${slug}`
-    ]
-    expect(withAverage[1].title).toBe("Ziel Schnitt 350")
-    expect(withAverage[1].state).toMatch(/^(bisher \d+(,\d)?|noch keine Scheibe zählt)$/)
-    await db.diaryGoal.deleteMany({ where: { id: { in: [first.id, latest.id, average.id] } } })
+    expect(lines.map((line) => line.title)).toEqual(["Tagebuch"])
+    await db.diaryGoal.delete({ where: { id: goal.id } })
   })
 })

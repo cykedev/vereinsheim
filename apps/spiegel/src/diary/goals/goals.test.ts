@@ -17,14 +17,7 @@ import {
   setGoalOutcome,
   updateGoal,
 } from "./goals"
-import {
-  goalForEdit,
-  goalFormFamilies,
-  goalList,
-  goalSuggestions,
-  goalView,
-  startGoals,
-} from "./queries"
+import { goalForEdit, goalFormFamilies, goalList, goalSuggestions, goalView } from "./queries"
 import { GOAL_ERRORS } from "./texts"
 import type { GoalInput } from "./validation"
 
@@ -36,7 +29,6 @@ const NOW = Date.UTC(2026, 9, 28, 12)
 let site: TestSite
 let disciplineId: number
 let otherId: string
-let familySlug: string
 
 beforeAll(async () => {
   site = await createTestSite(db, "diary-goals")
@@ -55,7 +47,6 @@ beforeAll(async () => {
       },
     })
   ).id
-  familySlug = (await db.family.findUniqueOrThrow({ where: { id: site.familyId } })).slug
   otherId = (
     await db.user.create({
       data: { email: `diary-goals-other-${site.siteId}@example.com`, passwordHash: "-" },
@@ -237,12 +228,6 @@ describe("Ziele lesen", () => {
     expect(none?.entries).toBe(1)
   })
 
-  it("Start: je Disziplin das zuletzt angelegte laufende Ziel mit Messung", async () => {
-    const lines = await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)
-    expect(lines.get(familySlug)?.id).toBe(series)
-    expect(await startGoals(db, site.ownerId, [], ZONE, NOW)).toEqual(new Map())
-  })
-
   it("offen: läuft ohne Ende, zählt bis heute, steht unter „Laufend“ nach denen mit Ende", async () => {
     const open = await created({
       title: "Jeder Schuss ab 9",
@@ -262,33 +247,6 @@ describe("Ziele lesen", () => {
       expect(view?.progressHref).toContain("range=2026-10-01..2026-10-28")
       expect(await goalForEdit(db, site.ownerId, open)).toMatchObject({ to: null })
     } finally {
-      await db.diaryGoal.delete({ where: { id: open } })
-    }
-  })
-
-  it("Start: ein Ziel mit Ende vor einem später angelegten offenen; ohne eines mit Ende das offene", async () => {
-    const open = await created({
-      title: "Serien offen",
-      from: "2026-10-01",
-      to: null,
-      measure: { measure: "series", threshold: "88", scoring: "rings", shots: 10, cards: "all" },
-    })
-    try {
-      expect(
-        (await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)).get(familySlug)?.id
-      ).toBe(series)
-      await db.diaryGoal.updateMany({
-        where: { id: { in: [measured, series] } },
-        data: { deletedAt: new Date(NOW) },
-      })
-      expect(
-        (await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)).get(familySlug)?.id
-      ).toBe(open)
-    } finally {
-      await db.diaryGoal.updateMany({
-        where: { id: { in: [measured, series] } },
-        data: { deletedAt: null },
-      })
       await db.diaryGoal.delete({ where: { id: open } })
     }
   })

@@ -9,8 +9,6 @@ import {
   standLine,
   ruleThresholdText,
   standTiles,
-  startState,
-  startTitle,
   thresholdText,
 } from "./stand-text"
 
@@ -66,7 +64,6 @@ describe("Sätze zum Stand", () => {
       value: "2",
       caption: "von 3 Scheiben ab 355 Ringen",
     })
-    expect(startState(rule(), stand())).toBe("2 von 3 Scheiben")
     expect(previewLine(rule(), stand())).toBe("Bisher in diesem Zeitraum: 2 von 3 Scheiben ab 355.")
   })
 
@@ -78,7 +75,6 @@ describe("Sätze zum Stand", () => {
       value: "352,9",
       caption: "Schnitt über 3 Scheiben · Ziel 350",
     })
-    expect(startState(average, s)).toBe("bisher 352,9")
   })
 
   it("ohne gezählte Scheibe kein Wert, ein Satz statt einer Zahl", () => {
@@ -109,12 +105,6 @@ describe("Sätze zum Stand", () => {
     )
     expect(standLine(rule({ measure: "average" }), { ...none, cards: 0 })).toBe(
       "Noch keine Scheibe in diesem Zeitraum."
-    )
-    // auf Start ein Satz statt „0 von 0“
-    expect(startState(rule(), { ...none, cards: 6 })).toBe("noch keine Scheibe zählt")
-    expect(startState(rule({ measure: "series" }), none)).toBe("noch keine Serie zählt")
-    expect(startState(rule({ measure: "average" }), { ...none, mean: null })).toBe(
-      "noch keine Scheibe zählt"
     )
   })
 
@@ -176,17 +166,11 @@ describe("Sätze zu jedem Schuss und zur Streuung je Serie", () => {
       value: "412",
       caption: "von 600 Schüssen ab 9",
     })
-    expect(startState(shotRule, shotStand)).toBe("412 von 600 Schüssen")
-    expect(startTitle(shotRule)).toBe("Ziel jeder Schuss ab 9")
     expect(standLine(spreadRule, spreadStand)).toBe("8 von 30 Serien bis 10,0 mm")
     expect(bigNumber(spreadRule, spreadStand)).toEqual({
       value: "8",
       caption: "von 30 Serien bis 10,0 mm",
     })
-    expect(startState(spreadRule, spreadStand)).toBe("8 von 30 Serien")
-    expect(startTitle(spreadRule)).toBe("Ziel Streuung bis 10,0 mm")
-    expect(startTitle(rule())).toBe("Ziel ab 355")
-    expect(startTitle(rule({ measure: "average", threshold: 350 }))).toBe("Ziel Schnitt 350")
   })
 
   it("Kacheln: Anteil und Bestes in Prozent, Streuung in mm mit zwei Stellen", () => {
@@ -205,8 +189,6 @@ describe("Sätze zu jedem Schuss und zur Streuung je Serie", () => {
   it("nichts gezählt und Gründe in den Wörtern der Messart", () => {
     const none = stand({ counted: 0, hits: 0, points: [], best: null, cards: 2 })
     expect(nothingCounted(shotRule, none)).toBe("Noch zählt kein Schuss in diesem Zeitraum.")
-    expect(startState(shotRule, { ...none, unit: "shot" })).toBe("noch kein Schuss zählt")
-    expect(startState(spreadRule, { ...none, unit: "series" })).toBe("noch keine Serie zählt")
     expect(
       basisLine(
         stand({
