@@ -3,7 +3,7 @@ id: spiegel-navigation
 type: concept
 title: "Spiegel — Navigation, Einstieg und Auswahl"
 aliases: [navigation-spiegel, einstieg, scheiben-liste-konzept, app-rahmen]
-keywords: [art der scheibe, wettkampf, training, kindchoice, navigation, einstieg, startseite, start, scheiben-liste, übersicht, auswahl, auswahlmodus, abend, trainingsabend, einheit, mischabend, familie, blättern, vorige, nächste, zurück, adresse, url, query, deep link, routen, seitenleiste, untere leiste, bottom navigation, scan, scheibe holen, holen, qr, ausdruck an der scheibe, von der anlage, nicht mehr holen, offen, bestätigen, eingang, löschen, papierkorb, rückgängig, weiche sperre, löschsperre, grabstein, wiederherstellen, admin, profil, fortschritt, schnitt davor, wertung, zehntel, ganze ringe, wertung der scheibe, wertung der familie, wie am stand, amtliche wertung, liste aus meyton, rangliste, filter liste, zeitraum merken, gemerkter zeitraum, kalender blättern, früher, später, darstellung, cookie, teilen, link teilen, geteilte scheibe, share, uuid, ohne anmeldung, herkunft, gemessen, vom ausdruck, eingetragen, detailtiefe, serien-summen, gesamtergebnis, ohne werte, wartet auf die anlage, grund, ort, belege, beleg, ergebnisliste, foto anhängen, originalname, zählt nicht, nicht mitzählen, wieder mitzählen, ausnehmen, techniktraining, excludedat]
+keywords: [schüsse herausnehmen, fremde schüsse, herausgenommen, wieder aufnehmen, art der scheibe, wettkampf, training, kindchoice, navigation, einstieg, startseite, start, scheiben-liste, übersicht, auswahl, auswahlmodus, abend, trainingsabend, einheit, mischabend, familie, blättern, vorige, nächste, zurück, adresse, url, query, deep link, routen, seitenleiste, untere leiste, bottom navigation, scan, scheibe holen, holen, qr, ausdruck an der scheibe, von der anlage, nicht mehr holen, offen, bestätigen, eingang, löschen, papierkorb, rückgängig, weiche sperre, löschsperre, grabstein, wiederherstellen, admin, profil, fortschritt, schnitt davor, wertung, zehntel, ganze ringe, wertung der scheibe, wertung der familie, wie am stand, amtliche wertung, liste aus meyton, rangliste, filter liste, zeitraum merken, gemerkter zeitraum, kalender blättern, früher, später, darstellung, cookie, teilen, link teilen, geteilte scheibe, share, uuid, ohne anmeldung, herkunft, gemessen, vom ausdruck, eingetragen, detailtiefe, serien-summen, gesamtergebnis, ohne werte, wartet auf die anlage, grund, ort, belege, beleg, ergebnisliste, foto anhängen, originalname, zählt nicht, nicht mitzählen, wieder mitzählen, ausnehmen, techniktraining, excludedat]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-030]]"]
 relates_to: ["[[spiegel-ui-design]]", "[[spiegel-langzeit]]", "[[spiegel-assignment]]", "[[spiegel-mobile]]", "[[spiegel-roadmap]]", "[[spiegel-privacy]]", "[[spiegel-edge-cases]]", "[[spiegel-durchsicht]]", "[[navigation-pattern]]"]
@@ -307,7 +307,8 @@ Die Liste markiert, wohin man kommt, wie der Fortschritt seine Wahl (`bg-accent-
     Darstellung ihres ersten Besuchs, ein Schreiben beim Öffnen überschriebe die zuletzt gewählte.
   - Eine Seite aus dem Cache übernimmt die gemerkte über `useSyncExternalStore` (beim Hydrieren gilt die vom Server).
 - **Kasten „Diese Scheibe“** am Ende (`CardActions`, nur für den Besitzer): Eintrag (eingetragene Scheiben), Ausdruck,
-  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Mitzählen
+  Von der Anlage, Ort (jede Scheibe ohne Brücke), Belege (jede Scheibe, direkt vor „Disziplin“), Disziplin, Schüsse
+  (gemessene Scheiben, siehe „Schüsse herausnehmen“), Mitzählen
   (ob die Scheibe zählt, siehe „Zählt nicht“), Teilen und Löschen als Zeilen, je mit Zustand links und Aktion rechts („Ändern“, „Teilen“, „Löschen“; für Screenreader „Disziplin ändern“,
   „Scheibe teilen“, „Scheibe löschen“). Darüber „Mit der Scheibe davor vergleichen“ als eigener Kasten. Nach
   conventions §2 stünden sie oben (`DetailActionBar`); der Kopf ist aber schon voll, und man braucht sie selten. Siehe
@@ -597,6 +598,32 @@ Ignorieren heißt in Spiegel, dass ein Admin eine Disziplin ausblendet und ihre 
   zählt, zählt auf Start ebenfalls nicht („Zählt nicht“).
 - Mehrere Scheiben auf einmal braucht die Auswahl (siehe „Was noch fehlt“). Ein Grund an der Scheibe gibt es nicht, das
   Warum gehört ins Tagebuch.
+
+## Schüsse herausnehmen
+
+Hat jemand anderes auf die Scheibe eines Schützen geschossen (nach ihm am selben Stand, oder ein Querschuss), nimmt der
+Besitzer diese Schüsse an der Scheibe heraus (SF-12, [[spiegel-edge-cases]]). Sie zählen danach nirgends mehr, und kein
+neuer Stand der Anlage bringt sie zurück. Gelöscht wird nichts.
+
+- **Wo:** Zeile „Schüsse“ im Kasten „Diese Scheibe“ nach „Disziplin“, vor „Mitzählen“ (`CardShotsOut`), nur an
+  gemessenen Scheiben der Anlage (`cardShotChoices`: Besitzer, `origin` `raw`). Eingetragene ändert man im Formular,
+  Scheiben vom Ausdruck haben keine eigenen Schüsse. Zustand „Alle 42 Schüsse zählen.“ oder „2 Schüsse von 20:58 Uhr
+  herausgenommen. Sie zählen nirgends.“, Knopf „Herausnehmen“ bzw. „Ändern“.
+- **Blatt:** alle Schüsse samt herausgenommenen in Abgabefolge mit den Nummern der Seite vor dem Herausnehmen
+  (`shotChoices`: wie `asOnPrintout`), je Zeile Nummer, Uhrzeit, Wert und ein Haken. Eine lange Pause (über der Schwelle
+  der Scheibe, `pauseThresholdOf` wie in der Analyse) steht als Trenner („15 Minuten Pause“), denn dort beginnt meist ein
+  anderer Schütze. Offen stehen die drei Schüsse vor der letzten langen Pause und alles danach, ohne Pause die letzten
+  fünf; die früheren hinter „Schuss 1 bis 37“ (`foldStart`). Die kleine Scheibe darüber umrandet die gewählten rot
+  (`MiniTarget` mit `marked`). Mindestens ein Schuss bleibt; sind alle gewählt, ist „Weiter“ gesperrt, und das Blatt
+  verweist auf „Löschen“.
+- **Rückfrage** (`cardShotsOut`): heraus, wieder auf oder beides, mit Nummern und Uhrzeit („Schuss 41 und 42, beide von
+  20:58 Uhr“), was neu gerechnet wird, dass ein neuer Stand sie draußen lässt und nichts gelöscht wird. Danach ein Toast
+  und `router.refresh()`.
+- **Auf der Seite:** Die Metazeile nennt leise „ohne 2 herausgenommene Schüsse“ (`cardMeta` mit `shotsOut`), damit ein
+  Vergleich mit dem Ausdruck den Grund findet. Liste und Start tragen kein Zeichen: Ihre Zahlen sind schon ohne die
+  Schüsse gerechnet. Die geteilte Seite zeigt die Scheibe ohne sie und ohne Hinweis.
+- **Wie es hält:** [[spiegel-db-schema]] „Schüsse herausnehmen“. Auch Wertungsschüsse lassen sich herausnehmen; die
+  Scheibe gilt dann als unvollständig, wenn die Schusszahl nicht mehr reicht.
 
 ## Was noch fehlt
 

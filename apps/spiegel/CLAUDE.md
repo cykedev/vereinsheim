@@ -244,6 +244,13 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   ist keine Angabe, also keine Revision. Entfernen löscht eine Zeile, die Datei räumt `removeOrphanEvidenceFiles` ab.
   Gelesen über `cardEvidenceList` (nur Besitzer, `VISIBLE_CARD`), Route `/api/evidence/<id>` mit dem Namen in
   `Content-Disposition`; nie auf der geteilten Seite. Ein Meyton-Ausdruck wird kein Beleg.
+- **Schüsse herausnehmen** (SF-12, [[spiegel-navigation]] „Schüsse herausnehmen“): `Card.excludedShots` hält die
+  Fingerabdrücke fremder Schüsse; `writeRevision` lässt sie bei jedem Stand und Neulesen weg und rückt Beginn und Ende
+  nach (`withoutExcluded`, `shiftedSpan` in `cards.ts`). Gesetzt nur über `writeShotExclusion` (neue Revision, Grund
+  `excluded`, unter der Sperre von `writeRevision`) und die Action `setExcludedShots`
+  (`src/lib/excluded-shots/actions.ts`); das Blatt liest `cardShotChoices` (nur Besitzer, nur `origin` `raw`), die
+  Regeln rein in `rules.ts`, Texte in `texts.ts`, Rückfrage `cardShotsOut`. Zeile `CardShotsOut` im Kasten „Diese
+  Scheibe“ nach „Disziplin“; die Metazeile nennt die Zahl (`cardMeta` mit `shotsOut`), die geteilte Seite nicht.
 - **Familie mitgeführt:** `Card.familyId` kopiert die Familie der Disziplin für den Index; umhängen nur über
   `moveDisciplineFamily` (in der Transaktion des Aufrufers, mit den Scheiben) bzw. `setDisciplineFamily`.
 - **Disziplinen einordnen** (Admin → Disziplinen, [[spiegel-target-library]]): Das Einlesen legt jede neue Disziplin

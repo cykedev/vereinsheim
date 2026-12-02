@@ -191,6 +191,6 @@ Ein Check-in gilt, bis man sich abmeldet, jemand anderes am selben Stand einchec
 - Frist: sieben Tage nach dem letzten Schuss (einstellbar). Danach bleibt die Scheibe nur in der SSMDB2.
 - Wer zuerst bestätigt, bekommt die Scheibe; ein zweiter Anspruch geht an den Admin.
 - Abholen ist umkehrbar; jede Zuordnung wird protokolliert.
-- Haben zwei Schützen nacheinander auf derselben Scheibe geschossen, lässt sie sich an einer Schussnummer teilen (SF-12).
+- Haben zwei Schützen nacheinander auf derselben Scheibe geschossen, nimmt der Besitzer die fremden Schüsse heraus (SF-12, [[spiegel-navigation]] „Schüsse herausnehmen“). Eine Scheibe in zwei für zwei Besitzer zu teilen, ist offen.
 - Wer den QR hat, kann die Scheibe holen, wie mit einem Papierausdruck. Dagegen helfen Protokoll, Umkehr und „Das war ich“ (SF-40).
 - Bucht die Aufsicht eine Scheibe in Meyton auf einen anderen Schützen um, liest die Brücke sie neu (SF-80). Mit Zustimmung der neuen Nummer kommt sie an. Stand sie schon bei einem anderen Konto, hält Spiegel den neuen Stand zurück. Nach „Nicht meine“ sperrt der Grabstein die ganze ScheibenID. Beides ist offen ([[spiegel-roadmap]]).
