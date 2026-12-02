@@ -98,6 +98,12 @@ describe("detailView", () => {
       "Auf einer Scheibe sind meist 8 Schüsse unter 8.",
     ])
     expect(view.rows[0]).toMatchObject({ label: "25.11.", text: "15" })
+    const half = detailView(
+      rule({ measure: "shot", threshold: 8, shots: null }),
+      { measure: "shot", longest: null, misses: 2.5, recent: [] },
+      day
+    )
+    expect(half.lines).toEqual(["Auf einer Scheibe sind meist 2 bis 3 Schüsse unter 8."])
   })
 
   it("Streuung: übliche Streuung, wie viel kleiner sie werden muss", () => {
@@ -209,6 +215,18 @@ describe("practiceView", () => {
       ["335", "im Schnitt · 3 Scheiben"],
       ["344", "im Schnitt · 20 Scheiben"],
     ])
+  })
+
+  it("ohne Scheibe ohne Üben steht „–“ mit Grund statt „0 von 0“", () => {
+    const view = practiceView(
+      spread,
+      comparison({ state: "tooFew", other: { cards: 0, counted: 0, hits: 0, mean: null } })
+    )
+    expect(view.tiles?.[1]).toEqual({
+      label: "sonst",
+      value: "–",
+      sub: "noch keine Scheibe ohne Üben",
+    })
   })
 
   it("nichts geübt: der Hinweis, wie man übt", () => {

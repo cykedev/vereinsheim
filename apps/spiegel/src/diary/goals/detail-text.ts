@@ -146,7 +146,8 @@ export function detailView(
     }
     if (detail.misses !== null)
       view.lines.push(
-        `Auf einer Scheibe sind meist ${formatValue(detail.misses, Number.isInteger(detail.misses) ? 0 : 1)} Schüsse unter ${threshold}.`
+        // der Median zweier Mitten liegt auf einer Hälfte, und einen halben Schuss gibt es nicht
+        `Auf einer Scheibe sind meist ${Number.isInteger(detail.misses) ? detail.misses : `${Math.floor(detail.misses)} bis ${Math.ceil(detail.misses)}`} Schüsse unter ${threshold}.`
       )
     if (detail.recent.length) {
       const max = Math.max(1, ...detail.recent.map((r) => r.misses))
@@ -282,17 +283,19 @@ export function practiceView(
   const mean =
     rule.measure === "average" || (practice.practiced.hits === 0 && practice.other.hits === 0)
   const tile = (label: string, side: Side): PracticeTile =>
-    mean
-      ? {
-          label,
-          value: meanOf(rule, side),
-          sub: `im Schnitt · ${side.cards} ${cardsWord(side.cards)}`,
-        }
-      : {
-          label,
-          value: `${side.hits} von ${side.counted}`,
-          sub: `${unitPlural(rule)} ${rule.measure === "spread" ? "bis" : "ab"} ${ruleThresholdText(rule)} · ${shareOf(side)}`,
-        }
+    !side.cards
+      ? { label, value: "–", sub: "noch keine Scheibe ohne Üben" }
+      : mean
+        ? {
+            label,
+            value: meanOf(rule, side),
+            sub: `im Schnitt · ${side.cards} ${cardsWord(side.cards)}`,
+          }
+        : {
+            label,
+            value: `${side.hits} von ${side.counted}`,
+            sub: `${unitPlural(rule)} ${rule.measure === "spread" ? "bis" : "ab"} ${ruleThresholdText(rule)} · ${shareOf(side)}`,
+          }
   const tiles = [tile("beim Üben", practice.practiced), tile("sonst", practice.other)]
   if (practice.state === "tooFew") {
     const few = practice.practiced.cards < MIN_CARDS

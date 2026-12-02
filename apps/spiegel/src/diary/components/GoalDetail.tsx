@@ -82,9 +82,10 @@ export function GoalDetail({
       )}
       {view.rows.length > 0 && (
         <ul className="grid gap-1.5">
-          {view.rows.map((row) => (
+          {/* mehrere Scheiben eines Abends tragen dasselbe Datum */}
+          {view.rows.map((row, i) => (
             <li
-              key={row.label}
+              key={`${i}-${row.label}`}
               data-goal-detail-row
               className="grid grid-cols-[3.4rem_minmax(0,1fr)_auto] items-center gap-2 text-[13px]"
             >
