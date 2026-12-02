@@ -54,11 +54,7 @@ export function ExerciseList({
               >
                 <span className="text-[15px] font-semibold">{exercise.name}</span>
                 <span className="text-[13px] text-foreground-2 tabular-nums">
-                  {[
-                    exercise.kind === "above" ? EXERCISE_TEXTS.above : EXERCISE_TEXTS.series,
-                    exercise.rule,
-                    exercise.family?.name,
-                  ]
+                  {[EXERCISE_TEXTS[exercise.kind], exercise.rule, exercise.family?.name]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

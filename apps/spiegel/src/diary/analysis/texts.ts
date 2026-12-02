@@ -223,12 +223,12 @@ export const ANALYSIS_HELP = {
   },
   exercise: {
     title: "Übung",
-    what: "Hier siehst du, wie oft die Übung an einem Abend gelingt: bei „Bleib drüber“ der Anteil der Schüsse über der Messlatte, beim Serien-Ziel der Anteil der Serien. Es zählen die Scheiben des Eintrags, ohne Einschießen und ohne Scheiben, die nicht zählen.",
-    read: "„Sicher zwischen“ ist der Bereich, in dem der wahre Anteil mit 95 % liegt. Je mehr Schüsse, desto enger. Die längste Folge hängt an der Schusszahl, Spiegel nennt sie deshalb immer mit ihr.",
+    what: "Hier siehst du, wie oft die Übung an einem Abend gelingt: bei „Bleib drüber“ der Anteil der Schüsse über der Messlatte, beim Serien-Ziel der Anteil der Serien, beim Soll-Schnitt die Scheiben, die das Ergebnis erreichen, bei der Engen Gruppe die Serien unter der Grenze der Streuung. Es zählen die Scheiben des Eintrags, ohne Einschießen und ohne Scheiben, die nicht zählen.",
+    read: "„Sicher zwischen“ ist der Bereich, in dem der wahre Anteil mit 95 % liegt. Je mehr Schüsse, desto enger. Die längste Folge hängt an der Schusszahl, Spiegel nennt sie deshalb immer mit ihr. Beim Soll-Schnitt zeigt „außer Reichweite ab Schuss 33“, dass ab diesem Schuss nur noch 10,9 (in ganzen Ringen nur noch 10) gereicht hätten. Rückt dieser Schuss nach hinten, hältst du länger durch. Die Streuung der Engen Gruppe ist dieselbe Zahl wie „Streuung“ auf der Seite einer Scheibe, je Serie gerechnet.",
     caution:
       "Ein Abend allein sagt wenig. Ob die Übung öfter gelingt, zeigt erst der Vergleich über mehrere Abende.",
     minimum:
-      "Ein Abend wird ab zwei Abenden davor verglichen, die Übung ab fünf Abenden. Jede Seite braucht mindestens 20 Schuss, beim Serien-Ziel 6 Serien. „Über“ und „unter“ beim Abend, „Ja“ und „Nein“ bei der Übung stehen nur, wenn der Unterschied klar ist. Sonst steht „kein klarer Unterschied“.",
+      "Ein Abend wird ab zwei Abenden davor verglichen, die Übung ab fünf Abenden. Jede Seite braucht bei „Bleib drüber“ mindestens 20 Schuss, sonst 6 Serien oder Scheiben. „Über“ und „unter“ beim Abend, „Ja“ und „Nein“ bei der Übung stehen nur, wenn der Unterschied klar ist. Sonst steht „kein klarer Unterschied“.",
   },
 } as const satisfies Record<string, HelpText>
 

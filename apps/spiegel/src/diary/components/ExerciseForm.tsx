@@ -19,7 +19,12 @@ import type { ActionResult } from "@/lib/types"
 import { saveEntryExercise } from "../actions"
 import { exerciseDiscard, exerciseFamilyChange } from "../consequences"
 import { createExerciseAction, updateExerciseAction } from "../exercises/actions"
-import { EXERCISE_FORM_TEXTS as T, EXERCISE_TEXTS, thresholdText } from "../exercises/texts"
+import {
+  EXERCISE_FORM_TEXTS as T,
+  EXERCISE_TEXTS,
+  millimeterText,
+  thresholdText,
+} from "../exercises/texts"
 import { DEFAULT_SERIES_SHOTS, type ExerciseData, type ExerciseKind } from "../exercises/validation"
 import type { GoalScoring } from "../goals/measure"
 import type { FamilyDefaults } from "../goals/queries"
@@ -35,6 +40,7 @@ interface FormState {
   threshold: string
   scoring: GoalScoring
   seriesShots: string
+  cardShots: string
   note: string
 }
 
@@ -48,9 +54,15 @@ function initialState(
       name: exercise.name,
       kind: exercise.kind,
       familyId: exercise.familyId,
-      threshold: thresholdText(exercise.threshold, exercise.scoring),
+      threshold:
+        exercise.kind === "group"
+          ? millimeterText(exercise.threshold)
+          : thresholdText(exercise.threshold, exercise.scoring),
       scoring: exercise.scoring,
       seriesShots: String(exercise.seriesShots ?? DEFAULT_SERIES_SHOTS),
+      cardShots: String(
+        exercise.cardShots ?? families.find((f) => f.family.id === exercise.familyId)?.shots ?? 40
+      ),
       note: exercise.note ?? "",
     }
   const first = families.find((f) => f.family.slug === familySlug) ?? families[0]
@@ -61,13 +73,14 @@ function initialState(
     threshold: "",
     scoring: first?.scoring ?? "decimal",
     seriesShots: String(first?.seriesShots ?? DEFAULT_SERIES_SHOTS),
+    cardShots: String(first?.shots ?? 40),
     note: "",
   }
 }
 
 /**
- * „Neue Übung“ und „Übung ändern“: Art, Messlatte in der Wertung, bei Serien die Schüsse je Serie, Disziplin, Name und
- * Notiz. Gesteuert (conventions §9), mit Rückfrage bei Ungespeichertem; Fehler an der klebenden Leiste.
+ * „Neue Übung“ und „Übung ändern“: Art, Messlatte (in der Wertung oder bei der Engen Gruppe in mm), die Schüsse je
+ * Serie (Serien-Ziel, Enge Gruppe) bzw. der Scheibe (Soll-Schnitt), Disziplin, Name und Notiz. Gesteuert (conventions §9), mit Rückfrage bei Ungespeichertem; Fehler an der klebenden Leiste.
  */
 export function ExerciseForm({
   exerciseId,
@@ -103,7 +116,9 @@ export function ExerciseForm({
       ? `/diary/${entryId}`
       : "/diary/goals"
   const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }))
-  const series = form.kind === "series"
+  const usesSeries = form.kind === "series" || form.kind === "group"
+  const isTarget = form.kind === "target"
+  const isGroup = form.kind === "group"
 
   // ein Toast der vorigen Seite läge über der klebenden Leiste (conventions §9)
   useEffect(() => {
@@ -115,7 +130,11 @@ export function ExerciseForm({
     set({
       familyId,
       ...(defaults && !exerciseId
-        ? { scoring: defaults.scoring, seriesShots: String(defaults.seriesShots) }
+        ? {
+            scoring: defaults.scoring,
+            seriesShots: String(defaults.seriesShots),
+            cardShots: String(defaults.shots),
+          }
         : {}),
     })
   }
@@ -123,13 +142,15 @@ export function ExerciseForm({
   const submit = () =>
     startTransition(async () => {
       const shots = Number(form.seriesShots)
+      const cardShots = Number(form.cardShots)
       const input = {
         name: form.name,
         kind: form.kind,
         familyId: form.familyId,
         threshold: form.threshold,
         scoring: form.scoring,
-        seriesShots: series ? (Number.isInteger(shots) ? shots : 0) : null,
+        seriesShots: usesSeries ? (Number.isInteger(shots) ? shots : 0) : null,
+        cardShots: isTarget ? (Number.isInteger(cardShots) ? cardShots : 0) : null,
         note: form.note,
       }
       const answer = exerciseId
@@ -191,13 +212,22 @@ export function ExerciseForm({
               options={[
                 { value: "above", label: EXERCISE_TEXTS.above },
                 { value: "series", label: EXERCISE_TEXTS.series },
+                { value: "target", label: EXERCISE_TEXTS.target },
+                { value: "group", label: EXERCISE_TEXTS.group },
               ]}
               value={form.kind}
-              onChange={(kind) => set({ kind })}
+              onChange={(kind) => set({ kind, threshold: "" })}
+              wrap
               className="justify-self-start"
             />
             <span className="text-[13px] text-muted-foreground">
-              {series ? T.seriesHint : T.aboveHint}
+              {form.kind === "series"
+                ? T.seriesHint
+                : isTarget
+                  ? T.targetHint
+                  : isGroup
+                    ? T.groupHint
+                    : T.aboveHint}
             </span>
           </div>
           <div className="grid gap-1.5">
@@ -217,7 +247,7 @@ export function ExerciseForm({
             </div>
             <FieldText message={error("familyId")} />
           </div>
-          <div className="grid gap-1.5">
+          <div className={isGroup ? "hidden" : "grid gap-1.5"}>
             <span className={LABEL}>{T.scoring}</span>
             <Segmented
               label={T.scoring}
@@ -233,7 +263,13 @@ export function ExerciseForm({
           <div className="flex flex-wrap items-start gap-4">
             <div className="grid gap-1.5">
               <label htmlFor={`${id}-threshold`} className={LABEL}>
-                {series ? T.thresholdSeries : T.thresholdAbove}
+                {form.kind === "series"
+                  ? T.thresholdSeries
+                  : isTarget
+                    ? T.thresholdTarget
+                    : isGroup
+                      ? T.thresholdGroup
+                      : T.thresholdAbove}
               </label>
               <input
                 id={`${id}-threshold`}
@@ -241,13 +277,9 @@ export function ExerciseForm({
                 inputMode="decimal"
                 value={form.threshold}
                 placeholder={
-                  series
-                    ? form.scoring === "rings"
-                      ? "92"
-                      : "93,5"
-                    : form.scoring === "rings"
-                      ? "9"
-                      : "9,5"
+                  form.scoring === "rings"
+                    ? { above: "9", series: "92", target: "370", group: "6" }[form.kind]
+                    : { above: "9,5", series: "93,5", target: "380,5", group: "6" }[form.kind]
                 }
                 aria-invalid={error("threshold") ? true : undefined}
                 onChange={(event) => set({ threshold: event.target.value })}
@@ -255,7 +287,24 @@ export function ExerciseForm({
               />
               <FieldText message={error("threshold")} />
             </div>
-            {series && (
+            {isTarget && (
+              <div className="grid gap-1.5">
+                <label htmlFor={`${id}-card-shots`} className={LABEL}>
+                  {T.cardShots}
+                </label>
+                <input
+                  id={`${id}-card-shots`}
+                  data-exercise-card-shots
+                  inputMode="numeric"
+                  value={form.cardShots}
+                  aria-invalid={error("cardShots") ? true : undefined}
+                  onChange={(event) => set({ cardShots: event.target.value })}
+                  className={`${FIELD} w-0 max-w-24 min-w-16 grow`}
+                />
+                <FieldText message={error("cardShots")} />
+              </div>
+            )}
+            {usesSeries && (
               <div className="grid gap-1.5">
                 <label htmlFor={`${id}-shots`} className={LABEL}>
                   {T.seriesShots}

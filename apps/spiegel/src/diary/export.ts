@@ -81,6 +81,7 @@ export async function diaryExport(db: Db, userId: string): Promise<unknown> {
       threshold: Number(exercise.threshold),
       scoring: exercise.scoring,
       seriesShots: exercise.seriesShots,
+      cardShots: exercise.cardShots,
       note: exercise.note,
       deletedAt: exercise.deletedAt,
       createdAt: exercise.createdAt,

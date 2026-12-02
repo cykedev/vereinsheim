@@ -8,11 +8,10 @@ import { toast } from "sonner"
 
 import { formatTimeOfDay } from "@vereinsheim/lib/format"
 import { getErrorMessage } from "@vereinsheim/lib/forms/fieldErrors"
-import { percentText } from "@vereinsheim/shot-ui/format"
 import { Segmented } from "@vereinsheim/ui/design2/segmented"
 
 import { saveEntryExercise } from "../actions"
-import type { ExerciseCardResult } from "../exercises/measure"
+import { bigLine, cardLine, reasonText, subLine } from "../exercises/lines"
 import type { EntryExerciseView } from "../exercises/queries"
 import { EVENING_VERDICT_TEXTS, EXERCISE_TEXTS } from "../exercises/texts"
 import { ERRORS } from "../texts"
@@ -23,10 +22,6 @@ import { BOX, LABEL } from "./styles"
 const NONE = "none"
 const LINK =
   "text-[13px] font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-
-/** der Grund neben „–“ in der Zeile einer Scheibe */
-const reasonText = (card: ExerciseCardResult, seriesShots: number) =>
-  card.reason === "noSeries" ? EXERCISE_TEXTS.noSeries(seriesShots) : EXERCISE_TEXTS.noShots
 
 /**
  * Die Übung eines Eintrags mit Scheiben: die Wahl unter den Übungen der Disziplin (oder keine), darunter die Messung
@@ -69,7 +64,9 @@ export function EntryExercise({
   }
   const evening = view.chosen && chosen === view.chosen.id ? view.evening : null
   const seriesShots = view.chosen?.seriesShots ?? 10
-  const above = view.chosen?.kind !== "series"
+  const big = view.chosen && evening ? bigLine(view.chosen.kind, evening) : null
+  const below =
+    view.chosen && evening ? subLine(view.chosen.kind, evening, view.chosen.scoring) : null
 
   return (
     <section
@@ -126,20 +123,16 @@ export function EntryExercise({
             </p>
           ) : (
             <>
-              {evening.rate !== null && (
+              {big && (
                 <p className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-display text-[2rem] leading-none font-extrabold tabular-nums">
-                    {percentText(evening.rate)}
+                    {big.value}
                   </span>
-                  <span className="text-sm text-muted-foreground tabular-nums">
-                    {EXERCISE_TEXTS.share(view.chosen.kind, evening.count, evening.n)}
-                  </span>
+                  <span className="text-sm text-muted-foreground tabular-nums">{big.caption}</span>
                 </p>
               )}
-              {evening.low !== null && evening.high !== null && (
-                <span className="text-[13px] text-muted-foreground tabular-nums">
-                  {EXERCISE_TEXTS.between(percentText(evening.low), percentText(evening.high))}
-                </span>
+              {below && (
+                <span className="text-[13px] text-muted-foreground tabular-nums">{below}</span>
               )}
               <ul className="grid divide-y divide-border text-sm tabular-nums">
                 {evening.cards.map((card) => (
@@ -155,7 +148,7 @@ export function EntryExercise({
                       </span>
                     ) : (
                       <span className="text-foreground-2">
-                        {EXERCISE_TEXTS.cardLine(card.count, card.n, above ? card.run : null)}
+                        {cardLine(view.chosen!.kind, card, view.chosen!.scoring)}
                       </span>
                     )}
                   </li>

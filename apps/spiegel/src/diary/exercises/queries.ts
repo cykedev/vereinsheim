@@ -231,6 +231,7 @@ export interface EntryExerciseView {
     kind: ExerciseKind
     rule: string
     seriesShots: number | null
+    scoring: "rings" | "decimal"
   } | null
   /** die Messung dieses Eintrags; null ohne Übung */
   evening: ExerciseEvening | null
@@ -265,6 +266,7 @@ export async function entryExercise(
       kind: chosen.kind,
       rule: ruleText(chosen),
       seriesShots: chosen.seriesShots,
+      scoring: chosen.scoring,
     },
     evening,
     verdict:

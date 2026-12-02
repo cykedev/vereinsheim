@@ -7,6 +7,7 @@ import { percentText } from "@vereinsheim/shot-ui/format"
 
 import type { ExerciseEvening } from "../exercises/measure"
 import { EXERCISE_TEXTS } from "../exercises/texts"
+import type { ExerciseKind } from "../exercises/validation"
 
 const H = 140
 const PAD = { left: 40, right: 8, top: 10, bottom: 22 }
@@ -25,7 +26,7 @@ export function ExerciseChart({
 }: {
   /** nur Abende mit Gezähltem, in zeitlicher Folge */
   evenings: readonly ExerciseEvening[]
-  kind: "above" | "series"
+  kind: ExerciseKind
   timeZone: string
 }) {
   const points = evenings.filter((e) => e.rate !== null)

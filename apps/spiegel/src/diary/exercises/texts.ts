@@ -19,6 +19,8 @@ export const EXERCISE_TEXTS = {
     "Eine Übung ist eine Messlatte für einen Abend. Du wählst sie im Eintrag, Spiegel misst die Scheiben des Eintrags dagegen.",
   above: "Bleib drüber",
   series: "Serien-Ziel",
+  target: "Soll-Schnitt",
+  group: "Enge Gruppe",
   /** die Regel als Zeile: „jeder Schuss ≥ 9“, „jede Serie ≥ 92 (10 Schuss)“ */
   /** die Regel als Zeile; `shots` sind die Schüsse je Serie bzw. der Scheibe */
   rule: (kind: "above" | "series" | "target" | "group", threshold: string, shots: number | null) =>
@@ -37,6 +39,12 @@ export const EXERCISE_TEXTS = {
   practiced: "Geübt",
   shotsCount: (n: number) => `${n} Schuss`,
   seriesCount: (n: number) => (n === 1 ? "1 Serie" : `${n} Serien`),
+  cardsCount: (n: number) => (n === 1 ? "1 Scheibe" : `${n} Scheiben`),
+  reached: "Erreicht",
+  outOfReachMean: "Außer Reichweite im Schnitt",
+  fromShot: (shot: number) => `ab Schuss ${shot}`,
+  spreadMean: "Streuung je Serie im Schnitt",
+  millimeters: (mm: string) => `${mm} mm`,
   longestRun: "Längste Folge",
   runOn: (length: number, shots: number, day: string) => `${length} auf ${shots} Schuss (${day})`,
   eveningsTitle: "Abende",
@@ -61,8 +69,27 @@ export const EXERCISE_TEXTS = {
   entryNoneOfFamily: "Für diese Disziplin gibt es noch keine Übung.",
   entryAll: "Alle Abende dieser Übung ›",
   /** „drüber, 92 von 120 Schuss“, „geschafft, 9 von 12 Serien“ */
-  share: (kind: "above" | "series", count: number, n: number) =>
-    kind === "above" ? `drüber, ${count} von ${n} Schuss` : `geschafft, ${count} von ${n} Serien`,
+  share: (kind: "above" | "series" | "group", count: number, n: number) =>
+    kind === "above"
+      ? `drüber, ${count} von ${n} Schuss`
+      : kind === "series"
+        ? `geschafft, ${count} von ${n} Serien`
+        : `der Serien darunter, ${count} von ${n}`,
+  /** Soll-Schnitt: groß „1 von 3“, daneben dies */
+  cardsReached: "Scheiben erreicht",
+  /** Soll-Schnitt: Abstand im Schnitt („im Schnitt 4 Ringe darunter“) */
+  gap: (rings: string, below: boolean) => `im Schnitt ${rings} ${below ? "darunter" : "darüber"}`,
+  gapExact: "im Schnitt genau erreicht",
+  /** Soll-Schnitt je Scheibe: „364 · erreicht“, „364 · außer Reichweite ab Schuss 33“ */
+  targetLine: (total: string, reached: boolean, outOfReach: number | null) =>
+    reached
+      ? `${total} · erreicht`
+      : outOfReach === null
+        ? total
+        : `${total} · außer Reichweite ab Schuss ${outOfReach}`,
+  /** Enge Gruppe je Scheibe: „3 von 4 · Scheibe 5,6 mm“ */
+  groupLine: (count: number, n: number, spread: string | null) =>
+    spread === null ? `${count} von ${n}` : `${count} von ${n} · Scheibe ${spread} mm`,
   between: (low: string, high: string) => `sicher zwischen ${low} und ${high}`,
   /** eine Zeile je Scheibe: „31 von 40 · längste Folge 11“ */
   cardLine: (count: number, n: number, run: number | null) =>
@@ -70,16 +97,22 @@ export const EXERCISE_TEXTS = {
   card: (n: number) => `Scheibe ${n}`,
   /** Gründe neben „–“ */
   noShots: "ohne Einzelschüsse",
+  otherShots: "andere Schusszahl",
+  noPosition: "ohne Lage je Schuss",
   /** Gründe neben „–“ für einen ganzen Abend auf der Seite der Übung */
   eveningNoCards: "ohne Scheiben",
   eveningOnlyUncounted: "nur Einschießen und Scheiben, die nicht zählen",
   /** „98 von 120“ */
   countOf: (count: number, n: number) => `${count} von ${n}`,
   /** der Verlauf einer Übung */
-  chartLabel: (kind: "above" | "series") =>
+  chartLabel: (kind: "above" | "series" | "target" | "group") =>
     kind === "above"
       ? "Anteil der Schüsse über der Messlatte je Abend"
-      : "Anteil der Serien über der Messlatte je Abend",
+      : kind === "series"
+        ? "Anteil der Serien über der Messlatte je Abend"
+        : kind === "target"
+          ? "Anteil der Scheiben, die das Ergebnis erreichen, je Abend"
+          : "Anteil der Serien unter der Grenze der Streuung je Abend",
   chartColumns: ["Tag", "Anteil", "sicher zwischen"] as const,
   chartRange: (low: string, high: string) => `${low} bis ${high}`,
   noSeries: (shots: number) => `keine Serie mit ${shots} Schuss`,
@@ -111,11 +144,18 @@ export const EXERCISE_FORM_TEXTS = {
   titleNew: "Neue Übung",
   titleEdit: "Übung ändern",
   kind: "Was übst du?",
-  aboveHint: "Jeder Schuss erreicht mindestens die Messlatte.",
+  aboveHint: "Jeder Schuss erreicht mindestens die Messlatte. In Zehnteln geht auch 9,5.",
+  targetHint:
+    "Die Scheibe erreicht mindestens das Ergebnis. Danach siehst du, ab welchem Schuss es nicht mehr zu schaffen war.",
+  groupHint:
+    "Jede Serie bleibt unter der Streuung. Das ist dieselbe Zahl wie „Streuung“ auf der Seite einer Scheibe.",
   seriesHint: "Jede Serie erreicht mindestens die Messlatte.",
   threshold: "Messlatte",
   thresholdAbove: "Ab welchem Wert je Schuss?",
   thresholdSeries: "Ab wie vielen Ringen je Serie?",
+  thresholdTarget: "Welches Ergebnis auf der Scheibe?",
+  thresholdGroup: "Streuung höchstens (mm)",
+  cardShots: "Schüsse der Scheibe",
   scoring: "Wertung",
   rings: "Ganze",
   tenths: "Zehntel",

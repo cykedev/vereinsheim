@@ -11,7 +11,7 @@ import { ActionRow } from "@/components/card/ActionRow"
 
 import type { ExerciseEvening } from "../exercises/measure"
 import type { ExerciseView } from "../exercises/queries"
-import { EXERCISE_TEXTS, EXERCISE_VERDICT_TEXTS } from "../exercises/texts"
+import { EXERCISE_TEXTS, EXERCISE_VERDICT_TEXTS, millimeterText } from "../exercises/texts"
 import { dayLabel } from "../summaries"
 
 import { DeleteExercise } from "./DeleteExercise"
@@ -51,7 +51,7 @@ export function ExerciseScreen({
   timeZone: string
 }) {
   const counted = exercise.all.filter((evening) => evening.rate !== null)
-  const above = exercise.kind === "above"
+  const reached = counted.reduce((sum, evening) => sum + evening.count, 0)
   const edit = `/diary/exercises/${exercise.id}/edit`
   return (
     <Page>
@@ -68,11 +68,7 @@ export function ExerciseScreen({
             {exercise.name}
           </h1>
           <p className="text-foreground-2 tabular-nums">
-            {[
-              above ? EXERCISE_TEXTS.above : EXERCISE_TEXTS.series,
-              exercise.rule,
-              exercise.family?.name,
-            ]
+            {[EXERCISE_TEXTS[exercise.kind], exercise.rule, exercise.family?.name]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -102,11 +98,31 @@ export function ExerciseScreen({
                   <dt className="text-muted-foreground">{EXERCISE_TEXTS.practiced}</dt>
                   <dd>
                     {EXERCISE_TEXTS.evenings(counted.length)} ·{" "}
-                    {above
+                    {exercise.kind === "above"
                       ? EXERCISE_TEXTS.shotsCount(exercise.n)
-                      : EXERCISE_TEXTS.seriesCount(exercise.n)}
+                      : exercise.kind === "target"
+                        ? EXERCISE_TEXTS.cardsCount(exercise.n)
+                        : EXERCISE_TEXTS.seriesCount(exercise.n)}
                   </dd>
                 </div>
+                {exercise.kind === "target" && (
+                  <div className="flex justify-between gap-3 py-1.5">
+                    <dt className="text-muted-foreground">{EXERCISE_TEXTS.reached}</dt>
+                    <dd>{EXERCISE_TEXTS.countOf(reached, exercise.n)}</dd>
+                  </div>
+                )}
+                {exercise.kind === "target" && exercise.outOfReach !== null && (
+                  <div className="flex justify-between gap-3 py-1.5">
+                    <dt className="text-muted-foreground">{EXERCISE_TEXTS.outOfReachMean}</dt>
+                    <dd>{EXERCISE_TEXTS.fromShot(Math.round(exercise.outOfReach))}</dd>
+                  </div>
+                )}
+                {exercise.kind === "group" && exercise.spread !== null && (
+                  <div className="flex justify-between gap-3 py-1.5">
+                    <dt className="text-muted-foreground">{EXERCISE_TEXTS.spreadMean}</dt>
+                    <dd>{EXERCISE_TEXTS.millimeters(millimeterText(exercise.spread))}</dd>
+                  </div>
+                )}
                 {exercise.bestRun && (
                   <div className="flex justify-between gap-3 py-1.5">
                     <dt className="text-muted-foreground">{EXERCISE_TEXTS.longestRun}</dt>
