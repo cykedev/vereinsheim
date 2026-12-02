@@ -178,6 +178,44 @@ export function toMetricShot(shot: ShotInput): MetricShot {
   }
 }
 
+/**
+ * die Schüsse ohne die herausgenommenen (SF-12, `Card.excludedShots`): `kept` bleibt auf der Scheibe, `out` fällt weg.
+ * Erkannt am Fingerabdruck, nicht an der Nummer: Nach einer Löschung rücken die Nummern nach (SF-22).
+ */
+export function withoutExcluded(
+  shots: readonly ShotInput[],
+  excluded: readonly string[]
+): { kept: ShotInput[]; out: ShotInput[] } {
+  const set = new Set(excluded)
+  const kept: ShotInput[] = []
+  const out: ShotInput[] = []
+  for (const shot of shots) (set.has(shotFingerprint(shot)) ? out : kept).push(shot)
+  return { kept, out }
+}
+
+/**
+ * Beginn und Ende einer Scheibe, wenn statt `base` nur noch `kept` auf ihr steht: um so viel verschoben, wie der erste
+ * und der letzte Schuss sich verschieben. So bleibt der Ausgleich der Uhr, den der Adapter eingerechnet hat (SF-73).
+ * Ohne Zeiten auf einer Seite bleibt die Spanne.
+ */
+export function shiftedSpan<T extends { startedAtMs: number; endedAtMs: number | null }>(
+  span: T,
+  base: readonly Pick<ShotInput, "firedAtMs">[],
+  kept: readonly Pick<ShotInput, "firedAtMs">[]
+): T {
+  const times = (shots: readonly Pick<ShotInput, "firedAtMs">[]) =>
+    shots.map((shot) => shot.firedAtMs).filter((t): t is number => t !== null && Number.isFinite(t))
+  const before = times(base)
+  const after = times(kept)
+  if (!before.length || !after.length) return span
+  return {
+    ...span,
+    startedAtMs: span.startedAtMs + Math.min(...after) - Math.min(...before),
+    endedAtMs:
+      span.endedAtMs === null ? null : span.endedAtMs + Math.max(...after) - Math.max(...before),
+  }
+}
+
 const shotKey = (shot: Pick<ShotInput, "stellung" | "treffer">) =>
   `${shot.stellung}:${shot.treffer}`
 const shotContent = (shot: ShotInput) => canonicalize({ ...shot, flags: [...shot.flags].sort() })
@@ -327,6 +365,7 @@ const EXISTING_SELECT = {
   origin: true,
   startedAt: true,
   lastSequence: true,
+  excludedShots: true,
   currentRevision: { select: { id: true, number: true, contentHash: true } },
 } satisfies Prisma.CardSelect
 
@@ -368,6 +407,10 @@ export async function writeRevision(db: Db, input: RevisionInput): Promise<Revis
     if (input.cardId)
       await tx.$queryRaw`SELECT id FROM "Card" WHERE id = ${input.cardId} FOR UPDATE`
     const existing = await findCard(tx, input, cycle, block)
+    // herausgenommene Schüsse (SF-12) kommen mit keinem Stand zurück: weg, bevor Prüfsumme, Änderung, Merkmale und
+    // Projektion sie sehen; Beginn und Ende rücken auf die übrigen
+    const { kept, out } = withoutExcluded(input.shots, existing?.excludedShots ?? [])
+    const given: CardInput = out.length ? shiftedSpan(input.card, input.shots, kept) : input.card
     // die Wahl gilt, solange der Stand die Disziplin bringt, gegen die sie getroffen wurde; bringt er eine andere (auch
     // die gewählte), gilt wieder seine: Die Wahl war nur für dasselbe Scheibenbild geprüft
     const chosen =
@@ -379,22 +422,125 @@ export async function writeRevision(db: Db, input: RevisionInput): Promise<Revis
       SELECT "familyId", "targetId" FROM "Discipline" WHERE id = ${disciplineId} FOR SHARE`
     if (!discipline) throw new RangeError(`Disziplin ${disciplineId} fehlt`)
     const card: CardInput =
-      chosen === null ? input.card : { ...input.card, disciplineId, disciplineVersion: -1 }
-    const result = await writeCard(tx, { ...input, card }, existing, {
+      chosen === null ? given : { ...given, disciplineId, disciplineVersion: -1 }
+    const result = await writeCard(tx, { ...input, card, shots: kept }, existing, {
       sequence,
       cycle,
       block,
       targetId: discipline.targetId,
       features: {
-        ...cardFeatures(card, input.shots, discipline.familyId),
+        ...cardFeatures(card, kept, discipline.familyId),
         ...(existing
           ? { standDisciplineId: chosen === null ? null : input.card.disciplineId }
           : {}),
       },
     })
-    if (chosen !== null && result.change !== "stale")
+    // ohne die herausgenommenen stimmen die Merkmale des Adapters (Schusszahl, Vollständigkeit) nicht mehr
+    if ((chosen !== null || out.length > 0) && result.change !== "stale")
       await recomputeDisciplineCard(tx, result.cardId)
     return result
+  })
+}
+
+export type ExclusionResult =
+  | { kind: "saved"; out: number; back: number }
+  | { kind: "unchanged" }
+  | { kind: "missing" }
+  | { kind: "notMeasured" }
+  | { kind: "unknownShot" }
+  | { kind: "noneLeft" }
+
+/**
+ * Schüsse einer eigenen Scheibe herausnehmen oder wieder aufnehmen (SF-12): `out` ist die ganze neue Menge der
+ * herausgenommenen (Fingerabdrücke). Nur gemessene Scheiben der Anlage. Unter derselben Sperre wie `writeRevision`:
+ * - bekannt sind die Schüsse der aktuellen Revision und die bisher herausgenommenen (jüngste Zeile je Fingerabdruck, aus
+ *   einer früheren Revision); ein unbekannter Fingerabdruck heißt, die Scheibe hat sich geändert (`unknownShot`);
+ * - mindestens ein Schuss bleibt (`noneLeft`), dieselbe Menge ändert nichts (`unchanged`);
+ * - sonst eine neue Revision mit den übrigen Schüssen (Grund `excluded`), die vorige bleibt; Beginn und Ende rücken mit,
+ *   Merkmale und Projektion rechnet `recomputeDisciplineCard` neu. Die Rohdaten bleiben, wie sie sind ([[adr-031]]).
+ */
+export async function writeShotExclusion(
+  db: Db,
+  { cardId, ownerId, out }: { cardId: string; ownerId: string; out: readonly string[] }
+): Promise<ExclusionResult> {
+  return db.$transaction(async (tx): Promise<ExclusionResult> => {
+    const owned = await tx.card.findFirst({
+      where: { id: cardId, ownerId, ...VISIBLE_CARD },
+      select: { id: true },
+    })
+    if (!owned || !(await lockCard(tx, cardId))) return { kind: "missing" }
+    const card = await tx.card.findUniqueOrThrow({
+      where: { id: cardId },
+      select: {
+        origin: true,
+        sourceId: true,
+        excludedShots: true,
+        startedAt: true,
+        endedAt: true,
+        currentRevision: { select: { id: true, number: true, rawSnapshotId: true } },
+        discipline: { select: { targetId: true } },
+      },
+    })
+    if (card.origin !== "raw" || card.sourceId === null || !card.currentRevision)
+      return { kind: "notMeasured" }
+    const revision = card.currentRevision
+    const current = (
+      await tx.shot.findMany({ where: { revisionId: revision.id }, orderBy: { seq: "asc" } })
+    ).map(shotFromRow)
+    // die bisher herausgenommenen aus einer früheren Revision, je Fingerabdruck die jüngste Zeile
+    const earlierRows = card.excludedShots.length
+      ? await tx.shot.findMany({
+          where: { cardId, fingerprint: { in: card.excludedShots } },
+          orderBy: { id: "desc" },
+        })
+      : []
+    const earlier = new Map<string, ShotInput>()
+    for (const row of earlierRows)
+      if (!earlier.has(row.fingerprint)) earlier.set(row.fingerprint, shotFromRow(row))
+    const known = new Map<string, ShotInput>(current.map((shot) => [shotFingerprint(shot), shot]))
+    for (const [fingerprint, shot] of earlier)
+      if (!known.has(fingerprint)) known.set(fingerprint, shot)
+
+    const next = [...new Set(out)].sort()
+    if (next.some((fingerprint) => !known.has(fingerprint))) return { kind: "unknownShot" }
+    const { kept } = withoutExcluded([...known.values()], next)
+    if (!kept.length) return { kind: "noneLeft" }
+    const before = [...card.excludedShots].sort()
+    if (before.length === next.length && before.every((value, i) => value === next[i]))
+      return { kind: "unchanged" }
+    kept.sort((a, b) => a.seq - b.seq)
+    // eine wieder aufgenommene Zeile, deren Nummer inzwischen ein anderer Schuss trägt (SF-22)
+    if (new Set(kept.map(shotKey)).size !== kept.length) return { kind: "unknownShot" }
+
+    const span = shiftedSpan(
+      { startedAtMs: card.startedAt.getTime(), endedAtMs: card.endedAt?.getTime() ?? null },
+      current,
+      kept
+    )
+    await tx.card.update({
+      where: { id: cardId },
+      data: {
+        excludedShots: next,
+        startedAt: new Date(span.startedAtMs),
+        endedAt: span.endedAtMs === null ? null : new Date(span.endedAtMs),
+      },
+    })
+    const targetId = card.discipline.targetId
+    await newRevision(
+      tx,
+      cardId,
+      revision.number + 1,
+      { shots: kept, reason: "excluded", rawSnapshotId: revision.rawSnapshotId },
+      contentHash(kept),
+      targetId !== null && Object.hasOwn(TARGETS, targetId) ? targetId : null
+    )
+    await recomputeDisciplineCard(tx, cardId)
+    const set = new Set(before)
+    return {
+      kind: "saved",
+      out: next.filter((fingerprint) => !set.has(fingerprint)).length,
+      back: before.filter((fingerprint) => !next.includes(fingerprint)).length,
+    }
   })
 }
 
@@ -584,7 +730,7 @@ async function newRevision(
   tx: Tx,
   cardId: string,
   number: number,
-  input: RevisionInput,
+  input: Pick<RevisionInput, "shots" | "reason" | "rawSnapshotId">,
   hash: string,
   targetId: string | null
 ): Promise<RevisionResult> {
