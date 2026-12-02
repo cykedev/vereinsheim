@@ -7,6 +7,9 @@ import type { GoalScoring } from "../goals/measure"
 export const thresholdText = (value: number, scoring: GoalScoring) =>
   scoring === "rings" ? String(Math.round(value)) : value.toFixed(1).replace(".", ",")
 
+/** eine Streuung in mm mit einer Stelle: „6,0“ */
+export const millimeterText = (value: number) => value.toFixed(1).replace(".", ",")
+
 /** Abschnitt im Reiter „Ziele“, Seite einer Übung, Wahl im Eintrag */
 export const EXERCISE_TEXTS = {
   section: "Übungen",
@@ -17,10 +20,15 @@ export const EXERCISE_TEXTS = {
   above: "Bleib drüber",
   series: "Serien-Ziel",
   /** die Regel als Zeile: „jeder Schuss ≥ 9“, „jede Serie ≥ 92 (10 Schuss)“ */
-  rule: (kind: "above" | "series", threshold: string, seriesShots: number | null) =>
+  /** die Regel als Zeile; `shots` sind die Schüsse je Serie bzw. der Scheibe */
+  rule: (kind: "above" | "series" | "target" | "group", threshold: string, shots: number | null) =>
     kind === "above"
       ? `jeder Schuss ≥ ${threshold}`
-      : `jede Serie ≥ ${threshold} (${seriesShots ?? 10} Schuss)`,
+      : kind === "series"
+        ? `jede Serie ≥ ${threshold} (${shots ?? 10} Schuss)`
+        : kind === "target"
+          ? `Scheibe ≥ ${threshold} (${shots ?? 40} Schuss)`
+          : `Streuung je Serie ≤ ${threshold} mm (${shots ?? 10} Schuss)`,
   evenings: (n: number) => (n === 1 ? "1 Abend" : `${n} Abende`),
   lastEvening: (percent: string, day: string) => `zuletzt ${percent} am ${day}`,
   noEvening: "Noch an keinem Abend geübt",

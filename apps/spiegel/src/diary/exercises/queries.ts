@@ -19,7 +19,7 @@ import {
   type ExerciseEvening,
   type ExerciseRule,
 } from "./measure"
-import { EXERCISE_TEXTS, thresholdText } from "./texts"
+import { EXERCISE_TEXTS, millimeterText, thresholdText } from "./texts"
 import { storedExercise, type ExerciseData, type ExerciseKind } from "./validation"
 
 const EXERCISE_SELECT = {
@@ -51,15 +51,23 @@ const ruleOf = (data: ExerciseData): ExerciseRule => ({
   threshold: data.threshold,
   scoring: data.scoring,
   seriesShots: data.seriesShots,
+  cardShots: data.cardShots,
 })
 
-/** die Regel als Zeile („jeder Schuss ≥ 9“) */
+/** die Regel als Zeile („jeder Schuss ≥ 9“, „Scheibe ≥ 370 (40 Schuss)“, „Streuung je Serie ≤ 6,0 mm (10 Schuss)“) */
 export const ruleText = (data: ExerciseData) =>
-  EXERCISE_TEXTS.rule(data.kind, thresholdText(data.threshold, data.scoring), data.seriesShots)
+  EXERCISE_TEXTS.rule(
+    data.kind,
+    data.kind === "group"
+      ? millimeterText(data.threshold)
+      : thresholdText(data.threshold, data.scoring),
+    data.kind === "target" ? data.cardShots : data.seriesShots
+  )
 
 /**
  * Die Abende der Übungen: je Eintrag mit einer dieser Übungen (nicht im Papierkorb) die Messung seiner Scheiben, nach
- * Übung in zeitlicher Folge. Schüsse liest es nur für „Bleib drüber“, Serien nur fürs Serien-Ziel, je in einer Abfrage.
+ * Übung in zeitlicher Folge. Schüsse liest es für „Bleib drüber“, Soll-Schnitt und Enge Gruppe, Serien nur fürs
+ * Serien-Ziel, je in einer Abfrage.
  */
 async function eveningsOf(
   db: Db,
@@ -77,13 +85,13 @@ async function eveningsOf(
   if (!entries.length) return result
   const byEntry = await cardsOfEntries(db, userId, timeZone)
   const kindOf = new Map(exercises.map((e) => [e.id, e.kind]))
-  const idsOf = (kind: ExerciseKind) =>
+  const idsOf = (kinds: readonly ExerciseKind[]) =>
     entries
-      .filter((entry) => kindOf.get(entry.exerciseId!) === kind)
+      .filter((entry) => kinds.includes(kindOf.get(entry.exerciseId!)!))
       .flatMap((entry) => (byEntry.get(entry.id) ?? []).map((card) => card.id))
   const [shots, series] = await Promise.all([
-    resultCardShots(db, { ownerId: userId, ids: idsOf("above") }),
-    resultSeriesOfCards(db, { ownerId: userId, ids: idsOf("series") }),
+    resultCardShots(db, { ownerId: userId, ids: idsOf(["above", "target", "group"]) }),
+    resultSeriesOfCards(db, { ownerId: userId, ids: idsOf(["series"]) }),
   ])
   const ruleById = new Map(exercises.map((e) => [e.id, ruleOf(e)]))
   for (const entry of entries) {
@@ -97,6 +105,8 @@ async function eveningsOf(
         excluded: card.excluded,
         shots: shots[card.id] ?? [],
         series: series[card.id] ?? null,
+        printedShots: card.shots,
+        totals: card.totals,
       })),
       { entryId: entry.id, day: dayOfDate(entry.day) }
     )
@@ -160,6 +170,10 @@ export interface ExerciseView extends ExerciseSummary {
   n: number
   /** die längste Folge über alle Abende, nur „Bleib drüber“ */
   bestRun: { length: number; shots: number; day: string } | null
+  /** Soll-Schnitt: Mittel der Schüsse „außer Reichweite“ über alle verfehlten Scheiben; sonst null */
+  outOfReach: number | null
+  /** Enge Gruppe: Mittel der Streuung über alle gezählten Serien in mm; sonst null */
+  spread: number | null
 }
 
 /** die Seite einer eigenen Übung, nicht im Papierkorb; sonst null */
@@ -186,6 +200,9 @@ export async function exerciseView(
     if (evening.bestRun && (!bestRun || evening.bestRun.length > bestRun.length))
       bestRun = { ...evening.bestRun, day: evening.day }
   const last = counted.at(-1)
+  const cards = all.flatMap((evening) => evening.cards)
+  const mean = (values: readonly number[]) =>
+    values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null
   return {
     id: data.id,
     name: data.name,
@@ -199,6 +216,8 @@ export async function exerciseView(
     verdict: exerciseVerdict(ruleOf(data), all),
     n: counted.reduce((sum, evening) => sum + evening.n, 0),
     bestRun,
+    outOfReach: mean(cards.flatMap((card) => (card.outOfReach === null ? [] : [card.outOfReach]))),
+    spread: mean(cards.flatMap((card) => card.seriesSpreads)),
   }
 }
 

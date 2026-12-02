@@ -154,3 +154,94 @@ describe("Übungen lesen", () => {
     expect(await exerciseForEdit(db, "fremd", exerciseId)).toBeNull()
   })
 })
+
+describe("Soll-Schnitt und Enge Gruppe lesen", () => {
+  async function exercise(input: Record<string, unknown>) {
+    const created = await createExercise(db, site.ownerId, {
+      name: "Neu",
+      familyId: site.familyId,
+      scoring: "rings",
+      seriesShots: null,
+      cardShots: null,
+      note: "",
+      ...input,
+    })
+    if (!("id" in created)) throw new Error(JSON.stringify(created))
+    return created.id
+  }
+  async function entryWith(day: string, id: string) {
+    const result = await createWithout(db, site.ownerId, {
+      day,
+      kind: "shooting",
+      familyId: site.familyId,
+      timeZone: ZONE,
+    })
+    if (!("id" in result)) throw new Error(result.error)
+    await setExercise(db, site.ownerId, result.id, id)
+    return result.id
+  }
+
+  it("Soll-Schnitt: erreicht oder der Schuss außer Reichweite", async () => {
+    const id = await exercise({ kind: "target", threshold: "90", cardShots: 10 })
+    // 5 × 9 + 5 × 8 = 85: nach Schuss 8 sind 69 + 2 × 10 = 89 < 90
+    await card("2026-10-20", [...NINES.slice(0, 5), 8, 8, 8, 8, 8])
+    await card("2026-10-20", NINES, 30)
+    const entryId = await entryWith("2026-10-20", id)
+    const view = await entryExercise(
+      db,
+      site.ownerId,
+      { id: entryId, familyId: site.familyId, exerciseId: id },
+      ZONE
+    )
+    expect(view.chosen?.rule).toBe("Scheibe ≥ 90 (10 Schuss)")
+    expect(view.evening?.cards.map((c) => [c.total, c.outOfReach])).toEqual([
+      [85, 8],
+      [90, null],
+    ])
+    expect(view.evening).toMatchObject({ count: 1, n: 2, gap: -2.5 })
+  })
+
+  it("Enge Gruppe: Serien mit der Länge der Übung unter der Grenze", async () => {
+    const id = await exercise({ kind: "group", threshold: "3", seriesShots: 5 })
+    const at = (a: number) =>
+      [
+        [0, 0],
+        [a, 0],
+        [-a, 0],
+        [0, a],
+        [0, -a],
+      ] as const
+    const result = await writeEnteredCard(db, {
+      ownerId: site.ownerId,
+      origin: "manual",
+      disciplineId,
+      startedAtMs: Date.parse("2026-10-21T17:00:00Z"),
+      kind: "training",
+      details: {
+        shots: [
+          ...at(1_000).map(([xUm, yUm]) => ({
+            series: 1,
+            ring: 10,
+            decimalTenths: null,
+            xUm,
+            yUm,
+          })),
+          ...at(8_000).map(([xUm, yUm]) => ({ series: 2, ring: 9, decimalTenths: null, xUm, yUm })),
+        ],
+      },
+      reason: "eingetragen",
+    })
+    if (result.kind !== "saved") throw new Error(result.kind)
+    const entryId = await entryWith("2026-10-21", id)
+    const view = await entryExercise(
+      db,
+      site.ownerId,
+      { id: entryId, familyId: site.familyId, exerciseId: id },
+      ZONE
+    )
+    expect(view.chosen?.rule).toBe("Streuung je Serie ≤ 3,0 mm (5 Schuss)")
+    expect(view.evening?.cards[0]).toMatchObject({ count: 1, n: 2, reason: null })
+    expect(view.evening?.cards[0].seriesSpreads).toHaveLength(2)
+    expect(view.evening?.spread).not.toBeNull()
+  })
+})
