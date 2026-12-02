@@ -44,6 +44,7 @@ const columns = (data: ExerciseData) => ({
   threshold: data.threshold,
   scoring: data.scoring,
   seriesShots: data.seriesShots,
+  cardShots: data.cardShots,
   note: data.note,
 })
 

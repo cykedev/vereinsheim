@@ -30,6 +30,7 @@ const EXERCISE_SELECT = {
   threshold: true,
   scoring: true,
   seriesShots: true,
+  cardShots: true,
   note: true,
 } as const
 
@@ -41,6 +42,7 @@ type ExerciseRow = {
   threshold: { toString(): string }
   scoring: "rings" | "decimal"
   seriesShots: number | null
+  cardShots: number | null
   note: string | null
 }
 

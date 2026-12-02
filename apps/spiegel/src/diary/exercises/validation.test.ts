@@ -25,6 +25,7 @@ describe("parseExercise", () => {
         threshold: 9,
         scoring: "rings",
         seriesShots: null,
+        cardShots: null,
         note: null,
       },
     })
@@ -85,6 +86,68 @@ describe("parseExercise", () => {
   })
 })
 
+describe("parseExercise: Soll-Schnitt und Enge Gruppe", () => {
+  it("Soll-Schnitt: Ergebnis auf die Schüsse der Scheibe, ohne Schüsse je Serie", () => {
+    const ok = parseExercise(
+      input({ kind: "target", threshold: "370", cardShots: 40, seriesShots: 10 }),
+      FAMILIES
+    )
+    expect("data" in ok && ok.data).toMatchObject({
+      kind: "target",
+      threshold: 370,
+      cardShots: 40,
+      seriesShots: null,
+    })
+    expect(
+      "data" in parseExercise(input({ kind: "target", threshold: "400", cardShots: 40 }), FAMILIES)
+    ).toBe(true)
+    expect(
+      parseExercise(input({ kind: "target", threshold: "401", cardShots: 40 }), FAMILIES)
+    ).toEqual({
+      fieldErrors: { threshold: [EXERCISE_ERRORS.tooHighCard(40)] },
+    })
+    // in Zehnteln bis 40 × 10,9 = 436,0
+    expect(
+      "data" in
+        parseExercise(
+          input({ kind: "target", threshold: "436", cardShots: 40, scoring: "decimal" }),
+          FAMILIES
+        )
+    ).toBe(true)
+    expect(parseExercise(input({ kind: "target", threshold: "370" }), FAMILIES)).toEqual({
+      fieldErrors: { cardShots: [EXERCISE_ERRORS.cardShots] },
+    })
+    expect(
+      parseExercise(input({ kind: "target", threshold: "370,5", cardShots: 40 }), FAMILIES)
+    ).toEqual({
+      fieldErrors: { threshold: [EXERCISE_ERRORS.ringsTarget] },
+    })
+  })
+
+  it("Enge Gruppe: Streuung in mm mit Komma, Serien ab 3 Schuss, ohne Schüsse der Scheibe", () => {
+    const ok = parseExercise(
+      input({ kind: "group", threshold: "5,5", seriesShots: 10, cardShots: 40 }),
+      FAMILIES
+    )
+    expect("data" in ok && ok.data).toMatchObject({
+      kind: "group",
+      threshold: 5.5,
+      seriesShots: 10,
+      cardShots: null,
+    })
+    for (const bad of ["0", "50,1", "5,55", "abc"])
+      expect(parseExercise(input({ kind: "group", threshold: bad }), FAMILIES)).toEqual({
+        fieldErrors: { threshold: [EXERCISE_ERRORS.spread] },
+      })
+    expect("data" in parseExercise(input({ kind: "group", threshold: "0,1" }), FAMILIES)).toBe(true)
+    expect(
+      parseExercise(input({ kind: "group", threshold: "6", seriesShots: 2 }), FAMILIES)
+    ).toEqual({
+      fieldErrors: { seriesShots: [EXERCISE_ERRORS.groupSeriesShots] },
+    })
+  })
+})
+
 describe("storedExercise", () => {
   it("liest die Schwelle aus einem Decimal und lässt Schüsse je Serie nur beim Serien-Ziel", () => {
     const row = {
@@ -99,6 +162,14 @@ describe("storedExercise", () => {
     expect(storedExercise(row)).toMatchObject({ threshold: 9.5, seriesShots: null })
     expect(storedExercise({ ...row, kind: "series", seriesShots: null })).toMatchObject({
       seriesShots: 10,
+    })
+    expect(storedExercise({ ...row, kind: "group", seriesShots: 5 })).toMatchObject({
+      seriesShots: 5,
+      cardShots: null,
+    })
+    expect(storedExercise({ ...row, kind: "target", cardShots: 40 })).toMatchObject({
+      seriesShots: null,
+      cardShots: 40,
     })
   })
 })
