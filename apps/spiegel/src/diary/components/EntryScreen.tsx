@@ -16,14 +16,12 @@ import { Page } from "@vereinsheim/ui/design2/page"
 import { saveEntryText, saveExpected, saveOutcome } from "../actions"
 import { diaryDiscard } from "../consequences"
 import type { EntryView, Family } from "../queries"
-import type { EntryExerciseView } from "../exercises/queries"
 import type { ScalePart } from "../scales"
 import { entryMeta, KIND_WORDS, resultText, shotResult } from "../summaries"
 import { ENTRY_TEXTS } from "../texts"
 
 import { EntryBasics } from "./EntryBasics"
 import { EntryCards } from "./EntryCards"
-import { EntryExercise } from "./EntryExercise"
 import { EntrySection } from "./EntrySection"
 import { EntryText } from "./EntryText"
 import { ExecutionSection } from "./ExecutionSection"
@@ -51,7 +49,6 @@ export function EntryScreen({
   threadDayLabel,
   timeZone,
   actions,
-  exercise = null,
 }: {
   entry: EntryView
   marks: Record<string, CardMark[]>
@@ -63,8 +60,6 @@ export function EntryScreen({
   timeZone: string
   /** weitere Zeilen im Kasten „Dieser Eintrag“ (Löschen) */
   actions?: ReactNode
-  /** die Übung des Eintrags (`entryExercise`); null, wenn der Eintrag kein Training mit Scheiben ist oder keine Disziplin hat */
-  exercise?: EntryExerciseView | null
 }) {
   const router = useRouter()
   const [dirty, setDirty] = useState<ReadonlySet<string>>(new Set())
@@ -127,6 +122,7 @@ export function EntryScreen({
           <EntryCards
             entryId={entry.id}
             cards={entry.cards}
+            practice={entry.practice}
             marks={marks}
             executions={executions}
             dayLabel={dayLabel}
@@ -162,17 +158,6 @@ export function EntryScreen({
             />
           </div>
         </div>
-
-        {entry.kind === "shooting" && exercise && (
-          <EntryExercise
-            // eine Wahl von außen (Disziplin geändert) setzt die Auswahl neu
-            key={`${exercise.chosen?.id ?? "none"}-${entry.family?.id ?? "none"}`}
-            entryId={entry.id}
-            familySlug={entry.family?.slug ?? null}
-            view={exercise}
-            timeZone={timeZone}
-          />
-        )}
 
         <div className="grid gap-3">
           <h2 className={H2}>{ENTRY_TEXTS.before}</h2>

@@ -104,7 +104,10 @@ export async function purgeEntryNow(
   return count === 1 ? null : TRASH_ERRORS.notInTrash
 }
 
-/** abgelaufene Einträge, Ziele, Abläufe und Übungen aller Konten endgültig löschen (beim Start und stündlich); die Zahl */
+/**
+ * abgelaufene Einträge, Ziele und Abläufe aller Konten endgültig löschen (beim Start und stündlich), dazu Übungen aus
+ * der Zeit vor den Zielen, solange es sie gibt; die Zahl
+ */
 export async function purgeExpiredDiaryTrash(
   db: Db,
   { nowMs }: { nowMs: number }
@@ -119,14 +122,14 @@ export async function purgeExpiredDiaryTrash(
   return entries.count + goals.count + routines.count + exercises.count
 }
 
-/** ein Ziel, Ablauf oder eine Übung im Papierkorb: Name und wie lange noch */
+/** ein Ziel oder Ablauf im Papierkorb: Name und wie lange noch */
 export interface DiaryTrashThing {
   id: string
   name: string
   left: string
 }
 
-/** die eigenen Ziele, Abläufe und Übungen im Papierkorb, zuletzt gelöschte oben */
+/** die eigenen Ziele und Abläufe im Papierkorb, zuletzt gelöschte oben */
 export async function diaryTrashThings(
   db: Db,
   userId: string,
@@ -134,21 +137,15 @@ export async function diaryTrashThings(
 ): Promise<{
   goals: DiaryTrashThing[]
   routines: DiaryTrashThing[]
-  exercises: DiaryTrashThing[]
 }> {
   const where = { userId, deletedAt: { not: null } }
-  const [goals, routines, exercises] = await Promise.all([
+  const [goals, routines] = await Promise.all([
     db.diaryGoal.findMany({
       where,
       orderBy: { deletedAt: "desc" },
       select: { id: true, title: true, deletedAt: true },
     }),
     db.diaryRoutine.findMany({
-      where,
-      orderBy: { deletedAt: "desc" },
-      select: { id: true, name: true, deletedAt: true },
-    }),
-    db.diaryExercise.findMany({
       where,
       orderBy: { deletedAt: "desc" },
       select: { id: true, name: true, deletedAt: true },
@@ -160,11 +157,6 @@ export async function diaryTrashThings(
       id: r.id,
       name: r.name,
       left: leftText(r.deletedAt!, nowMs),
-    })),
-    exercises: exercises.map((e) => ({
-      id: e.id,
-      name: e.name,
-      left: leftText(e.deletedAt!, nowMs),
     })),
   }
 }

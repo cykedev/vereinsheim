@@ -13,9 +13,10 @@ import {
   type GoalCard,
 } from "@/lib/results-read"
 
-import { diaryList, type EntrySummary, type Family } from "../queries"
+import { cardsOfEntries, diaryList, type EntrySummary, type Family } from "../queries"
 import { dayOfDate } from "../validation"
 import { measureGoal, type GoalRule, type GoalStand } from "./measure"
+import { practiceOf } from "./practice"
 import { goalPhase, type GoalPhase } from "./season"
 import { SUGGEST_DAYS, thresholdSuggestions, type Suggestions } from "./suggest"
 import { storedMeasure, type GoalData } from "./validation"
@@ -181,6 +182,56 @@ export interface GoalView extends GoalSummary {
   entryList: EntrySummary[]
   /** der Fortschritt mit Zeitraum, Disziplin und Art des Ziels; null ohne Disziplin */
   progressHref: string | null
+  /** dieselbe Messung über die Scheiben, die mit diesem Ziel geübt sind; null ohne Messung */
+  practiced: { cards: number; stand: GoalStand } | null
+}
+
+/**
+ * die Scheiben, die mit einem Ziel geübt sind: aus den Einträgen mit dem Ziel als Vorgabe des Abends oder an einer
+ * Scheibe, je Eintrag nach `practiceOf`. Gilt das Ziel an einem Abend nicht (andere Disziplin, außerhalb des
+ * Zeitraums), ist dort nichts damit geübt.
+ */
+export async function practicedCardIds(
+  db: Db,
+  userId: string,
+  goal: Pick<GoalRow, "id" | "familyId" | "from" | "to">,
+  timeZone: string
+): Promise<Set<string>> {
+  const entries = await db.diaryEntry.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+      OR: [{ practiceGoalId: goal.id }, { practices: { some: { goalId: goal.id } } }],
+    },
+    select: { id: true, day: true, familyId: true, practiceGoalId: true },
+  })
+  const out = new Set<string>()
+  if (!entries.length) return out
+  const [byEntry, rows] = await Promise.all([
+    cardsOfEntries(db, userId, timeZone),
+    db.diaryCardPractice.findMany({
+      where: { entryId: { in: entries.map((entry) => entry.id) } },
+      select: { cardId: true, entryId: true, goalId: true },
+    }),
+  ])
+  for (const entry of entries) {
+    const day = dayOfDate(entry.day)
+    const fits =
+      entry.familyId !== null &&
+      entry.familyId === goal.familyId &&
+      day >= dayOfDate(goal.from) &&
+      (goal.to === null || day <= dayOfDate(goal.to))
+    const chosen = practiceOf(
+      byEntry.get(entry.id) ?? [],
+      new Map(
+        rows.filter((row) => row.entryId === entry.id).map((row) => [row.cardId, row.goalId])
+      ),
+      entry.practiceGoalId,
+      new Set(fits ? [goal.id] : [])
+    )
+    for (const [cardId, goalId] of chosen) if (goalId === goal.id) out.add(cardId)
+  }
+  return out
 }
 
 /** ein eigenes Ziel, das nicht im Papierkorb liegt; sonst null */
@@ -197,10 +248,11 @@ export async function goalView(
   })
   if (!row) return null
   const today = todayIn(timeZone, nowMs)
-  const [families, entries, cards] = await Promise.all([
+  const [families, entries, cards, practicedIds] = await Promise.all([
     resultFamilies(db, userId),
     diaryList(db, userId, timeZone),
     cardsByFamily(db, userId, [row], timeZone, today),
+    practicedCardIds(db, userId, row, timeZone),
   ])
   const family =
     row.familyId === null ? null : (families.find((f) => f.id === row.familyId) ?? null)
@@ -209,6 +261,8 @@ export async function goalView(
   const to = toDay(row)
   const end = to ?? today
   const entryList = entries.filter((entry) => inPeriod(entry, row))
+  const familyCards = rule ? (cards.get(row.familyId!) ?? []) : []
+  const practicedCards = familyCards.filter((card) => practicedIds.has(card.id))
   return {
     id: row.id,
     title: row.title,
@@ -219,7 +273,7 @@ export async function goalView(
     phase: goalPhase({ from, to }, today),
     outcome: row.outcome,
     rule,
-    stand: rule ? measureGoal(rule, cards.get(row.familyId!) ?? []) : null,
+    stand: rule ? measureGoal(rule, familyCards) : null,
     entries: entryList.length,
     note: row.note,
     entryList,
@@ -234,6 +288,9 @@ export async function goalView(
             choice: { type: "free", from, to: today < end ? (today < from ? from : today) : end },
           },
         })
+      : null,
+    practiced: rule
+      ? { cards: practicedCards.length, stand: measureGoal(rule, practicedCards) }
       : null,
   }
 }

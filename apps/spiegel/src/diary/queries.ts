@@ -21,6 +21,7 @@ import {
   type CardPlace,
   type EntryRef,
 } from "./cards"
+import { entryPractice, type EntryPractice } from "./goals/practice-read"
 import { proposals, type Proposal } from "./proposals"
 import type { ScalePart } from "./scales"
 import { entryTitle, type DiaryKindValue } from "./summaries"
@@ -65,7 +66,7 @@ async function linkData(db: Db, userId: string, timeZone: string, ids?: readonly
 
 /**
  * Die Scheiben je Eintrag (verknüpft mit Scheibe und dazugekommen, in zeitlicher Folge), wie die Seite eines Eintrags
- * sie zeigt; für die Messung der Übungen. Einträge im Papierkorb halten keine Scheibe.
+ * sie zeigt; für „geübt“ je Scheibe. Einträge im Papierkorb halten keine Scheibe.
  */
 export async function cardsOfEntries(
   db: Db,
@@ -161,8 +162,8 @@ export interface EntryView {
   competition: boolean
   /** keine Scheibe verknüpft oder dazugekommen: Tag, Art und Disziplin sind änderbar */
   basicsEditable: boolean
-  /** die gewählte Übung (auch eine im Papierkorb); die Seite liest sie über `entryExercise` */
-  exerciseId: string | null
+  /** womit jede Scheibe geübt ist und welche Ziele zur Wahl stehen */
+  practice: EntryPractice
 }
 
 /** die Seite eines eigenen Eintrags, der nicht im Papierkorb liegt; sonst null */
@@ -213,6 +214,12 @@ export async function entryView(
   const series: Record<string, ResultSeries[]> = {}
   for (const card of own)
     series[card.id] = (await resultCardSeries(db, { ownerId: userId, cardId: card.id })) ?? []
+  const practice = await entryPractice(
+    db,
+    userId,
+    { id: row.id, day, familyId: row.familyId, practiceGoalId: row.practiceGoalId },
+    [...own].sort((a, b) => a.startedAtMs - b.startedAtMs)
+  )
   return {
     id: row.id,
     day,
@@ -239,7 +246,7 @@ export async function entryView(
     thread,
     competition: own.some((card) => card.kind === "competition"),
     basicsEditable: set.linked.length === 0 && set.added.length === 0,
-    exerciseId: row.exerciseId,
+    practice,
   }
 }
 

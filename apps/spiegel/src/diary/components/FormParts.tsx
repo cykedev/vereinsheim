@@ -79,7 +79,7 @@ export function StickySaveBar({
   save: ReactNode
   pending: boolean
   /** Kennzeichen des Knopfs für die Prüfung (`data-<name>-save`) */
-  name: "goal" | "routine" | "exercise"
+  name: "goal" | "routine"
 }) {
   return (
     <div className="sticky bottom-[calc(var(--app-bar,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 border-t border-border bg-background px-4 py-3 after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-background">

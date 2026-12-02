@@ -23,11 +23,12 @@ import type { GoalView } from "../goals/queries"
 import {
   basisLine,
   bigNumber,
+  chartScale,
   nothingCounted,
+  standLine,
   standTiles,
-  thresholdText,
 } from "../goals/stand-text"
-import { GOAL_TEXTS } from "../goals/texts"
+import { GOAL_TEXTS, PRACTICE_TEXTS } from "../goals/texts"
 import type { EntrySummary } from "../queries"
 import { dayLabel, entryLine, entryTitle } from "../summaries"
 
@@ -45,8 +46,8 @@ const LINK =
 const FIRST_ENTRIES = 5
 
 /**
- * Die Seite eines Ziels, für jedes Ziel gleich gebaut: Stand, Notiz, „Hat es geklappt?“, Einträge im Zeitraum, „Dieses
- * Ziel“. Nur der Inhalt von „Stand“ hängt davon ab, ob Spiegel misst. Spiegel zeigt Zahlen, die Antwort gibt der
+ * Die Seite eines Ziels, für jedes Ziel gleich gebaut: Stand, mit Messung „Beim Üben“, Notiz, „Hat es geklappt?“,
+ * Einträge im Zeitraum, „Dieses Ziel“. Nur der Inhalt von „Stand“ hängt davon ab, ob Spiegel misst. Spiegel zeigt Zahlen, die Antwort gibt der
  * Schütze.
  */
 export function GoalScreen({
@@ -91,6 +92,30 @@ export function GoalScreen({
         </div>
 
         <GoalStand goal={goal} edit={edit} timeZone={timeZone} />
+
+        {goal.rule && goal.practiced && (
+          <section
+            data-goal-practice
+            aria-labelledby="goal-practice-title"
+            className={`${BOX} grid gap-1`}
+          >
+            <h2 id="goal-practice-title" className="text-[15px] font-semibold">
+              {PRACTICE_TEXTS.box}
+            </h2>
+            {goal.practiced.cards ? (
+              <>
+                <p className="text-sm font-semibold tabular-nums">
+                  {PRACTICE_TEXTS.cards(goal.practiced.cards)}
+                </p>
+                <p className="text-sm text-foreground-2 tabular-nums">
+                  {standLine(goal.rule, goal.practiced.stand)}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-foreground-2">{PRACTICE_TEXTS.noneYet}</p>
+            )}
+          </section>
+        )}
 
         <div data-goal-note className={`${BOX} grid gap-1`}>
           {goal.note === null && !noteOpen ? (
@@ -247,13 +272,7 @@ function GoalStand({ goal, edit, timeZone }: { goal: GoalView; edit: string; tim
                   </div>
                 )}
               </div>
-              <GoalChart
-                points={stand.points}
-                threshold={rule.threshold}
-                thresholdLabel={thresholdText(rule.threshold, rule.scoring)}
-                digits={rule.scoring === "decimal" ? 1 : 0}
-                timeZone={timeZone}
-              />
+              <GoalChart points={stand.points} {...chartScale(rule)} timeZone={timeZone} />
             </div>
           ) : (
             <p className="text-sm text-foreground-2">{nothingCounted(rule, stand)}</p>

@@ -138,3 +138,22 @@ export const GOAL_ERRORS = {
   shots: "Bitte eine Schusszahl von 1 bis 200.",
   missing: "Dieses Ziel gibt es nicht mehr.",
 } as const
+
+/** „geübt“ an einer Scheibe im Eintrag: Chip, Blatt, Kasten auf der Seite eines Ziels */
+export const PRACTICE_TEXTS = {
+  chip: (title: string) => `Geübt: ${title}`,
+  none: "nichts geübt",
+  sheetTitle: "Was hast du auf dieser Scheibe geübt?",
+  nothing: "Nichts geübt",
+  newGoal: "Neues Ziel",
+  noGoal: "An diesem Abend läuft kein gemessenes Ziel in dieser Disziplin.",
+  chipLabel: (card: string) => `Geübt auf ${card} ändern`,
+  box: "Beim Üben",
+  cards: (n: number) => `An ${n} ${n === 1 ? "Scheibe" : "Scheiben"} geübt`,
+  noneYet:
+    "Noch an keiner Scheibe geübt. Im Eintrag tippst du an einer Scheibe auf „nichts geübt“ und wählst dieses Ziel.",
+} as const
+
+export const PRACTICE_ERRORS = {
+  goal: "Dieses Ziel passt nicht zu diesem Abend. Lade die Seite neu.",
+} as const

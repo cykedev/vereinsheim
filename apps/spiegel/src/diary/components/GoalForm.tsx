@@ -320,7 +320,12 @@ export function GoalForm({
             }
           : null,
       }
-      const answer = goalId ? await updateGoalAction(goalId, input) : await createGoalAction(input)
+      const answer = goalId
+        ? await updateGoalAction(goalId, input)
+        : await createGoalAction(
+            input,
+            entry?.cardId ? { entryId: entry.id, cardId: entry.cardId } : null
+          )
       setResult(answer)
       if ("error" in answer) {
         if (getFieldError(answer, "threshold") || getFieldError(answer, "shots")) setDetails(true)

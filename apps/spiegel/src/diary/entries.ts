@@ -9,7 +9,9 @@ import type { Db } from "@/lib/db"
 import { resultCardSeries, resultCards, resultFamilies } from "@/lib/results-read"
 
 import { cardPlace, entryCards, type CardLinkRow } from "./cards"
-import { EXERCISE_ERRORS } from "./exercises/texts"
+import { practiceGoalWhere } from "./goals/practice-read"
+import { PRACTICE_ERRORS } from "./goals/texts"
+import { storedMeasure } from "./goals/validation"
 import { lastQuestion } from "./queries"
 import { isAspectOf, stageOf, valueOfStage, type ScalePart, type Stage } from "./scales"
 import { ERRORS } from "./texts"
@@ -240,39 +242,14 @@ export async function setBasics(
         day: dateOfDay(basics.day),
         kind: basics.kind,
         familyId: basics.familyId,
-        // eine Übung misst nur Einträge mit Scheiben in ihrer Disziplin
+        // geübt wird nur mit Zielen der Disziplin des Eintrags
         ...(basics.familyId !== current.familyId || basics.kind !== "shooting"
-          ? { exerciseId: null }
+          ? { practiceGoalId: null }
           : {}),
       },
     })
-    return null
-  })
-}
-
-/**
- * Die Übung des Eintrags wählen oder lösen (null): nur eine eigene Übung, nicht im Papierkorb, mit der Disziplin des
- * Eintrags; der Eintrag hat Scheiben (`shooting`)
- */
-export async function setExercise(
-  db: Db,
-  userId: string,
-  entryId: string,
-  exerciseId: string | null
-): Promise<string | null> {
-  return run(db, async (tx) => {
-    const entry = await lockEntry(tx, userId, entryId)
-    if (!entry) return ERRORS.missing
-    if (exerciseId !== null) {
-      const exercise = await tx.diaryExercise.findFirst({
-        where: { id: exerciseId, userId, deletedAt: null },
-        select: { familyId: true },
-      })
-      if (!exercise) return EXERCISE_ERRORS.missing
-      if (entry.kind !== "shooting" || exercise.familyId !== entry.familyId)
-        return EXERCISE_ERRORS.wrongFamily
-    }
-    await tx.diaryEntry.update({ where: { id: entryId }, data: { exerciseId } })
+    if (basics.familyId !== current.familyId || basics.kind !== "shooting")
+      await tx.diaryCardPractice.deleteMany({ where: { entryId } })
     return null
   })
 }
@@ -344,6 +321,60 @@ export async function releaseCard(
       update: { entryId, link: "released" },
     })
     await tx.diarySeriesExecution.deleteMany({ where: { entryId, cardId } })
+    await tx.diaryCardPractice.deleteMany({ where: { entryId, cardId } })
+    return null
+  })
+}
+
+/**
+ * Womit eine Scheibe des Eintrags geübt ist; null heißt bewusst nichts geübt. Nur eine Scheibe, die zum Eintrag gehört
+ * (verknüpft oder dazugekommen), und ein Ziel zur Wahl an diesem Abend (`practiceGoalWhere`). Die Scheiben danach
+ * übernehmen die Wahl beim Lesen (`practiceOf`).
+ */
+export async function setCardPractice(
+  db: Db,
+  userId: string,
+  entryId: string,
+  cardId: string,
+  goalId: string | null,
+  timeZone: string
+): Promise<string | null> {
+  if (typeof cardId !== "string" || !cardId || cardId.length > 64) return ENTRY_ERRORS.noCard
+  const current = await db.diaryEntry.findFirst({
+    where: { id: entryId, userId, deletedAt: null },
+    select: { day: true, familyId: true },
+  })
+  if (!current) return ERRORS.missing
+  const day = dayOfDate(current.day)
+  const { entries, links, cards } = await eveningOf(db, userId, day, current.familyId, timeZone)
+  const own = entryCards(
+    entries,
+    links,
+    cards.map((c) => ({ id: c.id, day: c.day, familyId: c.family!.id }))
+  ).get(entryId)
+  if (!own || ![...own.linked, ...own.added].includes(cardId)) return ENTRY_ERRORS.notHere
+  return run(db, async (tx) => {
+    const entry = await lockEntry(tx, userId, entryId)
+    if (!entry) return ERRORS.missing
+    // unter der Sperre: Tag und Disziplin können sich geändert haben
+    if (dayOfDate(entry.day) !== day || entry.familyId !== current.familyId)
+      return ENTRY_ERRORS.notHere
+    if (goalId !== null) {
+      const goal =
+        entry.familyId === null
+          ? null
+          : await tx.diaryGoal.findFirst({
+              where: { id: goalId, ...practiceGoalWhere(userId, entry.familyId, day) },
+              select: { measure: true, threshold: true, scoring: true, shots: true, cards: true },
+            })
+      if (!goal || !storedMeasure(goal)) return PRACTICE_ERRORS.goal
+    }
+    await tx.diaryCardPractice.upsert({
+      where: { cardId },
+      create: { cardId, entryId, goalId },
+      update: { entryId, goalId },
+    })
+    await touch(tx, entryId)
     return null
   })
 }

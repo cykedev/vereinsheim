@@ -795,7 +795,7 @@ model DiaryEntry {
   disturbed      String?
   // Prognose: erwartetes Ergebnis in Ringen
   expectedScore  Decimal?               @db.Decimal(5, 1)
-  // die Übung des Abends aus der Zeit vor den Zielen; nur noch von der Migration gelesen, die Spalte geht mit dem
+  // die Übung des Abends aus der Zeit vor den Zielen; nur noch vom Export gelesen, die Spalte geht mit dem
   // Altbestand der Übungen (offener Punkt in der Roadmap von Spiegel)
   exerciseId     String?
   exercise       DiaryExercise?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
@@ -974,9 +974,9 @@ enum DiaryExerciseKind {
   group
 }
 
-// eine Übung: eine Messlatte für einen Abend, gewählt im Eintrag; Spiegel misst die Scheiben des Eintrags dagegen
-// Übungen aus der Zeit vor den Zielen: Altbestand, nur noch von der Migration `exercises_to_goals` gelesen. Die Tabelle
-// geht zeitnah nach dem Release (offener Punkt in der Roadmap von Spiegel)
+// eine Übung aus der Zeit vor den Zielen: eine Messlatte für einen Abend. Altbestand, die Migration `exercises_to_goals`
+// hat jede in ein Ziel übernommen; gelesen nur noch vom Export, gelöscht vom Papierkorb. Die Tabelle geht zeitnah nach
+// dem Release (offener Punkt in der Roadmap von Spiegel)
 model DiaryExercise {
   id          String            @id @default(cuid())
   userId      String

@@ -9,15 +9,7 @@ import { DecisionDialog } from "@vereinsheim/ui/design2/decision-dialog"
 
 import type { ActionResult } from "@/lib/types"
 
-import {
-  diaryEntryPurgeNow,
-  exercisePurgeNow,
-  goalPurgeNow,
-  routinePurgeNow,
-  type Decision,
-} from "../consequences"
-import { purgeExerciseNowAction, restoreExerciseAction } from "../exercises/actions"
-import { EXERCISE_TEXTS } from "../exercises/texts"
+import { diaryEntryPurgeNow, goalPurgeNow, routinePurgeNow, type Decision } from "../consequences"
 import { purgeGoalNowAction, restoreGoalAction } from "../goals/actions"
 import { GOAL_TEXTS } from "../goals/texts"
 import { purgeRoutineNowAction, restoreRoutineAction } from "../routines/actions"
@@ -27,21 +19,19 @@ import type { DiaryTrashItem, DiaryTrashThing } from "../trash"
 import { purgeEntryNowAction, restoreEntryAction } from "../trash-actions"
 
 /**
- * Abschnitt „Im Tagebuch“ im Papierkorb: Einträge, Ziele, Abläufe und Übungen, gebaut wie die Zeilen der Scheiben, je mit
+ * Abschnitt „Im Tagebuch“ im Papierkorb: Einträge, Ziele und Abläufe, gebaut wie die Zeilen der Scheiben, je mit
  * „Wiederherstellen“ und „Endgültig löschen“
  */
 export function DiaryTrash({
   items,
   goals,
   routines,
-  exercises,
 }: {
   items: DiaryTrashItem[]
   goals: DiaryTrashThing[]
   routines: DiaryTrashThing[]
-  exercises: DiaryTrashThing[]
 }) {
-  if (!items.length && !goals.length && !routines.length && !exercises.length) return null
+  if (!items.length && !goals.length && !routines.length) return null
   return (
     <section data-diary-trash aria-labelledby="diary-trash-title" className="grid gap-3">
       <h2 id="diary-trash-title" className="text-[13px] font-semibold text-muted-foreground">
@@ -84,18 +74,6 @@ export function DiaryTrash({
             decision={routinePurgeNow({ name: routine.name })}
           />
         ))}
-        {exercises.map((exercise) => (
-          <TrashRow
-            key={exercise.id}
-            kind="exercise"
-            title={exercise.name}
-            facts={EXERCISE_TEXTS.trashKind}
-            left={exercise.left}
-            restore={() => restoreExerciseAction(exercise.id)}
-            purge={() => purgeExerciseNowAction(exercise.id)}
-            decision={exercisePurgeNow({ name: exercise.name })}
-          />
-        ))}
       </ul>
     </section>
   )
@@ -110,7 +88,7 @@ function TrashRow({
   purge,
   decision,
 }: {
-  kind: "entry" | "goal" | "routine" | "exercise"
+  kind: "entry" | "goal" | "routine"
   title: string
   facts: string
   left: string

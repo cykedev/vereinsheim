@@ -6,6 +6,7 @@ import { Sheet } from "@vereinsheim/ui/design2/sheet"
 import { useState } from "react"
 
 import { KIND_OPTIONS } from "../controls/CardFilters"
+import { SHEET_CHIP } from "../controls/SwitchChip"
 import {
   choiceRadio,
   choiceValid,
@@ -132,10 +133,7 @@ export function PeriodPicker({
         aria-expanded={open}
         data-period-chip
         onClick={show}
-        className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-primary bg-accent-wash px-3 py-1.5 text-[13px] leading-tight font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-          className
-        )}
+        className={cn(SHEET_CHIP, className)}
       >
         {filterSummary(range.label, { kind, compareLabel, includeWarmup })}
         <svg

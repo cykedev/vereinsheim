@@ -14,10 +14,12 @@ import type { ActionResult } from "@/lib/types"
 
 import { addEntryCard, releaseEntryCard } from "../actions"
 import { diaryCardRelease } from "../consequences"
+import type { EntryPractice } from "../goals/practice-read"
 import type { EntryCardView } from "../queries"
 import { ENTRY_TEXTS, ERRORS } from "../texts"
 
 import { CardHead, timeOf } from "./CardHead"
+import { PracticeChip } from "./PracticeChip"
 
 /** eine Zeile im Blatt: die Scheibe, ob sie in diesem Eintrag ist, und wo sonst */
 interface SheetRow {
@@ -29,14 +31,16 @@ interface SheetRow {
 }
 
 /**
- * Die Scheiben eines Eintrags wie in der Scheibenliste: kleine Scheibe, Uhrzeit, Ringe; die ganze Zeile führt zur
- * Scheibe, eine gelöschte steht als „Scheibe gelöscht“. Darunter leise „Scheiben ändern“: ein Blatt mit allen Scheiben
+ * Die Scheiben eines Eintrags wie in der Scheibenliste: kleine Scheibe, Uhrzeit, Ringe; die Scheibe führt zur Seite der
+ * Scheibe, rechts daneben (nicht im Link) der Chip „Geübt: …“ (`PracticeChip`). Eine gelöschte steht als „Scheibe
+ * gelöscht“. Darunter leise „Scheiben ändern“: ein Blatt mit allen Scheiben
  * dieses Tages und dieser Disziplin zum An- und Abhaken (anhaken verknüpft, abhaken löst). Wer bewertete Serien abhakt,
  * wird erst gefragt.
  */
 export function EntryCards({
   entryId,
   cards,
+  practice,
   marks,
   executions,
   dayLabel,
@@ -45,6 +49,7 @@ export function EntryCards({
 }: {
   entryId: string
   cards: EntryCardView
+  practice: EntryPractice
   marks: Record<string, CardMark[]>
   /** bewertete Serien je Scheibe, für die Rückfrage beim Abhaken */
   executions: Record<string, number>
@@ -119,14 +124,22 @@ export function EntryCards({
       <div className="grid divide-y divide-border">
         {own.map(({ id, card }) =>
           card ? (
-            <Link
-              key={id}
-              href={`/cards/${encodeURIComponent(id)}`}
-              data-entry-card={id}
-              className="flex items-center py-2 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <CardHead card={card} marks={marks} timeZone={timeZone} />
-            </Link>
+            <div key={id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+              <Link
+                href={`/cards/${encodeURIComponent(id)}`}
+                data-entry-card={id}
+                className="flex min-w-0 flex-1 items-center hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <CardHead card={card} marks={marks} timeZone={timeZone} />
+              </Link>
+              <PracticeChip
+                entryId={entryId}
+                cardId={id}
+                cardLabel={timeOf(card, timeZone)}
+                goalId={practice.byCard[id] ?? null}
+                options={practice.options}
+              />
+            </div>
           ) : (
             <p key={id} data-card-gone className="py-2 text-sm text-muted-foreground">
               {ENTRY_TEXTS.cardGone}

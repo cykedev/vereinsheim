@@ -1,5 +1,6 @@
-// Export des Tagebuchs als eigener Teil ([[adr-033]] „Datenschutz des Tagebuchs“): Einstellung, alle Einträge, Ziele,
-// Abläufe und Übungen mit allen Feldern und Werten, auch die im Papierkorb; Scheiben und Familien als Kennung.
+// Export des Tagebuchs als eigener Teil ([[adr-033]] „Datenschutz des Tagebuchs“): Einstellung, alle Einträge (mit
+// „geübt“ je Scheibe), Ziele und Abläufe mit allen Feldern und Werten, auch die im Papierkorb; Scheiben und Familien als
+// Kennung. Die Übungen aus der Zeit vor den Zielen stehen dabei, solange es sie in der Datenbank gibt.
 
 import type { Db } from "@/lib/db"
 
@@ -18,6 +19,7 @@ export async function diaryExport(db: Db, userId: string): Promise<unknown> {
         cards: { select: { cardId: true, link: true } },
         scales: { select: { part: true, aspect: true, value: true } },
         executions: { select: { cardId: true, series: true, value: true } },
+        practices: { select: { cardId: true, goalId: true } },
       },
     }),
     db.diaryGoal.findMany({ where: { userId }, orderBy: [{ from: "asc" }, { createdAt: "asc" }] }),
@@ -38,6 +40,7 @@ export async function diaryExport(db: Db, userId: string): Promise<unknown> {
       question: entry.question,
       disturbed: entry.disturbed,
       expectedScore: entry.expectedScore === null ? null : Number(entry.expectedScore),
+      practiceGoalId: entry.practiceGoalId,
       exerciseId: entry.exerciseId,
       deletedAt: entry.deletedAt,
       createdAt: entry.createdAt,
@@ -45,6 +48,7 @@ export async function diaryExport(db: Db, userId: string): Promise<unknown> {
       cards: entry.cards,
       scales: entry.scales,
       executions: entry.executions,
+      practices: entry.practices,
     })),
     goals: goals.map((goal) => ({
       id: goal.id,

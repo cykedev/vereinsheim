@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { KindChip } from "./KindChip"
 import { ScoringChip } from "./ScoringChip"
-import { SWITCH_CHIP } from "./SwitchChip"
+import { SHEET_CHIP, SWITCH_CHIP } from "./SwitchChip"
 
 /** die Klassen eines Chips im Markup, wie im Quelltext (ohne `&amp;`) */
 const classOf = (html: string) => (/class="([^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&")
@@ -129,5 +129,26 @@ describe("ScoringChip: die Wertung als Wechsel-Chip in Worten", () => {
       expect(rings, token).toContain(token)
     expect(rings).toContain("whitespace-nowrap")
     expect(rings).not.toContain("border-primary")
+  })
+})
+
+describe("SHEET_CHIP: der Chip, der ein Blatt öffnet", () => {
+  it("so groß wie der Wechsel-Chip, blau umrandet und getönt", () => {
+    const sheet = SHEET_CHIP.split(" ")
+    const sizes = [
+      "rounded-full",
+      "border",
+      "px-3",
+      "py-1.5",
+      "text-[13px]",
+      "leading-tight",
+      "font-semibold",
+    ]
+    for (const token of sizes) {
+      expect(sheet, token).toContain(token)
+      expect(SWITCH_CHIP.split(" "), token).toContain(token)
+    }
+    expect(sheet).toContain("border-primary")
+    expect(sheet).toContain("bg-accent-wash")
   })
 })

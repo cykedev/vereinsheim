@@ -38,6 +38,7 @@ const card = (id: string, over: Partial<ResultCard> = {}): ResultCard => ({
   ...over,
 })
 const entry = (over: Partial<EntryView> = {}): EntryView => ({
+  practice: { options: [], byCard: {} },
   id: "e1",
   day: "2026-03-13",
   kind: "shooting",
@@ -56,7 +57,6 @@ const entry = (over: Partial<EntryView> = {}): EntryView => ({
   thread: null,
   competition: false,
   basicsEditable: true,
-  exerciseId: null,
   ...over,
 })
 const screen = (e: EntryView) =>
@@ -183,6 +183,34 @@ describe("Seite eines Eintrags", () => {
     expect(html).toMatch(/data-change-cards[^>]*>Scheiben ändern</)
     expect(html).toContain('data-section="execution"')
     expect(html).toContain("Kommen von den Scheiben dieses Eintrags.")
+  })
+
+  it("geübt: der Chip neben der Scheibe, nicht im Link; ohne Ziel leise „nichts geübt“; kein Kasten „Übung“", () => {
+    const cards = {
+      linked: [
+        { id: "c1", card: card("c1") },
+        { id: "c2", card: card("c2", { startedAtMs: Date.UTC(2026, 2, 13, 19, 30) }) },
+      ],
+      added: [],
+      offered: [],
+      elsewhere: [],
+    }
+    const html = screen(
+      entry({
+        cards,
+        practice: {
+          options: [{ id: "g1", title: "360 halten", rule: "Scheibe ab 360" }],
+          byCard: { c1: "g1", c2: null },
+        },
+      })
+    )
+    const link = html.match(/<a [^>]*data-entry-card="c1"[\s\S]*?<\/a>/)?.[0] ?? ""
+    expect(link).not.toContain("data-practice-chip")
+    expect(html).toMatch(/data-practice-chip="c1"[^>]*>.*Geübt: 360 halten</)
+    expect(html).toMatch(
+      /data-practice-chip="c2"[^>]*class="[^"]*border-line-strong[^"]*"[^>]*>.*nichts geübt</
+    )
+    expect(html).not.toContain("data-entry-exercise")
   })
 
   it("Ausführung: jede Scheibe ein Block mit Kopf, ihre Serien eingerückt darunter", () => {
@@ -405,5 +433,32 @@ describe("Neuer Eintrag", () => {
     expect(open.match(/data-proposal=/g)).toHaveLength(8)
     expect(open).not.toContain("data-older-evenings")
     expect(open).toMatch(/<h3[^>]*>[^<]*2026<\/h3>/)
+  })
+})
+
+describe("Blatt „geübt“", () => {
+  it("je Ziel ein Knopf mit der Messlatte, „Nichts geübt“, „Neues Ziel“ mit Eintrag und Scheibe; ohne Ziel ein Satz", async () => {
+    const { PracticeSheetBody } = await import("./PracticeChip")
+    const render = (
+      options: { id: string; title: string; rule: string }[],
+      goalId: string | null
+    ) =>
+      renderToStaticMarkup(
+        createElement(PracticeSheetBody, {
+          entryId: "e1",
+          cardId: "c2",
+          goalId,
+          options,
+          onChoose: () => {},
+        })
+      )
+    const html = render([{ id: "g1", title: "360 halten", rule: "Jeder Schuss ab 9" }], "g1")
+    expect(html).toMatch(/data-practice-option="g1"[^>]*aria-current="true"/)
+    expect(html).toContain("Jeder Schuss ab 9")
+    expect(html).toMatch(/data-practice-option="none"[^>]*aria-current="false"[^>]*>.*Nichts geübt/)
+    expect(html).toContain('href="/diary/goals/new?entry=e1&amp;card=c2"')
+    expect(render([], null)).toContain(
+      "An diesem Abend läuft kein gemessenes Ziel in dieser Disziplin."
+    )
   })
 })

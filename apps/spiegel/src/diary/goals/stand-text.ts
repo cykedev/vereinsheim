@@ -129,6 +129,38 @@ export function standTiles(
   }
 }
 
+/**
+ * wie der Verlauf eines Ziels seine Werte zeigt: die Linie der Messlatte (bei „jeder Schuss“ keine, der Anteil einer
+ * Scheibe trifft nichts), die Überschrift der Spalte und der Wert in der Tabelle
+ */
+export function chartScale(rule: GoalRule): {
+  threshold: number | null
+  thresholdLabel: string | null
+  column: string
+  value: (value: number) => string
+} {
+  if (rule.measure === "shot")
+    return {
+      threshold: null,
+      thresholdLabel: null,
+      column: "Anteil",
+      value: (value) => percentText(value / 100),
+    }
+  if (rule.measure === "spread")
+    return {
+      threshold: rule.threshold,
+      thresholdLabel: ruleThresholdText(rule),
+      column: "Streuung",
+      value: mmText,
+    }
+  return {
+    threshold: rule.threshold,
+    thresholdLabel: thresholdText(rule.threshold, rule.scoring),
+    column: "Ringe",
+    value: (value) => valueText(value, rule.scoring),
+  }
+}
+
 /** die Grundlage, nur wenn Scheiben im Zeitraum nicht zählen („über 14 Scheiben · 2 ohne Ergebnis zählen nicht“) */
 export function basisLine(stand: GoalStand): string | null {
   const missing = REASONS.filter(([key]) => stand.left[key] > 0)
@@ -160,6 +192,15 @@ export function startTitle(rule: Pick<GoalRule, "measure" | "threshold" | "scori
   if (rule.measure === "shot") return `Ziel jeder Schuss ab ${threshold}`
   if (rule.measure === "spread") return `Ziel Streuung bis ${threshold}`
   return `Ziel ab ${threshold}`
+}
+
+/** die Messlatte als kurze Zeile im Blatt „geübt“: „Scheibe ab 355“, „Schnitt 350“, „Jeder Schuss ab 9“, „Streuung bis 10,0 mm“ */
+export function ruleLabel(rule: Pick<GoalRule, "measure" | "threshold" | "scoring">): string {
+  const threshold = ruleThresholdText(rule)
+  if (rule.measure === "average") return `Schnitt ${threshold}`
+  if (rule.measure === "shot") return `Jeder Schuss ab ${threshold}`
+  if (rule.measure === "spread") return `Streuung bis ${threshold}`
+  return `${rule.measure === "series" ? "Serie" : "Scheibe"} ab ${threshold}`
 }
 
 /** der Satz unter dem Formular: was die Messung mit den Scheiben im Zeitraum ergäbe */

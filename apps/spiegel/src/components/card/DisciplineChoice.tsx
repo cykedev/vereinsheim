@@ -2,13 +2,7 @@
 
 import { Check } from "lucide-react"
 
-/**
- * eine Wahl: ein Knopf je Disziplin, die aktuelle im Akzent wie der gewählte Knopf eines Umschalters (`Segmented`) und
- * mit Häkchen rechts, damit sie sich vom Überfahren unterscheidet. Knöpfe statt Radios: Pfeiltasten in einer
- * Radiogruppe wählten sofort und öffneten die Rückfrage, die Liste ließe sich mit der Tastatur nicht durchgehen
- */
-const OPTION =
-  "group flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-[14px] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground aria-[current=true]:hover:bg-primary"
+import { SHEET_OPTION } from "@vereinsheim/shot-ui/controls/SwitchChip"
 
 export interface ChoiceOption {
   id: number
@@ -54,7 +48,7 @@ export function DisciplineChoice<T extends ChoiceOption>({
               data-discipline-option
               aria-current={option.current}
               onClick={() => onChoose(option)}
-              className={OPTION}
+              className={SHEET_OPTION}
             >
               <span className="grid justify-items-start">
                 <span>{option.name}</span>

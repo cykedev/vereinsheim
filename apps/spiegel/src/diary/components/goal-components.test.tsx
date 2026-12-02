@@ -64,6 +64,7 @@ const view = (extra: Partial<GoalView> = {}): GoalView => ({
   note: null,
   entryList: [],
   progressHref: "/progress?family=lp",
+  practiced: { cards: 0, stand: stand({ counted: 0, hits: 0, points: [], best: null }) },
   ...extra,
 })
 const page = (goal: GoalView) =>
@@ -133,6 +134,76 @@ describe("Seite eines Ziels", () => {
     expect(html).toContain('href="/progress?family=lp"')
     expect(html).not.toContain("zählen nicht")
     expect(html).toContain("läuft · noch 10 Monate")
+  })
+
+  it("Streuung je Serie: Linie bei „10,0 mm“, Werte in mm, Gold bis zur Linie; offen „läuft · offen“", () => {
+    const series = (day: string, value: number): GoalPoint => ({
+      ...point(day, value),
+      series: 1,
+      hit: value <= 10,
+    })
+    const html = page(
+      view({
+        to: null,
+        phase: { phase: "running", months: null },
+        rule: {
+          ...rule,
+          measure: "spread",
+          threshold: 10,
+          scoring: "decimal",
+          shots: 10,
+          to: null,
+        },
+        stand: stand({
+          unit: "series",
+          counted: 2,
+          hits: 1,
+          recent: { counted: 2, hits: 1 },
+          best: series("2026-10-01", 9.42),
+          points: [series("2026-10-01", 9.42), series("2026-10-20", 11.06)],
+        }),
+      })
+    )
+    expect(html).toMatch(/data-goal-big[^>]*>.*>1<.*von 2 Serien bis 10,0 mm</)
+    expect(html).toContain("Verlauf mit der Linie bei 10,0 mm")
+    expect(html).toContain("9,42 mm")
+    expect(html).toContain(">Streuung<")
+    expect(html).toContain("läuft · offen")
+  })
+
+  it("Jeder Schuss: Anteil je Scheibe ohne Linie", () => {
+    const share = (day: string, value: number): GoalPoint => ({ ...point(day, value), hit: null })
+    const html = page(
+      view({
+        rule: { ...rule, measure: "shot", threshold: 9, shots: null },
+        stand: stand({
+          unit: "shot",
+          counted: 80,
+          hits: 52,
+          recent: { counted: 80, hits: 52 },
+          best: share("2026-10-20", 70),
+          mean: 65,
+          points: [share("2026-10-01", 60), share("2026-10-20", 70)],
+        }),
+      })
+    )
+    expect(html).toMatch(/data-goal-big[^>]*>.*>52<.*von 80 Schüssen ab 9</)
+    expect(html).toContain("Verlauf: Anteil je Scheibe")
+    expect(html).not.toContain("stroke-dasharray")
+    expect(html).toContain(">Anteil<")
+  })
+
+  it("Beim Üben: nach dem Stand, die Zahl der geübten Scheiben und ihr Stand; noch keine ein Satz; ohne Messung kein Kasten", () => {
+    const none = page(view())
+    expect(none.indexOf("data-goal-practice")).toBeGreaterThan(none.indexOf("data-goal-stand"))
+    expect(none.indexOf("data-goal-practice")).toBeLessThan(none.indexOf("data-goal-note"))
+    expect(none).toContain("Noch an keiner Scheibe geübt.")
+    const some = page(view({ practiced: { cards: 2, stand: stand({ counted: 2, hits: 1 }) } }))
+    expect(some).toContain("An 2 Scheiben geübt")
+    expect(some).toContain("1 von 2 Scheiben ab 355")
+    expect(page(view({ kind: "process", rule: null, stand: null, practiced: null }))).not.toContain(
+      "data-goal-practice"
+    )
   })
 
   it("Grundlage, wenn Scheiben nicht zählen", () => {
