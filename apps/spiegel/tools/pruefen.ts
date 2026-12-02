@@ -312,6 +312,23 @@ async function desktopCard(page: Page, href: string) {
     "Desktop: Schuss und Schüsse rechts neben der Scheibe, die Serien unter ihr",
     readout.left > box.right && table.left > box.right && series.right < readout.left
   )
+  // eine gemessene Scheibe hat Lagen: unter jeder Serie die Streuung, in einer Zeile der Kacheln auf einer Linie
+  const spread = await page.ev<{ tiles: number; texts: string[]; tops: number[] }>(`(() => {
+    const tiles = $$("#series [data-series]")
+    const lines = tiles.map((tile) => tile.querySelector("[data-spread]"))
+    return {
+      tiles: tiles.length,
+      texts: lines.map((line) => (line ? txt(line) : "")),
+      tops: tiles.map((tile, i) => lines[i] ? Math.round(lines[i].getBoundingClientRect().top - tile.getBoundingClientRect().top) : -1),
+    }
+  })()`)
+  check(
+    "Seite einer Scheibe: unter jeder Serie „Streuung … mm“ oder „–“ mit Grund, auf derselben Höhe in der Kachel",
+    spread.tiles > 0 &&
+      spread.texts.every((t) => /^Streuung (\d+,\d mm|–)/.test(t)) &&
+      spread.tops.every((top) => top === spread.tops[0]),
+    spread
+  )
   await page.ev(`$("#analysis").scrollIntoView({ behavior: "instant" })`)
   await page.wait(100)
   const gone = await page.ev<number>(`$('[data-section="target"]').getBoundingClientRect().bottom`)
@@ -523,9 +540,10 @@ async function anchorsAndFit(page: Page, href: string) {
     Math.round(shotsTop)
   )
 
+  // 1024 × 640: zwei Reihen Serien mit Ergebnis und Streuung passen mit einer Scheibe ab `MIN_TARGET_PX` darunter
   for (const [width, height, withSeries] of [
     [812, 375, false],
-    [1024, 600, true],
+    [1024, 640, true],
     [1024, 768, true],
   ] as const) {
     await page.viewport(width, height)
