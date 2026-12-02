@@ -3,7 +3,7 @@ id: spiegel-diary
 type: subsystem
 title: "Spiegel — Tagebuch: Einträge, Fragen, Auswertung und Stellen"
 aliases: [tagebuch, diary, treffsicher-2-0, trainingstagebuch-in-spiegel]
-keywords: [übung, übungen, bleib drüber, serien-ziel, messlatte, gelingt sie öfter, w7, auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher, zählt nicht, nicht mitzählen]
+keywords: [übung, übungen, geübt, beim üben, nichts geübt, geübt je scheibe, offenes ziel, offen, seit, streuung je serie, jeder schuss, soll-schnitt, enge gruppe, vorschläge, vorschlag für die messlatte, bestes viertel, bleib drüber, serien-ziel, messlatte, w7, auswertung, einflüsse, selbstbild, form, abstand zur form, merkst du, erwartet und geschossen, vorher und nachher, übernahme aus treffsicher, treffsicher:, nur probe, einschießen, warmup, saisonziel, ziele, ziel, messung, scheibe ab, serie ab, schnitt ab, saison, hat es geklappt, schuss-ablauf, abläufe, ablauf, ohne disziplin, disziplin festlegen, tagebuch, eintrag, einträge, vorhaben, notiz, befinden, prognose, feedback, ausführung je serie, stufen, fünf stufen, 0 bis 100, faden, fragen, lernfrage, wie schaffe ich es, ich habe gelernt, hat es geklappt, was hat gestört, vorschlag, neuer eintrag, ohne scheibe, trockentraining, mentaltraining, dazugekommen, lösen, dazunehmen, vom selben abend, papierkorb, abschaltbar, hinweis, nur du siehst, zonen, grenze, nahtstellen, parts, results-read, partline, export, konto löschen, deine daten, stufe 2, 2a, treffsicher, zählt nicht, nicht mitzählen]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-033]]", "[[adr-030]]", "[[adr-029]]"]
 relates_to: ["[[spiegel-navigation]]", "[[spiegel-privacy]]", "[[spiegel-data-model]]", "[[spiegel-db-schema]]", "[[spiegel-roadmap]]", "[[spiegel-account-transfer]]", "[[spiegel-langzeit]]"]
@@ -15,7 +15,8 @@ Disziplin, mit Vorhaben, Notiz, Vorher, Nachher und den eigenen Fragen über die
 abschaltbar, liest Scheiben nur über eine schmale Schnittstelle und erscheint im Ergebnisteil nur an festen Stellen.
 Gebaut in Teil 2a (28. Oktober 2026) mit Export und Konto löschen über beide Teile; in 2b Ziele, die Spiegel misst,
 ohne zu urteilen, und Schuss-Abläufe in einem eigenen Reiter; in 2c die Auswertung (Einflüsse gegen die Form,
-Selbstbild). Konten aus Treffsicher kommen über die Übernahme dazu (Stufe 3a, [[spiegel-account-transfer]]).
+Selbstbild). Konten aus Treffsicher kommen über die Übernahme dazu (Stufe 3a, [[spiegel-account-transfer]]). Seit dem
+2. Dezember 2026 sind Übungen Ziele: fünf Messarten, offener Zeitraum, „geübt“ je Scheibe im Eintrag.
 
 # Spiegel — Tagebuch
 
@@ -95,17 +96,21 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
   Ablauf“, in der Auswertung „Neuer Eintrag“).
 - **`/diary/goals` (Ziele):** vierter Reiter, Knopf „Neues Ziel“; Gruppen Laufend, Kommend, Vorbei; je Karte Satz,
   Disziplin und Ende, der Stand in einer Zeile und der Zustand (die Antwort, sonst läuft, beginnt am …, vorbei).
-- **`/diary/goals/[id]`:** für jedes Ziel dieselbe Folge: Stand, Notiz, „Hat es geklappt?“, Einträge im Zeitraum,
-  „Dieses Ziel“ (Ändern, Löschen). „Stand“ zeigt mit Messung die große Zahl, die letzten zehn, das Beste, den Schnitt,
+- **`/diary/goals/[id]`:** für jedes Ziel dieselbe Folge: Stand, mit Messung „Beim Üben“, Notiz, „Hat es geklappt?“,
+  Einträge im Zeitraum, „Dieses Ziel“ (Ändern, Löschen). „Stand“ zeigt mit Messung die große Zahl, die letzten zehn, das Beste, den Schnitt,
   den Verlauf mit der Linie des Ziels (Treffer in Gold), die Grundlage (nur wenn etwas nicht zählt) und „Im Fortschritt
   ansehen“ (freier Zeitraum, Disziplin, Art). Ohne Disziplin „Disziplin festlegen“, ein Ergebnisziel ohne Messung
   „Messung festlegen“, ein Prozessziel nur einen Satz. Die Einträge im Zeitraum sind die der Disziplin (ohne Disziplin
   alle), die ersten fünf, dann „Alle n Einträge zeigen“.
 - **`/diary/goals/new`, `/diary/goals/[id]/edit` (`GoalForm`):** Satz, Ergebnis- oder Prozessziel, Disziplin (abwählbar),
-  Zeitraum (laufende oder nächste Saison vom 1. September bis 31. August, oder frei), beim Ergebnisziel „Spiegel misst
-  mit“: Scheibe, Serie oder Schnitt ab einer Ringzahl, Wertung und Schusszahl als eine Zeile mit „Ändern“ (vorbelegt
-  aus `resultGoalDefaults`), welche Scheiben; darunter die Vorschau (`previewGoalAction`, 300 ms nach der letzten
-  Änderung). Klebende Leiste, Wächter beim Verlassen.
+  Zeitraum (laufende oder nächste Saison vom 1. September bis 31. August, frei, oder offen: nur „Seit“, ohne Ende),
+  beim Ergebnisziel „Spiegel misst mit“ eine der fünf Messarten (Scheibe, Serie, Schnitt, Jeder Schuss, Streuung je
+  Serie) mit der Messlatte, Wertung und Schusszahl als eine Zeile mit „Ändern“ (vorbelegt aus `resultGoalDefaults`;
+  bei der Streuung ohne Wertung, bei „Jeder Schuss“ ohne Schusszahl), welche Scheiben. Unter der Messlatte drei
+  Vorschläge aus den letzten 180 Tagen („üblich“, „bestes Viertel“, „bestes Zehntel“; ein Tipp übernimmt den Wert),
+  darunter die Vorschau (`previewGoalAction`, 300 ms nach der letzten Änderung). Klebende Leiste, Wächter beim
+  Verlassen. Aus dem Blatt einer Scheibe im Eintrag (`?entry=…&card=…`) mit der Disziplin des Eintrags; „Offen“ beginnt
+  dann am Abend des Eintrags, und nach dem Anlegen geht es zurück in den Eintrag.
 - **`/diary/routines` (Abläufe):** fünfter Reiter, Knopf „Neuer Ablauf“; je Disziplin eine Gruppe nach Name,
   „Ohne Disziplin“ zuletzt (auch eine Disziplin, die es für das Konto nicht mehr gibt, `routineGroups`); je Karte Name
   und Zahl der Schritte. Die Rückwege von einem Ablauf führen hierher (`ROUTINES_PATH` in `src/diary/paths.ts`). Der
@@ -119,46 +124,54 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
 ## Ziele: messen, nicht urteilen
 
 - Modell `DiaryGoal`: Satz, Notiz, Art (`result`, `process`), `familyId` (null ohne Disziplin), Zeitraum (`from`, `to`,
-  Tage), die Messung ganz oder gar nicht (`measure`, `threshold`, `scoring`, `shots`; dazu `cards`), Antwort, Papierkorb.
+  Tage; `to` null heißt offen, gemessen bis heute), die Messung ganz oder gar nicht (`measure`, `threshold`, `scoring`,
+  `shots`, bei „Jeder Schuss“ ohne `shots`; dazu `cards`), Antwort, Papierkorb. Seit dem 2. Dezember 2026 ein Modell
+  für Saisonziele und Übungen ([[adr-033]] Nachtrag): fünf Messarten, offener Zeitraum, „geübt“ je Scheibe.
+- **Messarten:** `card` (Scheiben mit der Schusszahl ab der Messlatte), `average` (Schnitt dieser Scheiben), `series`
+  (Serien mit der Schusszahl ab der Messlatte), `shot` (jeder Wertungsschuss ab einem Wert, über `shotValues` der
+  Projektion 9; der Verlauf zeigt je Scheibe den Anteil), `spread` (Streuung σ je Serie mit der Schusszahl höchstens so
+  viele mm, über `sigmaMm` je Serie der Projektion 9, wie gezeigt auf zwei Stellen gerundet; die beste ist die engste).
+  Liste, Start und Seite messen über die Projektion, nie über Schüsse ([[adr-031]]). Die große Zahl von „Jeder Schuss“
+  ist noch eine Zahl der Schüsse; verständlicher machen kommt mit der Seite je Art (Stufe 3).
 - Die Messung ist rein (`measureGoal` in `src/diary/goals/measure.ts`): Eine Scheibe zählt im Zeitraum (Abend) und in
   der Art, kein Einschießen (`warmup`, dieselbe Regel wie im Fortschritt); bei Scheibe und Schnitt mit genau der Schusszahl und einem Wert in der Wertung, bei Serie
   jede Serie mit der Schusszahl. Was nicht zählt, nennt die Grundlage (ohne Ergebnis, andere Schusszahl, ohne Serien;
   `series` null vor Projektion 7 gilt als ohne Serien). Ein Wert in Zehnteln wird vor dem Vergleich auf eine Stelle
   gerundet. Spiegel urteilt nicht, die Zahlen stehen neben „Hat es geklappt?“.
 - Gelesen über `resultGoalCards` und `resultGoalDefaults` (`src/lib/results-read.ts`), Serien aus der Projektion.
-- Start: je Block nach der Zeile des Eintrags die des zuletzt angelegten laufenden Ziels mit Messung
+- Start: je Block nach der Zeile des Eintrags die des laufenden Ziels mit Messung (eines mit Ende vor einem offenen,
+  sonst das zuletzt angelegte; so verdrängt ein Ziel aus einer alten Übung das Saisonziel nicht)
   (`startLines` gibt je Block eine Liste, `StartScreen` zeigt Titel, Zustand, Aktion): „Ziel ab 350 · 6 von 20
   Scheiben ›“, „Ziel ab 91 · 31 von 56 Serien ›“, beim Schnitt „Ziel Schnitt 350 · bisher 347,2 ›“; zählt noch nichts,
   „… · noch keine Scheibe zählt ›“ statt „0 von 0“.
 
-## Übungen: eine Messlatte für einen Abend
+## Geübt an der Scheibe
 
-Seit dem 1. Dezember 2026 (SP-2.8, erste Stufe, [[adr-033]] Nachtrag). Eine Übung (`DiaryExercise`) hat Name,
-Disziplin, Art, Messlatte in der Wertung der Übung, beim Serien-Ziel die Schüsse je Serie, eine Notiz und den
-Papierkorb wie Ziele. Der Eintrag verweist auf seine Übung (`DiaryEntry.exerciseId`, nach dem endgültigen Löschen der
-Übung null); eine andere Disziplin am Eintrag oder an der Übung löst die Übung.
+Seit dem 2. Dezember 2026 (SP-2.8, [[adr-033]] Nachtrag). Was früher eine Übung war, ist ein Ziel; ob eine Scheibe
+dafür geübt war, sagt der Schütze im Eintrag an der Scheibe. „Geübt“ ist nur eine Markierung: Jedes Ziel misst weiter
+alle Scheiben seiner Disziplin im Zeitraum, „Beim Üben“ dieselbe Messung über die geübten.
 
-- **Arten:** „Bleib drüber“ (jeder Schuss ab der Messlatte: Anteil der Schüsse, längste Folge I10) und „Serien-Ziel“
-  (jede Serie mit den Schüssen der Übung ab der Messlatte: Anteil der Serien). In ganzen Ringen zählt der Ring. Seit
-  dem 2. Dezember 2026 (zweite Stufe) dazu „Soll-Schnitt“ (W5: Scheiben mit den Schüssen der Übung `cardShots`, die das
-  Ergebnis erreichen; bei einer verfehlten der Schuss, ab dem es nicht mehr zu schaffen war, `outOfReachAt` in
-  `measure.ts`) und „Enge Gruppe“ (Streuung σ, P5, je Serie mit den Schüssen der Übung unter einer Grenze in mm,
-  gerundet auf eine Stelle wie gezeigt; daneben die Streuung der ganzen Scheibe). Den Schuss „außer Reichweite“ rechnet
-  das Tagebuch selbst: Im Fachkern bräuchte er ein Thema in der Hilfe der Kennzahlen, wo er nirgends gezeigt wird.
-- **Was zählt:** die Scheiben des Eintrags (verknüpft und dazugekommen), ohne Einschießen und ohne Scheiben, die nicht
-  zählen. Eine Scheibe nimmt man heraus, indem man sie aus dem Eintrag löst; ein eigenes Anhaken gibt es nicht.
-- **Seiten:** im Reiter „Ziele“ unter den Zielen der Abschnitt „Übungen“ (`ExerciseList`), die Seite einer Übung
-  `/diary/exercises/[id]` mit „Gelingt sie öfter?“, Verlauf je Abend mit Wilson-Band (`ExerciseChart`), Zahlen und den
-  Abenden, das Formular `/diary/exercises/new` (mit `?family=` aus einem Eintrag) und `/diary/exercises/[id]/edit`; im
-  Eintrag nach Vorhaben und Notiz der Kasten „Übung“ (`EntryExercise`) mit Wahl und Messung des Abends.
-- **Urteile** nur mit Test (W7, `compareShares` im Fachkern): ein Abend gegen bis zu vier Abende davor (ab zwei), die
-  Seite die letzten drei Abende gegen alle davor (ab fünf); jede Seite mit mindestens 20 Schuss („Bleib drüber“), sonst
-  6 Serien oder Scheiben. Sonst
-  „kein klarer Unterschied“ bzw. „noch zu wenige Abende“.
-- **Code:** `src/diary/exercises/` (Texte, Prüfung, Messung `measureEvening`/`eveningVerdict`/`exerciseVerdict` rein,
-  Schreiben, Actions, Lesen); Schüsse und Serien über `resultCardShots` und `resultSeriesOfCards`, die Scheiben je
-  Eintrag über `cardsOfEntries`. Papierkorb, Export und Löschjob kennen die Übungen; die Skriptprüfung legt eine an,
-  wählt sie im Eintrag und löscht sie.
+- **Im Eintrag:** neben jeder Scheibe ein Chip („nichts geübt“ oder „Geübt: <Ziel>“, abgeschnitten statt umgebrochen),
+  der ein Blatt öffnet: die gemessenen Ziele der Disziplin, deren Zeitraum den Abend umfasst (`practiceGoalWhere`),
+  „Nichts geübt“ und „Neues Ziel“. Ein neues Ziel aus dem Blatt gilt danach für diese Scheibe. Gespeichert über
+  `setCardPractice` (`src/diary/entries.ts`, unter der Sperre des Eintrags, prüft Abend, Disziplin und Ziel).
+- **Regel** (`practiceOf`, rein, `src/diary/goals/practice.ts`): die eigene Wahl der Scheibe, sonst die der vorigen,
+  die kein Einschießen ist, sonst die Vorgabe des Abends (`DiaryEntry.practiceGoalId`). So reicht eine Wahl an die
+  folgenden Scheiben weiter, bis „Nichts geübt“ oder ein anderes Ziel kommt. Einschießen ohne eigene Wahl ist nichts
+  geübt und reicht nichts weiter. Ein Ziel, das nicht mehr gilt (Papierkorb, andere Disziplin, ohne Messung), ist
+  nichts geübt und reicht so weiter.
+- **Daten:** `DiaryCardPractice` (je Scheibe höchstens ein Ziel, `goalId` null für „bewusst nichts“), ohne
+  Fremdschlüssel auf die Scheibe wie `DiaryEntryCard`; gilt nur, solange die Scheibe zu diesem Eintrag gehört. Lösen
+  einer Scheibe löscht ihre Zeile, eine andere Disziplin oder Art am Eintrag löscht alle Zeilen und die Vorgabe.
+  Gelesen über `entryPractice` (`practice-read.ts`) und `practicedCardIds` (`goals/queries.ts`).
+- **Seite des Ziels:** der Kasten „Beim Üben“ nach „Stand“: „An 9 Scheiben geübt“ und die Zeile des Stands über diese
+  Scheiben; ohne geübte Scheibe ein Satz, wie man eine zuordnet. Kein Urteil (kommt mit Stufe 3).
+- **Aus den Übungen:** Die Migration `exercises_to_goals` hat jede Übung in ein offenes Ziel mit derselben Kennung
+  übernommen (Bleib drüber → Jeder Schuss, Serien-Ziel → Serie, Soll-Schnitt → Scheibe, Enge Gruppe → Streuung je
+  Serie; Beginn der frühere von Anlage und erstem Abend, Papierkorb mit derselben Löschzeit). Die Übung eines Eintrags
+  ist seine Vorgabe des Abends. Die alten Adressen `/diary/exercises/…` leiten auf die Ziele um. Tabelle
+  `DiaryExercise` und Spalte `DiaryEntry.exerciseId` bleiben bis zum Löschen des Altbestands
+  ([[spiegel-roadmap]], offene Punkte); bis dahin stehen sie im Export.
 
 ## Auswertung: Einflüsse und Selbstbild
 
@@ -272,3 +285,18 @@ Kasten „Deine Daten“ im Profil, über beide Teile (`src/parts/account.ts`):
 
 Mehrere Belege je Scheibe in 1f, die Übernahme von Einträgen, Zielen und Abläufen aus
 Treffsicher in Stufe 3 (`importKey`, [[spiegel-account-transfer]]).
+
+Für die Ziele folgt direkt Stufe 3 aus dem Konzept „Ziele und Üben“; Stufe 2 und 3 gehen zusammen live. Entschieden
+und mitzunehmen:
+
+- Die Seite je Messart mit eigener großer Zahl, verständlich auch in der Auswertung (bei „Jeder Schuss“ der Anteil
+  statt einer Zahl der Schüsse).
+- „Beim Üben gegen sonst“ mit Urteil nur mit Test (W7, `compareShares`): ab fünf Abenden die letzten drei gegen alle
+  davor, je Seite mindestens 20 Schuss bzw. 6 Serien oder Scheiben, sonst „kein klarer Unterschied“ oder „noch zu
+  wenige Abende“.
+- Für „Scheibe“ die Vorlage vom geparkten Branch `feat/spiegel-soll-schnitt-seite`: wann das Ziel fällt (den Schuss
+  „außer Reichweite“ rechnet das Tagebuch selbst, nicht der Fachkern), der Tiefpunkt gegen das Soll, je Serie gegen das
+  Soll, „Kommst du näher?“ mit Mann-Whitney ab fünf Abenden, Zeilen je Scheibe („345 · fällt bei Schuss 32 · 15
+  darunter“).
+- Eine Scheibe nimmt man aus der Messung des Abends heraus, indem man sie aus dem Eintrag löst, dazu „nichts geübt“ je
+  Scheibe; ein eigenes Anhaken gibt es nicht.

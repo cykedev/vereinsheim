@@ -4,7 +4,8 @@
 // Export und der Dialog „Konto löschen“ mit falschem Passwort; Ziele (anlegen mit Messung und Vorschau, Stand, Notiz,
 // „Hat es geklappt?“, ändern, Zeile auf Start, Löschen mit Rückgängig) und Abläufe im eigenen Reiter (sechs Reiter in
 // einer Zeile, anlegen als Text, Leseseite, bearbeiten, Wächter, Fragen ohne Abläufe, Löschen mit Rückgängig) und die
-// Auswertung (Reiter, Leersätze, Befinden an einem Eintrag, Zeile „Energie“ und ihre Seite, Blatt der Hilfe). Am Ende sind alle Einträge, Ziele und Abläufe des
+// Auswertung (Reiter, Leersätze, Befinden an einem Eintrag, Zeile „Energie“ und ihre Seite, Blatt der Hilfe); dazu ein
+// offenes Ziel „Streuung je Serie“ mit Vorschlägen und „geübt“ je Scheibe im Eintrag. Am Ende sind alle Einträge, Ziele und Abläufe des
 // Demo-Kontos endgültig gelöscht und das Tagebuch ist aus, auch nach einem Abbruch.
 
 import type { Page } from "@vereinsheim/pruefen/browser"
@@ -71,18 +72,8 @@ async function setDiary(page: Page, base: string, on: boolean): Promise<boolean>
   )
 }
 
-/** alle Ziele, Übungen und Abläufe des Kontos in den Papierkorb */
+/** alle Ziele und Abläufe des Kontos in den Papierkorb */
 async function removeGoalsAndRoutines(page: Page, base: string) {
-  await page.goto(`${base}/diary/goals`)
-  const exercises = await page.ev<string[]>(
-    `$$("[data-exercise]").map((a) => a.getAttribute("data-exercise"))`
-  )
-  for (const id of exercises) {
-    await page.goto(`${base}/diary/exercises/${id}`)
-    await page.click(`button("Übung löschen")`)
-    await confirm(page, "Löschen")
-    await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
-  }
   await page.goto(`${base}/diary/goals`)
   const goals = await page.ev<string[]>(`$$("[data-goal]").map((a) => a.getAttribute("data-goal"))`)
   for (const id of goals) {
@@ -103,7 +94,7 @@ async function removeGoalsAndRoutines(page: Page, base: string) {
   }
 }
 
-/** alle Einträge, Ziele, Übungen und Abläufe in den Papierkorb, dann den Teil des Tagebuchs im Papierkorb leeren, dann aus */
+/** alle Einträge, Ziele und Abläufe in den Papierkorb, dann den Teil des Tagebuchs im Papierkorb leeren, dann aus */
 async function cleanUp(page: Page, base: string) {
   await page.goto(`${base}/diary`)
   if (await page.ev<boolean>(`location.pathname === "/diary"`)) {
@@ -484,9 +475,7 @@ async function run(page: Page, { base, check, record }: Context) {
   )
 
   await goals(page, { base, check, record })
-  await exercises(page, { base, check, record }, entryPath)
-  await targetExercise(page, { base, check, record }, entryPath)
-  await groupExercise(page, { base, check, record })
+  await practiceOnCards(page, { base, check, record }, entryPath)
   await routines(page, { base, check, record })
   await analysis(page, { base, check, record })
 
@@ -573,12 +562,19 @@ async function goals(page: Page, { base, check, record }: Context) {
     goalPath
   )
   const order = await page.ev<string[]>(
-    `$$("[data-goal-stand], [data-goal-note], [data-goal-entries], [data-goal-actions]").map((el) => [...el.attributes].find((a) => a.name.startsWith("data-goal-")).name)`
+    `$$("[data-goal-stand], [data-goal-practice], [data-goal-note], [data-goal-entries], [data-goal-actions]").map((el) => [...el.attributes].find((a) => a.name.startsWith("data-goal-")).name)`
   )
   check(
     "Ziele: die Kästen stehen in fester Folge",
-    order.join(",") === "data-goal-stand,data-goal-note,data-goal-entries,data-goal-actions",
+    order.join(",") ===
+      "data-goal-stand,data-goal-practice,data-goal-note,data-goal-entries,data-goal-actions",
     order
+  )
+  check(
+    "Ziele: ohne geübte Scheibe sagt „Beim Üben“, wie man eine zuordnet",
+    await page.ev<boolean>(
+      `txt($("[data-goal-practice]")).includes("Noch an keiner Scheibe geübt.")`
+    )
   )
 
   // Notiz, „Hat es geklappt?“
@@ -608,6 +604,12 @@ async function goals(page: Page, { base, check, record }: Context) {
   await page.click(`link("Ändern", $("[data-goal-actions]"))`)
   await page.waitFor(`location.pathname === "${goalPath}/edit"`, 10_000)
   await page.click(`button("Serie")`)
+  check(
+    "Ziele: eine andere Messart leert die Messlatte, die Vorschläge stehen darunter",
+    (await page.waitFor(`$("[data-goal-threshold]").value === ""`, 5_000)) &&
+      (await page.waitFor(`!!$("[data-goal-suggestions]")`, 10_000))
+  )
+  await typeInto(page, "[data-goal-threshold]", "1")
   await page.click(`$("[data-goal-save]")`)
   check(
     "Ziele: ändern auf „Serie“ zählt Serien",
@@ -890,154 +892,180 @@ async function analysis(page: Page, { base, check, record }: Context) {
   await page.viewport(390, 844)
 }
 
+/** die Chips „geübt“ des Eintrags in Folge der Scheiben: Kennung der Scheibe und Name der Wahl */
+const CHIPS = `$$("[data-practice-chip]").map((b) => ({ card: b.getAttribute("data-practice-chip"), label: b.getAttribute("aria-label") ?? "", text: txt(b) }))`
+
+/** das Blatt am Chip einer Scheibe öffnen */
+async function openPractice(page: Page, cardId: string) {
+  await page.click(`$('[data-practice-chip="${cardId}"]')`, { settle: 300 })
+  await page.waitFor(`!!$("[data-practice-sheet]", sheet())`, 5_000)
+}
+
 /**
- * Übungen: im Reiter „Ziele“ der Leerzustand, anlegen „Bleib drüber 9“, im Eintrag mit der gemessenen Scheibe wählen,
- * die Messung des Abends, die Seite der Übung mit dem Abend, Löschen mit „Rückgängig“
+ * Ein Ziel „Streuung je Serie“ aus dem Blatt der ersten Scheibe eines Eintrags: Offen seit dem Abend, drei Vorschläge,
+ * ein Tipp übernimmt den Wert, anlegen führt zurück in den Eintrag, und die erste Scheibe ist darauf geübt. Liefert die
+ * Kennung des Ziels und die Scheiben des Eintrags.
  */
-async function exercises(page: Page, { base, check, record }: Context, entryPath: string) {
-  await page.goto(`${base}/diary/goals`)
+async function openSpreadGoal(
+  page: Page,
+  { base, check }: Context,
+  entryPath: string
+): Promise<{ goalId: string | null; cards: string[] }> {
+  await page.goto(`${base}/diary/exercises/new`)
   check(
-    "Übungen: im Reiter Ziele der Abschnitt mit Leerzustand und „Neue Übung“",
-    (await page.ev<boolean>(`!!$("[data-exercise-list]")`)) &&
-      (await page.ev<boolean>(`txt($("[data-exercise-list]")).includes("Noch keine Übung")`))
-  )
-  await page.click(`link("Neue Übung", $("[data-exercise-list]"))`)
-  await page.waitFor(`location.pathname === "/diary/exercises/new"`, 10_000)
-  check(
-    "Übungen: neu mit Disziplin vorgewählt und „Bleib drüber“",
-    await page.ev<boolean>(
-      `!!$('[role="group"][aria-label="Disziplin"] [aria-pressed="true"]') && button("Bleib drüber")?.getAttribute("aria-checked") === "true"`
-    )
-  )
-  await typeInto(page, "[data-exercise-threshold]", "9")
-  await typeInto(page, "[data-exercise-name]", "Neuner zum Prüfen")
-  await page.click(`$("[data-exercise-save]")`)
-  const created = await page.waitFor(
-    String.raw`/^\/diary\/exercises\/(?!new$)[^/]+$/.test(location.pathname)`,
-    10_000
-  )
-  const exercisePath = await page.ev<string>(`location.pathname`)
-  check(
-    "Übungen: anlegen öffnet die Übung, noch ohne Abend",
-    created &&
-      (await page.waitFor(`txt($("[data-exercise-stand]")).includes("Noch kein Abend")`, 10_000)),
-    exercisePath
+    "Ziele: die alte Adresse „Neue Übung“ führt zu „Neues Ziel“",
+    await page.waitFor(`location.pathname === "/diary/goals/new"`, 10_000),
+    await page.ev<string>(`location.pathname`)
   )
 
-  // im Eintrag wählen: die Scheibe des Eintrags ist gemessen, also steht ein Anteil da
   await page.goto(`${base}${entryPath}`)
-  await page.click(`button("Neuner zum Prüfen", $("[data-entry-exercise]"))`)
-  const measured = await page.waitFor(
-    String.raw`/\d+ %/.test(txt($("[data-entry-exercise-measure]"))) && /drüber, \d+ von \d+ Schuss/.test(txt($("[data-entry-exercise-measure]")))`,
+  const cards = (await page.ev<{ card: string }[]>(CHIPS)).map((chip) => chip.card)
+  if (cards.length < 2)
+    throw new Error(`Geübt: der Eintrag hat ${cards.length} Scheibe(n), gebraucht sind zwei`)
+  check(
+    "Geübt: ohne Wahl trägt jede Scheibe des Eintrags den Chip „nichts geübt“",
+    (await page.ev<{ text: string }[]>(CHIPS)).every((chip) => chip.text === "nichts geübt")
+  )
+  await openPractice(page, cards[0])
+  await page.click(`$("[data-practice-new]", sheet())`)
+  await page.waitFor(`location.pathname === "/diary/goals/new"`, 10_000)
+  await typeInto(page, "[data-goal-title]", "Eng zum Prüfen")
+  await page.click(`button("Streuung je Serie")`)
+  await page.click(`button("Offen")`)
+  check(
+    "Ziele: Offen fragt nur „Seit“, vorbelegt mit dem Abend des Eintrags",
+    await page.waitFor(`/^\\d{4}-\\d\\d-\\d\\d$/.test($("[data-goal-since]")?.value ?? "")`, 5_000),
+    await page.ev<string>(`$("[data-goal-since]")?.value ?? ""`)
+  )
+  const suggested = await page.waitFor(`$$("[data-goal-suggestion]").length === 3`, 10_000)
+  check(
+    "Ziele: unter der Messlatte drei Vorschläge aus den letzten 180 Tagen",
+    suggested,
+    await page.ev<string>(`txt($("[data-goal-suggestions]"))`)
+  )
+  if (suggested) {
+    const chip = await page.ev<string>(`txt($('[data-goal-suggestion="quarter"]'))`)
+    await page.click(`$('[data-goal-suggestion="quarter"]')`)
+    const value = await page.ev<string>(`$("[data-goal-threshold]").value`)
+    check(
+      "Ziele: ein Tipp auf einen Vorschlag übernimmt den Wert",
+      value !== "" &&
+        chip.includes(value) &&
+        (await page.ev<boolean>(
+          `$('[data-goal-suggestion="quarter"]').getAttribute("aria-pressed") === "true"`
+        )),
+      `${chip} → ${value}`
+    )
+  } else {
+    await typeInto(page, "[data-goal-threshold]", "10")
+  }
+  await page.click(`$("[data-goal-save]")`)
+  const back = await page.waitFor(`location.pathname === "${entryPath}"`, 10_000)
+  const chips = back
+    ? await page.waitFor(`(${CHIPS})[0]?.text === "Geübt: Eng zum Prüfen"`, 10_000)
+    : false
+  check(
+    "Geübt: „Neues Ziel“ aus dem Blatt führt zurück in den Eintrag, die Scheibe ist darauf geübt",
+    back && chips,
+    await page.ev<unknown>(CHIPS)
+  )
+  await openPractice(page, cards[0])
+  const goalId = await page.ev<string | null>(
+    `$$("[data-practice-option]", sheet()).find((b) => txt(b).includes("Eng zum Prüfen"))?.getAttribute("data-practice-option") ?? null`
+  )
+  await page.click(`button("Schließen", sheet())`, { settle: 300 })
+  return { goalId, cards }
+}
+
+/**
+ * „Geübt“ je Scheibe: die Wahl der ersten Scheibe gilt auch für die zweite, „Nichts geübt“ an der zweiten bricht ab,
+ * beides bleibt nach dem Neuladen, die Seite des Ziels zählt eine geübte Scheibe; „Neues Ziel“ aus dem Blatt der zweiten
+ * ordnet ihr das neue Ziel zu. Am Telefon bleiben die Chips einzeilig, die Seite wird nicht breiter.
+ */
+async function practiceOnCards(page: Page, { base, check, record }: Context, entryPath: string) {
+  const { goalId, cards } = await openSpreadGoal(page, { base, check, record }, entryPath)
+  const [first, second] = cards
+  check(
+    "Geübt: die Wahl der ersten Scheibe gilt auch für die nächste",
+    await page.ev<boolean>(`(${CHIPS})[1]?.text === "Geübt: Eng zum Prüfen"`),
+    await page.ev<unknown>(CHIPS)
+  )
+  await openPractice(page, second)
+  await page.click(`$('[data-practice-option="none"]', sheet())`)
+  await page.waitFor(`!sheet()`, 5_000)
+  const broken = await page.waitFor(
+    `(${CHIPS})[1]?.text === "nichts geübt" && (${CHIPS})[0]?.text === "Geübt: Eng zum Prüfen"`,
     10_000
   )
-  check(
-    "Übungen: im Eintrag gewählt, misst Spiegel die Scheiben des Eintrags",
-    measured,
-    await page.ev<string>(`txt($("[data-entry-exercise]")).slice(0, 160)`)
-  )
   await page.goto(`${base}${entryPath}`)
   check(
-    "Übungen: die Wahl bleibt nach dem Neuladen",
-    await page.ev<boolean>(
-      `button("Neuner zum Prüfen", $("[data-entry-exercise]"))?.getAttribute("aria-checked") === "true"`
-    )
+    "Geübt: „Nichts geübt“ an der zweiten Scheibe bricht ab, und beides bleibt nach dem Neuladen",
+    broken &&
+      (await page.ev<boolean>(
+        `(${CHIPS})[0]?.text === "Geübt: Eng zum Prüfen" && (${CHIPS})[1]?.text === "nichts geübt"`
+      )),
+    await page.ev<unknown>(CHIPS)
   )
-  await page.click(`link("Alle Abende dieser Übung ›")`)
+
+  if (goalId) {
+    await page.goto(`${base}/diary/goals/${goalId}`)
+    check(
+      "Geübt: die Seite des Ziels zählt im Kasten „Beim Üben“ eine geübte Scheibe",
+      await page.waitFor(`txt($("[data-goal-practice]")).includes("An 1 Scheibe geübt")`, 10_000),
+      await page.ev<string>(`txt($("[data-goal-practice]"))`)
+    )
+  } else check("Geübt: das neue Ziel steht im Blatt der Scheibe zur Wahl", false)
+
+  await page.goto(`${base}${entryPath}`)
+  await openPractice(page, second)
+  await page.click(`$("[data-practice-new]", sheet())`)
+  await page.waitFor(`location.pathname === "/diary/goals/new"`, 10_000)
   check(
-    "Übungen: die Seite der Übung nennt den Abend und führt zum Eintrag",
-    (await page.waitFor(`location.pathname === "${exercisePath}"`, 10_000)) &&
+    "Geübt: „Neues Ziel“ aus dem Blatt kommt mit der Disziplin des Eintrags",
+    await page.ev<boolean>(`!!$('[role="group"][aria-label="Disziplin"] [aria-pressed="true"]')`)
+  )
+  await typeInto(page, "[data-goal-title]", "Neun zum Prüfen")
+  await page.click(`button("Jeder Schuss")`)
+  await typeInto(page, "[data-goal-threshold]", "9")
+  await page.click(`$("[data-goal-save]")`)
+  check(
+    "Geübt: ein neues Ziel aus dem Blatt der zweiten Scheibe gilt für sie",
+    (await page.waitFor(`location.pathname === "${entryPath}"`, 10_000)) &&
       (await page.waitFor(
-        `$$("[data-exercise-evening]").some((a) => a.getAttribute("href") === "${entryPath}")`,
+        `(${CHIPS})[0]?.text === "Geübt: Eng zum Prüfen" && (${CHIPS})[1]?.text === "Geübt: Neun zum Prüfen"`,
         10_000
-      )) &&
-      (await page.ev<boolean>(`!!$("[data-exercise-chart]")`))
+      )),
+    await page.ev<unknown>(CHIPS)
   )
 
-  // Telefon, schmal: kein seitliches Scrollen
+  for (const width of [390, 360]) {
+    await page.viewport(width, 844)
+    await page.goto(`${base}${entryPath}`)
+    const chipRows = await page.ev<{ heights: number[]; right: number; inner: number }>(
+      `(() => { const chips = $$("[data-practice-chip]")
+        return { heights: chips.map((b) => Math.round(b.getBoundingClientRect().height)),
+          right: Math.max(...chips.map((b) => b.getBoundingClientRect().right)), inner: innerWidth } })()`
+    )
+    check(
+      `Geübt: Telefon ${width} px, die Chips einzeilig und im Bild`,
+      chipRows.heights.length >= 2 &&
+        new Set(chipRows.heights).size === 1 &&
+        chipRows.heights[0] <= 40 &&
+        chipRows.right <= chipRows.inner,
+      JSON.stringify(chipRows)
+    )
+  }
   record(
     await noSideScroll(page, {
       minFieldPx: 16,
       base,
       paths: [
-        "/diary/goals",
-        exercisePath,
-        "/diary/exercises/new",
-        `${exercisePath}/edit`,
         entryPath,
+        `/diary/goals/new?entry=${entryPath.split("/").pop()}&card=${first}`,
+        ...(goalId ? [`/diary/goals/${goalId}`] : []),
       ],
       widths: [390, 360],
     })
   )
   await page.viewport(390, 844)
-
-  await page.goto(`${base}${exercisePath}`)
-  await page.click(`button("Übung löschen")`)
-  await confirm(page, "Löschen")
-  check(
-    "Übungen: Löschen geht zurück zu den Zielen mit „Rückgängig“",
-    (await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)) &&
-      (await page.waitFor(`txt($("[data-undo-bar]")).includes("Übung gelöscht")`, 10_000))
-  )
-}
-
-/**
- * Soll-Schnitt aus dem Eintrag heraus: „+ Neue Übung“ im Kasten „Übung“, Art Soll-Schnitt mit Ergebnis 1 (jede gemessene
- * Scheibe mit der üblichen Schusszahl erreicht es), zurück im Eintrag gewählt, je Scheibe „erreicht“ oder der Grund
- * „andere Schusszahl“; danach gelöscht
- */
-async function targetExercise(page: Page, { base, check }: Context, entryPath: string) {
-  await page.goto(`${base}${entryPath}`)
-  await page.click(`$("[data-entry-exercise-new]")`)
-  await page.waitFor(`location.pathname === "/diary/exercises/new"`, 10_000)
-  await page.click(`button("Soll-Schnitt")`)
-  check(
-    "Übungen: Soll-Schnitt mit Schüssen der Scheibe aus der Disziplin vorbelegt",
-    await page.waitFor(`/^\\d+$/.test($("[data-exercise-card-shots]")?.value ?? "")`, 5_000)
-  )
-  await typeInto(page, "[data-exercise-threshold]", "1")
-  await typeInto(page, "[data-exercise-name]", "Soll zum Prüfen")
-  await page.click(`$("[data-exercise-save]")`)
-  const back = await page.waitFor(`location.pathname === "${entryPath}"`, 10_000)
-  const measured = await page.waitFor(
-    String.raw`/Scheibe ≥ 1 \(\d+ Schuss\)/.test(txt($("[data-entry-exercise-measure]"))) && /erreicht|andere Schusszahl/.test(txt($("[data-entry-exercise-measure]")))`,
-    10_000
-  )
-  check(
-    "Übungen: aus dem Eintrag angelegt, zurück im Eintrag gewählt und gemessen (erreicht oder andere Schusszahl)",
-    back && measured,
-    await page.ev<string>(`txt($("[data-entry-exercise]")).slice(0, 200)`)
-  )
-  await page.click(`link("Alle Abende dieser Übung ›")`)
-  await page.waitFor(String.raw`/^\/diary\/exercises\/[^/]+$/.test(location.pathname)`, 10_000)
-  await page.click(`button("Übung löschen")`)
-  await confirm(page, "Löschen")
-  await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
-}
-
-/** Enge Gruppe: Art wählen, die Wertung verschwindet, Grenze 6 mm, die Regel steht auf der Seite; danach gelöscht */
-async function groupExercise(page: Page, { base, check }: Context) {
-  await page.goto(`${base}/diary/exercises/new`)
-  await page.click(`button("Enge Gruppe")`)
-  check(
-    "Übungen: Enge Gruppe ohne Wertung, mit Schüssen je Serie",
-    await page.waitFor(
-      `!button("Ganze") && !!$("[data-exercise-threshold]") && txt($("[data-exercise-form]")).includes("Streuung höchstens")`,
-      5_000
-    )
-  )
-  await typeInto(page, "[data-exercise-threshold]", "6")
-  await typeInto(page, "[data-exercise-name]", "Eng zum Prüfen")
-  await page.click(`$("[data-exercise-save]")`)
-  check(
-    "Übungen: Enge Gruppe angelegt, die Regel nennt die Streuung je Serie",
-    (await page.waitFor(
-      String.raw`/^\/diary\/exercises\/(?!new$)[^/]+$/.test(location.pathname)`,
-      10_000
-    )) && (await page.waitFor(`txt(document.body).includes("Streuung je Serie ≤ 6,0 mm")`, 10_000)),
-    await page.ev<string>(`location.pathname`)
-  )
-  await page.click(`button("Übung löschen")`)
-  await confirm(page, "Löschen")
-  await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
 }

@@ -471,12 +471,17 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   „Eintrag anlegen“ an Scheibe und Start ist eine Server Action in `PartLine.run` (`PartLineAction`). Schreiben nur über `src/diary/entries.ts`
   (serialisierbar, Zeile des Eintrags `FOR UPDATE`), die Actions prüfen Sitzung und Schalter. Texte in
   `src/diary/texts.ts`, Folgen in `src/diary/consequences.ts`. Skriptprüfung im Abschnitt „Tagebuch“
-  (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele, Übungen und Abläufe des Demo-Kontos löscht und das Tagebuch
+  (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele und Abläufe des Demo-Kontos löscht und das Tagebuch
   ausschaltet. **Ziele** (`src/diary/goals/`): Spiegel misst (`measureGoal`, rein, über `resultGoalCards` und die Serien
-  der Projektion) und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. **Übungen** (`src/diary/exercises/`, [[spiegel-diary]] „Übungen“): eine Messlatte je Eintrag in vier Arten (Bleib drüber, Serien-Ziel, Soll-Schnitt mit dem Schuss „außer Reichweite“, Enge Gruppe mit der Streuung je Serie), gemessen über die Scheiben des Eintrags (`cardsOfEntries`, Schüsse über `resultCardShots`, Serien über `resultSeriesOfCards`, Summen aus `ResultCard.totals`), rein in `measure.ts`, die Zeilen je Art in `lines.ts`, Urteil nur mit Test (`compareShares`); im Reiter „Ziele“ unter den Zielen, im Eintrag nach Vorhaben und Notiz. **Abläufe** (`src/diary/routines/`) stehen
+  und Schusswerte der Projektion) in fünf Arten (Scheibe, Serie, Schnitt, Jeder Schuss, Streuung je Serie), auch offen
+  ohne Ende, und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. Vorschläge für die Messlatte aus 180 Tagen
+  (`suggest.ts`, über `previewGoalAction`). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
+  (`DiaryCardPractice`, Regel `practiceOf` in `practice.ts`, Chip und Blatt `PracticeChip`, geschrieben über
+  `setCardPractice`), auf der Seite des Ziels der Kasten „Beim Üben“ ([[spiegel-diary]] „Geübt an der Scheibe“); die
+  Adressen `/diary/exercises/…` leiten um, `DiaryExercise` ist Altbestand bis zum Löschen nach dem Release. **Abläufe** (`src/diary/routines/`) stehen
   im eigenen Reiter `/diary/routines` je Disziplin (`routineGroups`), ohne Disziplin unter „Ohne Disziplin“, bearbeitet
   als ein Text (`textToSteps`); „Fragen“ (`/diary/thread`, im Code der Faden) zeigt keine Abläufe. Client-Komponenten des
-  Tagebuchs importieren aus `queries.ts`, `goals/queries.ts`, `routines/queries.ts` und `exercises/queries.ts` nur Typen: Ein Wert daraus zieht
+  Tagebuchs importieren aus `queries.ts`, `goals/queries.ts`, `goals/practice-read.ts` und `routines/queries.ts` nur Typen: Ein Wert daraus zieht
   die Datenbank ins Bündel des Browsers (`next build` scheitert mit `node:module`); geteilte Werte stehen in
   `src/diary/paths.ts` und `components/styles.ts`. **Auswertung** (`src/diary/analysis/`, `/diary/analysis`): Einflüsse
   gegen die Form (Abstand des Ø je Schuss zum Schnitt der fünf gezählten Scheiben vor dem Abend) und Selbstbild, alles
