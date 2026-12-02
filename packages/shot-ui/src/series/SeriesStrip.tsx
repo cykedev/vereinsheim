@@ -1,6 +1,6 @@
 "use client"
 
-import { seriesCurve } from "@vereinsheim/shot-core/analysis"
+import { seriesCurve, seriesSigma } from "@vereinsheim/shot-core/analysis"
 import { isDrawn, type MetricShot, type SeriesSum } from "@vereinsheim/shot-core/metrics"
 import type { TargetImage } from "@vereinsheim/shot-core/targets"
 import { cn } from "@vereinsheim/lib/utils"
@@ -35,6 +35,13 @@ export interface SeriesStripProps {
   className?: string
 }
 
+const spreadLabel = (spread: Block["spread"]) =>
+  !spread
+    ? ""
+    : "value" in spread
+      ? `, Streuung ${spread.value} mm`
+      : `, Streuung ohne Wert, ${spread.reason}`
+
 interface Block {
   key: SeriesKey
   title: string
@@ -44,7 +51,12 @@ interface Block {
   unit: string
   sub: string
   indices: number[]
+  /** Streuung σ der Serie in mm (eine Stelle) oder der Grund ohne Wert; null, wenn keine Serie der Scheibe eine hat */
+  spread: { value: string } | { reason: string } | null
 }
+
+/** der Grund am „–“ der Streuung einer Serie: σ rechnet ab drei Schuss mit Lage (P5) */
+export const SPREAD_REASON = "unter 3 Schuss mit Lage"
 
 /**
  * Serien als kleine Scheiben (spiegel-ui-design): je Serie eine kleine Scheibe, alle im gleichen Ausschnitt um die
@@ -68,7 +80,11 @@ export function SeriesStrip({
 
   const blocks = useMemo<Block[]>(() => {
     const result: Block[] = []
+    // die Streuung je Serie steht nur, wenn die Scheibe Lagen hat: dann an jeder Kachel, ohne Wert mit Grund
+    const sigmas = new Map(seriesSigma(shots).map((s) => [s.series, s.sigmaMm]))
+    const anySpread = [...sigmas.values()].some((sigma) => sigma !== null)
     for (const point of seriesCurve(shots, state.scoring)) {
+      const sigma = sigmas.get(point.series) ?? null
       result.push({
         key: point.series,
         title: `Serie ${point.series}`,
@@ -76,6 +92,11 @@ export function SeriesStrip({
         unit: "",
         sub: point.shots < 10 ? `${point.shots} von 10 Schuss` : "",
         indices: shots.flatMap((shot, i) => (seriesKeyOf(shot) === point.series ? [i] : [])),
+        spread: !anySpread
+          ? null
+          : sigma === null
+            ? { reason: SPREAD_REASON }
+            : { value: formatValue(sigma, 1) },
       })
     }
     if (result.length || !sums?.length) return result
@@ -97,6 +118,7 @@ export function SeriesStrip({
         unit: "",
         sub: `${sum.shots} Schuss`,
         indices: [],
+        spread: null,
       })
     }
     return result
@@ -156,7 +178,7 @@ export function SeriesStrip({
           const dim = !isSelected(state.selection, block.key)
           const label = `${block.title}: ${block.value}${block.reason ? ` ${block.reason}` : ""}${
             block.unit ? ` ${block.unit}` : ""
-          }${block.sub ? `, ${block.sub}` : ""}`
+          }${spreadLabel(block.spread)}${block.sub ? `, ${block.sub}` : ""}`
           const image = (
             <>
               {/* blass tritt nur das Bild zurück; die Schrift behält ihren Kontrast */}
@@ -182,6 +204,17 @@ export function SeriesStrip({
                     </small>
                   )}
                 </b>
+                {block.spread && (
+                  <small data-spread="true" className="text-xs">
+                    {"value" in block.spread ? (
+                      `Streuung ${block.spread.value} mm`
+                    ) : (
+                      <>
+                        Streuung <Dash reason={block.spread.reason} />
+                      </>
+                    )}
+                  </small>
+                )}
                 {block.sub && <small className="text-xs">{block.sub}</small>}
               </span>
             </>

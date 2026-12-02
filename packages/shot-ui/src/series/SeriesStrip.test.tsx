@@ -1,13 +1,15 @@
+import { seriesSigma } from "@vereinsheim/shot-core/analysis"
 import { FLAG_OVER_TARGET, FLAG_SUSPICIOUS, type MetricShot } from "@vereinsheim/shot-core/metrics"
 import { LP_10M } from "@vereinsheim/shot-core/targets"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
+import { formatValue } from "../format"
 import { miniView } from "../geometry"
 import { asOnPrintout, formatTotal } from "../shots"
 import { initialViewState, type ViewState } from "../view-state"
-import { SeriesStrip } from "./SeriesStrip"
+import { SeriesStrip, SPREAD_REASON } from "./SeriesStrip"
 
 const shot = (
   kind: "probe" | "match",
@@ -133,10 +135,13 @@ describe("SeriesStrip", () => {
 
   it("jede Kachel hat einen Satz für Screenreader, das Bild darin schweigt", () => {
     const html = render()
+    const [one, two] = seriesSigma(CARD).map((s) => formatValue(s.sigmaMm!, 1))
     expect(html).toMatch(
-      /<button[^>]*aria-label="Serie 1: 105,0"[^>]*>\s*<svg[^>]*aria-hidden="true"/
+      new RegExp(
+        `<button[^>]*aria-label="Serie 1: 105,0, Streuung ${one} mm"[^>]*>\\s*<svg[^>]*aria-hidden="true"`
+      )
     )
-    expect(render()).toMatch(/<button[^>]*aria-label="Serie 2: 70,0, 7 von 10 Schuss"/)
+    expect(render()).toContain(`aria-label="Serie 2: 70,0, Streuung ${two} mm, 7 von 10 Schuss"`)
     expect(html).not.toContain('role="img"')
   })
 
@@ -156,6 +161,55 @@ describe("SeriesStrip", () => {
       })
     )
     expect(html).toMatch(/<circle[^>]*fill="none"[^>]*stroke-dasharray="2 2"/)
+  })
+})
+
+describe("Streuung je Serie", () => {
+  const spreads = (html: string) =>
+    [...html.matchAll(/<small data-spread="true"[^>]*>(.*?)<\/small>/g)].map((m) =>
+      m[1].replace(/<[^>]+>/g, "")
+    )
+  const strip = (shots: readonly MetricShot[]) =>
+    renderToStaticMarkup(
+      createElement(SeriesStrip, { target: LP_10M, shots, state: initialViewState() })
+    )
+
+  it("unter jeder Serie σ der Serie in mm mit einer Stelle, unter dem Ergebnis und vor der Zahl der Schüsse", () => {
+    const html = render()
+    const expected = seriesSigma(CARD).map((s) => `Streuung ${formatValue(s.sigmaMm!, 1)} mm`)
+    expect(expected).toHaveLength(2)
+    expect(spreads(html)).toEqual(expected)
+    expect(html).toMatch(/70,0[\s\S]*?data-spread[\s\S]*?7 von 10 Schuss/)
+  })
+
+  it("eine Serie unter drei Schuss mit Lage: „–“ mit Grund, damit die Zeilen aller Kacheln auf einer Linie stehen", () => {
+    const html = strip(CARD.filter((s) => s.series === 1 || (s.xUm as number) > -600))
+    expect(spreads(html)).toEqual([
+      expect.stringMatching(/^Streuung \d+,\d mm$/),
+      `Streuung – ${SPREAD_REASON}`,
+    ])
+    expect(html).toContain(`title="${SPREAD_REASON}"`)
+    expect(html).toContain(`Streuung ohne Wert, ${SPREAD_REASON}, 2 von 10 Schuss`)
+  })
+
+  it("ohne Lagen in der ganzen Scheibe keine Zeile, auch kein „–“; Serien aus Summen ebenso", () => {
+    expect(spreads(strip(CARD.map((s) => ({ ...s, xUm: null, yUm: null }))))).toEqual([])
+    const html = renderToStaticMarkup(
+      createElement(SeriesStrip, {
+        target: LP_10M,
+        shots: [],
+        state: initialViewState(),
+        sums: [{ series: 1, shots: 10, rings: 95, decimalTenths: 990 }],
+      })
+    )
+    expect(spreads(html)).toEqual([])
+  })
+
+  it("jede Serie für sich: zwei gleich enge Serien an verschiedenen Stellen haben dieselbe Streuung", () => {
+    const one = Array.from({ length: 10 }, (_, i) => shot("match", 1, i * 300, 105))
+    const two = Array.from({ length: 10 }, (_, i) => shot("match", 2, 20_000 + i * 300, 105))
+    const [a, b] = spreads(strip([...one, ...two]))
+    expect(a).toBe(b)
   })
 })
 
