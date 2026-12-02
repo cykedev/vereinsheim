@@ -474,8 +474,11 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   (`tools/pruefen-diary.ts`), die am Ende alle Einträge, Ziele und Abläufe des Demo-Kontos löscht und das Tagebuch
   ausschaltet. **Ziele** (`src/diary/goals/`): Spiegel misst (`measureGoal`, rein, über `resultGoalCards` und die Serien
   und Schusswerte der Projektion) in fünf Arten (Scheibe, Serie, Schnitt, Jeder Schuss, Streuung je Serie), auch offen
-  ohne Ende, und urteilt nicht; „Hat es geklappt?“ antwortet der Schütze. Vorschläge für die Messlatte aus 180 Tagen
-  (`suggest.ts`, über `previewGoalAction`). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
+  ohne Ende; ob das Ziel erreicht ist, antwortet der Schütze („Hat es geklappt?“). Vorschläge für die Messlatte aus 180 Tagen
+  (`suggest.ts`, über `previewGoalAction`). Die Seite eines Ziels rechnet beim Lesen aus Messung und Schussfolge der
+  Projektion 10 (`GoalCard.sequence`): je Scheibe `reading.ts`, „Woran es hängt“ `detail.ts`, Urteile nur mit
+  Mann-Whitney über Scheiben in `judgement.ts` („Kommst du näher?“, „Beim Üben“), Texte in `detail-text.ts`
+  ([[spiegel-diary]] „Die Seite eines Ziels“). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
   (`DiaryCardPractice`, Regel `practiceOf` in `practice.ts`, Chip und Blatt `PracticeChip`, geschrieben über
   `setCardPractice`), auf der Seite des Ziels der Kasten „Beim Üben“ ([[spiegel-diary]] „Geübt an der Scheibe“); die
   Adressen `/diary/exercises/…` leiten um, `DiaryExercise` ist Altbestand bis zum Löschen nach dem Release. **Abläufe** (`src/diary/routines/`) stehen

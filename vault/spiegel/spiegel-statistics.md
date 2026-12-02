@@ -119,7 +119,7 @@ vᵢ ist der Zehntelwert, Ringᵢ der ganze Ring, n die Zahl der zählenden Sch�
 | I7 | Schussposition in der Serie | Ø vᵢ je Position 1…10 über viele Serien | Zeitraum | B | SP-2.7 |
 | I8 | Reaktion nach schwachem Schuss | Folgeschuss nach schwachen gegen nach übrigen, gepaart je Scheibe | Zeitraum | B | SP-2.7 |
 | I9 | Erster Wertungsschuss | Wert minus Scheiben-Ø; nur als Muster | Scheibe, Zeitraum | B | SP-2.7 |
-| I10 | Längste Folge über Schwelle | längste Folge vᵢ ≥ s | Scheibe, Zeitraum | B | SP-1.10 |
+| I10 | Längste Folge über Schwelle | längste Folge vᵢ ≥ s; gezeigt in den Zielen „Jeder Schuss“ (je Scheibe und die längste im Zeitraum mit Tag, über `shotValues.sequence` der Projektion 10, `longestRun` in `src/diary/goals/reading.ts`) | Scheibe, Zeitraum | B | SP-1.10, Tagebuch (Ziele) |
 
 ### 7 Probe und Wertung
 
@@ -193,9 +193,10 @@ Nur endgültige, vollständige Scheiben, ohne einen verdächtigen Schuss unter d
 | W2 | Schlussphase | letzte Serie minus Ø der übrigen, Wettkampf gegen Training | B | SP-2.7 |
 | W3 | Startphase | erste Serie minus Ø der übrigen | B | SP-2.7 |
 | W4 | Tempo unter Druck | Tempo und Tempo-Konstanz im Wettkampf gegen Training | B | SP-2.7 |
-| W5 | Soll-Schnitt zum Ziel | (Ziel − bisher) / Restschüsse; nachträglich, ab wann das Ziel außer Reichweite war: nach k Schuss Summe + Restschüsse × Höchstwert (10,9 bzw. Ring 10) unter dem Ziel. Das Erreichen misst ein Ziel „Scheibe“ im Tagebuch; der Schuss „außer Reichweite“ ist offen und kommt mit der Seite je Art (Stufe 3 der Ziele, [[spiegel-diary]] „Was folgt“), gerechnet im Tagebuch, nicht im Fachkern | B | SP-2.8, Tagebuch (Ziele) |
+| W5 | Soll-Schnitt zum Ziel | (Ziel − bisher) / Restschüsse; nachträglich, ab wann das Ziel außer Reichweite war: nach k Schuss Summe + Restschüsse × Höchstwert (10,9 bzw. Ring 10) unter dem Ziel. Das Erreichen misst ein Ziel „Scheibe“ im Tagebuch. Seit Stufe 3 der Ziele (2. Dezember 2026) zeigt die Seite des Ziels den Schuss als „ab Schuss k nicht mehr zu schaffen“ (je Scheibe und als Median über die verfehlten mit Reihenfolge der Schüsse), dazu „hinter dem Tempo“ (tiefster Stand von Summe − k × Ziel ÷ Schüsse, nur unter 0 und vor dem letzten Schuss) und je Serie das Mittel gegen das Tempo; ganzzahlig in Zehnteln über `shotValues.sequence` der Projektion 10, gerechnet im Tagebuch (`reading.ts`, `detail.ts`), nicht im Fachkern ([[spiegel-diary]] „Die Seite eines Ziels“) | B | SP-2.8, Tagebuch (Ziele) |
 | W6 | Zielwahrscheinlichkeit | Anteil der letzten N Scheiben, die das Ziel erreichten, mit Wilson | C | SP-2.8 |
-| W7 | Gelingt es beim Üben öfter? | Anteil über der Messlatte (Schüsse oder Serien) zweier Seiten, z-Test mit gepooltem Anteil (`compareShares` im Fachkern), klar bei p < 0,05 und je Seite mindestens 20 Schuss bzw. 6 Serien. Seit die Übungen Ziele sind (2. Dezember 2026) nirgends gezeigt; kommt als „Beim Üben gegen sonst“ (Stufe 3 der Ziele, ab fünf Abenden die letzten drei gegen alle davor) | A | SP-2.8, Tagebuch (Ziele) |
+| W7 | Gelingt es beim Üben öfter? | „Beim Üben“ auf der Seite eines Ziels: die gezählten geübten Scheiben gegen die übrigen gezählten im Zeitraum. Einheit ist die Scheibe, auch bei Serien und Schüssen (Serien einer Scheibe hängen zusammen; ein Test über Schüsse oder Serien wäre zu schnell „klar“): Wert einer Scheibe das Ergebnis, das Mittel ihrer Serien, der Median ihrer σ (kleiner ist besser) oder ihr Anteil (`cardValue`). „Klar“ nach Mann-Whitney (zweiseitig, p < 0,05) und nur, wenn das Mittel dieselbe Richtung zeigt wie die Ränge, ab je fünf Scheiben, sonst „Noch kein Urteil.“ mit Grund (`practiceComparison` in `judgement.ts`). Bis Stufe 3 der Ziele ein z-Test über Schüsse und Serien (`compareShares`) | A | SP-2.8, Tagebuch (Ziele) |
+| W8 | Kommst du näher? | auf der Seite eines Ziels unter dem Verlauf: ab fünf Abenden die Scheiben der letzten drei Abende gegen alle davor im Zeitraum, Werte und Test wie W7 (`closer` in `judgement.ts`); gezeigt bei Scheibe und Schnitt das Mittel beider Seiten, sonst der Anteil an der Messlatte; „Du kommst näher.“, „Du entfernst dich.“, „Kein klarer Unterschied.“, unter fünf Abenden die Zahl der bisherigen | A | SP-2.8, Tagebuch (Ziele) |
 
 ### 13 Datenlage
 

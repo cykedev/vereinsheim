@@ -103,8 +103,10 @@ relates_to: ["[[spiegel-data-model]]", "[[spiegel-ingest-pipeline]]", "[[spiegel
   Revision. Wer ändern darf, sagt `detailsWriter`: Rohdaten nie, vom Ausdruck nur der Ausdruck, eingetragene nur von
   Hand, eine aus Treffsicher von Hand (dann `manual`, der Schlüssel bleibt) oder von der Übernahme. `standScoring` ist
   „wie eingetragen“ (`enteredScoring`).
-- **Projektion** (`cardProjection` aus `@vereinsheim/shot-core/projection`, `PROJECTION_VERSION` 9: Grundlage `detail`
-  seit 6, Serien seit 7, Ringverlust `ringLoss` seit 8, Streuung je Serie und Schusswerte `shotValues` seit 9): rund 1,5 KB je Scheibe, neu mit jeder Änderung an den Schüssen.
+- **Projektion** (`cardProjection` aus `@vereinsheim/shot-core/projection`, `PROJECTION_VERSION` 10: Grundlage `detail`
+  seit 6, Serien seit 7, Ringverlust `ringLoss` seit 8, Streuung je Serie und Schusswerte `shotValues` seit 9, die Werte
+  der Wertungsschüsse in Abgabefolge `shotValues.sequence` seit 10: je Wertung ein Feld in Zehnteln wie am Ausdruck,
+  null, wenn ein Wertungsschuss dort keinen Wert hat; in der vorhandenen JSON-Spalte, ohne Migration): rund 1,5 KB je Scheibe, neu mit jeder Änderung an den Schüssen.
   Den Ringverlust rechnet sie mit dem Scheibenbild der Disziplin: `saveProjection` bekommt `targetId` von jedem Aufrufer,
   `refreshProjections` liest es aus der Disziplin. Bleiben die Angaben einer eingetragenen Scheibe gleich, rechnet sie nur
   neu, wenn die Disziplin ein anderes Scheibenbild hat (die Prüfsumme hält nur die Angaben). `refreshProjections` rechnet veraltete nach (andere `version`, andere Revision als die aktuelle, fehlend), je Scheibe unter der Sperre ihrer Zeile, wahlweise nur eine Quelle. `refreshStaleProjections` ruft es in Stapeln, bis keine übrig ist; der Server startet das beim Start im Hintergrund (`instrumentation-node.ts`), so kommt eine neue Version ohne Zutun in den Übersichten an.
