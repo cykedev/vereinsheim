@@ -193,7 +193,7 @@ Nur endgültige, vollständige Scheiben, ohne einen verdächtigen Schuss unter d
 | W2 | Schlussphase | letzte Serie minus Ø der übrigen, Wettkampf gegen Training | B | SP-2.7 |
 | W3 | Startphase | erste Serie minus Ø der übrigen | B | SP-2.7 |
 | W4 | Tempo unter Druck | Tempo und Tempo-Konstanz im Wettkampf gegen Training | B | SP-2.7 |
-| W5 | Soll-Schnitt zum Ziel | (Ziel − bisher) / Restschüsse; nachträglich, ab wann das Ziel außer Reichweite war | B | SP-2.8 |
+| W5 | Soll-Schnitt zum Ziel | (Ziel − bisher) / Restschüsse; nachträglich, ab wann das Ziel außer Reichweite war: nach k Schuss Summe + Restschüsse × Höchstwert (10,9 bzw. Ring 10) unter dem Ziel. Umgesetzt am 2. Dezember 2026 als Übung „Soll-Schnitt“ im Tagebuch (`outOfReachAt` in `apps/spiegel/src/diary/exercises/measure.ts`), nicht im Fachkern | B | SP-2.8, Tagebuch (Übungen) |
 | W6 | Zielwahrscheinlichkeit | Anteil der letzten N Scheiben, die das Ziel erreichten, mit Wilson | C | SP-2.8 |
 | W7 | Gelingt die Übung öfter? | Anteil über der Messlatte (Schüsse oder Serien) zweier Seiten, z-Test mit gepooltem Anteil (`compareShares`), klar bei p < 0,05 und je Seite mindestens 20 Schuss bzw. 6 Serien; ein Abend gegen bis zu vier davor, die Übung die letzten drei Abende gegen alle davor | A | SP-2.8, Tagebuch (Übungen) |
 

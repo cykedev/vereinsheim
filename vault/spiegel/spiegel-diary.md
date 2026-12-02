@@ -139,7 +139,12 @@ Papierkorb wie Ziele. Der Eintrag verweist auf seine Übung (`DiaryEntry.exercis
 Übung null); eine andere Disziplin am Eintrag oder an der Übung löst die Übung.
 
 - **Arten:** „Bleib drüber“ (jeder Schuss ab der Messlatte: Anteil der Schüsse, längste Folge I10) und „Serien-Ziel“
-  (jede Serie mit den Schüssen der Übung ab der Messlatte: Anteil der Serien). In ganzen Ringen zählt der Ring.
+  (jede Serie mit den Schüssen der Übung ab der Messlatte: Anteil der Serien). In ganzen Ringen zählt der Ring. Seit
+  dem 2. Dezember 2026 (zweite Stufe) dazu „Soll-Schnitt“ (W5: Scheiben mit den Schüssen der Übung `cardShots`, die das
+  Ergebnis erreichen; bei einer verfehlten der Schuss, ab dem es nicht mehr zu schaffen war, `outOfReachAt` in
+  `measure.ts`) und „Enge Gruppe“ (Streuung σ, P5, je Serie mit den Schüssen der Übung unter einer Grenze in mm,
+  gerundet auf eine Stelle wie gezeigt; daneben die Streuung der ganzen Scheibe). Den Schuss „außer Reichweite“ rechnet
+  das Tagebuch selbst: Im Fachkern bräuchte er ein Thema in der Hilfe der Kennzahlen, wo er nirgends gezeigt wird.
 - **Was zählt:** die Scheiben des Eintrags (verknüpft und dazugekommen), ohne Einschießen und ohne Scheiben, die nicht
   zählen. Eine Scheibe nimmt man heraus, indem man sie aus dem Eintrag löst; ein eigenes Anhaken gibt es nicht.
 - **Seiten:** im Reiter „Ziele“ unter den Zielen der Abschnitt „Übungen“ (`ExerciseList`), die Seite einer Übung
@@ -147,7 +152,8 @@ Papierkorb wie Ziele. Der Eintrag verweist auf seine Übung (`DiaryEntry.exercis
   Abenden, das Formular `/diary/exercises/new` (mit `?family=` aus einem Eintrag) und `/diary/exercises/[id]/edit`; im
   Eintrag nach Vorhaben und Notiz der Kasten „Übung“ (`EntryExercise`) mit Wahl und Messung des Abends.
 - **Urteile** nur mit Test (W7, `compareShares` im Fachkern): ein Abend gegen bis zu vier Abende davor (ab zwei), die
-  Seite die letzten drei Abende gegen alle davor (ab fünf); jede Seite mit mindestens 20 Schuss bzw. 6 Serien. Sonst
+  Seite die letzten drei Abende gegen alle davor (ab fünf); jede Seite mit mindestens 20 Schuss („Bleib drüber“), sonst
+  6 Serien oder Scheiben. Sonst
   „kein klarer Unterschied“ bzw. „noch zu wenige Abende“.
 - **Code:** `src/diary/exercises/` (Texte, Prüfung, Messung `measureEvening`/`eveningVerdict`/`exerciseVerdict` rein,
   Schreiben, Actions, Lesen); Schüsse und Serien über `resultCardShots` und `resultSeriesOfCards`, die Scheiben je
