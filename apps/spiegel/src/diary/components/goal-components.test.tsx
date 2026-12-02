@@ -15,6 +15,7 @@ const { GoalList } = await import("./GoalList")
 const { GoalScreen } = await import("./GoalScreen")
 const { GoalForm, SuggestionChips } = await import("./GoalForm")
 const { DiaryHeader } = await import("./DiaryList")
+const { trendByEvening } = await import("./GoalChart")
 
 const ZONE = "Europe/Berlin"
 const LP = { id: 1, slug: "lp", name: "Luftpistole" }
@@ -79,9 +80,13 @@ const reading = (
   measure: "card",
   total: 350,
   margin: -5,
-  fallAt: 37,
-  behind: { at: 19, tenths: 82 },
-  order: true,
+  soll: 88.75,
+  series: [
+    { value: 89, hit: true },
+    { value: 87, hit: false },
+    { value: 88, hit: false },
+    { value: 86, hit: false },
+  ],
   ...extra,
 })
 const view = (extra: Partial<GoalView> = {}): GoalView => ({
@@ -91,18 +96,18 @@ const view = (extra: Partial<GoalView> = {}): GoalView => ({
   progressHref: "/progress?family=lp",
   detail: {
     measure: "card",
-    fall: { shot: 37, basis: 3 },
-    tempo: {
-      soll: 88.75,
-      positions: [1, 2, 3, 4].map((series) => ({ series, value: 88, counted: 3 })),
-      standout: null,
-    },
+    shortfall: { value: 5, basis: 6 },
+    missed: 6,
+    counted: 9,
+    soll: 88.75,
+    positions: [1, 2, 3, 4].map((series) => ({ series, hits: series, counted: 6 })),
+    standout: null,
   },
   closer: { state: "tooFew", evenings: 3 },
   practice: practice(),
   recentCards: [
-    reading("2026-10-21", { total: 356, margin: 1, fallAt: null, behind: null }),
-    reading("2026-10-20", { total: 362, margin: 7, fallAt: null, behind: null, practiced: true }),
+    reading("2026-10-21", { total: 356, margin: 1 }),
+    reading("2026-10-20", { total: 362, margin: 7, practiced: true }),
     reading("2026-10-01", { total: 350, margin: -5 }),
   ],
   ...extra,
@@ -176,6 +181,33 @@ describe("Seite eines Ziels", () => {
     expect(html).toContain('href="/progress?family=lp"')
     expect(html).not.toContain("zählen nicht")
     expect(html).toContain("läuft · noch 10 Monate")
+  })
+
+  it("die Linie beginnt am ersten Abend: Schnitt der letzten bis zu fünf Abende, je Scheibe gezählt", () => {
+    const points = [
+      point("2026-10-01", 340),
+      point("2026-10-02", 350),
+      point("2026-10-02", 356),
+      point("2026-10-03", 346),
+      point("2026-10-04", 352),
+      point("2026-10-05", 348),
+      point("2026-10-06", 360),
+    ]
+    expect(trendByEvening(points).map((e) => [e.day, e.mean, e.first, e.last])).toEqual([
+      ["2026-10-01", 340, 0, 0],
+      ["2026-10-02", 1046 / 3, 1, 2],
+      ["2026-10-03", 348, 3, 3],
+      ["2026-10-04", 348.8, 4, 4],
+      ["2026-10-05", 2092 / 6, 5, 5],
+      // ab dem sechsten Abend fällt der erste heraus
+      ["2026-10-06", 2112 / 6, 6, 6],
+    ])
+    const html = page(view({ stand: stand({ points }) }))
+    const line = html.match(/<polyline[^>]*data-goal-trend[^>]*points="([^"]+)"/)?.[1]
+    expect(line?.split(" ")).toHaveLength(6)
+    expect(html).toContain(
+      "Die Linie zeigt den Schnitt der letzten fünf Abende, am Anfang der Abende bis dahin."
+    )
   })
 
   it("ein Abend: statt Punkten ohne Verlauf ein Satz", () => {
@@ -286,14 +318,44 @@ describe("Seite eines Ziels", () => {
     expect(boxes(noFamily)).toEqual(["stand", "note", "entries", "actions"])
   })
 
-  it("Woran es hängt: große Zahl, Zeile je Serie gegen das Tempo, Grundlage", () => {
+  it("Woran es hängt: große Zahl, je Serie ein geteilter Balken mit Text in Gold, Hilfe für jede Art", () => {
     const html = page(view())
     expect(html).toMatch(
-      /data-goal-detail-big[^>]*>.*>Schuss 37<.*ab da meist nicht mehr zu schaffen</
+      /data-goal-detail-big[^>]*>.*>5 Ringe<.*fehlen einer Scheibe unter 355 meist</
     )
-    expect([...html.matchAll(/data-goal-detail-row/g)]).toHaveLength(4)
-    expect(html).toContain("Jede Serie gegen 88,8, das Tempo für 355")
-    expect(html).toContain("„Schuss 37“ aus 3 verfehlten Scheiben mit Reihenfolge der Schüsse")
+    expect(html).toContain("6 von 9 Scheiben unter 355.")
+    expect(html).toContain("Für 355 braucht jede Serie 88,8. In den 6 Scheiben darunter:")
+    const rows = [...html.matchAll(/<li[^>]*data-goal-detail-row.*?<\/li>/g)].map((m) => m[0])
+    expect(rows).toHaveLength(4)
+    // Serie 1: einmal geschafft, fünfmal nicht; der Balken teilt sich im selben Verhältnis
+    expect(rows[0]).toMatch(/class="bg-gold" style="width:16\.6+\d*%"/)
+    expect(rows[0]).toContain("bg-quiet")
+    expect(rows[0]).toMatch(/text-warning">1× ≥ 88,8<\/span> · 5× &lt; 88,8</)
+    expect(rows[0]).toContain('class="sr-only">Serie 1: 1 Serie ab 88,8, 5 darunter<')
+    // ganz geschafft: kein leiser Teil; nie geschafft: kein goldener
+    const all = page(
+      view({
+        detail: {
+          measure: "series",
+          shortfall: null,
+          positions: [
+            { series: 1, hits: 6, counted: 6 },
+            { series: 2, hits: 0, counted: 6 },
+          ],
+          standout: null,
+        },
+        rule: { ...rule, measure: "series", threshold: 88, shots: 10 },
+      })
+    )
+    const [full, none] = [...all.matchAll(/<li[^>]*data-goal-detail-row.*?<\/li>/g)].map(
+      (m) => m[0]
+    )
+    expect(full).toContain("bg-gold")
+    expect(full).not.toContain("bg-quiet")
+    expect(none).not.toContain("bg-gold")
+    expect(all).toContain("Noch fällt keine Serie klar heraus.")
+    expect(all).toContain("Woran es hängt")
+    expect(all).toMatch(/aria-label="[^"]*Woran es hängt/)
   })
 
   it("Kommst du näher? unter dem Verlauf, unter fünf Abenden der Satz, sonst Zahlen und Urteil", () => {
@@ -325,17 +387,14 @@ describe("Seite eines Ziels", () => {
     expect(some).toContain("3 geübte Scheiben zählen nicht: 3 als „zählt nicht“ markiert.")
   })
 
-  it("Die letzten Scheiben: ohne Reihenfolge der Satz, Serien als Chips, nach fünf der Knopf", () => {
-    const noOrder = page(
-      view({ recentCards: [reading("2026-10-21", { fallAt: null, behind: null, order: false })] })
-    )
-    expect(noOrder).toContain("Reihenfolge der Schüsse fehlt, deshalb kein „ab Schuss“")
+  it("Die letzten Scheiben: Serien als Pillen in Gold, Ergebnis ohne Pille, nach fünf der Knopf", () => {
     const series: CardReading = {
       cardId: "s1",
       day: "2026-10-21",
       startedAtMs: 0,
       practiced: false,
       measure: "series",
+      total: 351,
       values: [
         { series: 1, value: 89, hit: true },
         { series: 2, value: 86, hit: false },
@@ -350,22 +409,26 @@ describe("Seite eines Ziels", () => {
         recentCards: Array.from({ length: 6 }, (_, i) => ({ ...series, cardId: `s${i}` })),
       })
     )
-    expect(chips).toMatch(/bg-success-wash[^"]*"[^>]*>89</)
+    expect(chips).toMatch(/bg-gold-wash text-warning[^"]*"[^>]*>89<span class="sr-only"> geschafft/)
     expect(chips).toMatch(/bg-surface-2[^"]*"[^>]*>86</)
+    expect(chips).toMatch(/<span class="font-semibold">351<\/span>/)
+    expect(chips).not.toContain("success")
+    expect(chips).toContain("Ergebnis, dann jede Serie gegen 88. Gold heißt geschafft.")
     expect([...chips.matchAll(/data-goal-card=/g)]).toHaveLength(5)
     expect(chips).toContain("Alle 6 Scheiben")
   })
 
-  it("Die letzten Scheiben: neueste zuerst, Abstand, ab Schuss, Tempo und geübt", () => {
+  it("Die letzten Scheiben: neueste zuerst, Ergebnis als Pille, Serien gegen das Soll, geübt", () => {
     const html = page(view())
     expect([...html.matchAll(/data-goal-card="([^"]+)"/g)].map((m) => m[1])).toEqual([
       "2026-10-21",
       "2026-10-20",
       "2026-10-01",
     ])
-    expect(html).toContain("erreicht, 7 drüber")
-    expect(html).toContain("ab Schuss 37 nicht mehr zu schaffen")
-    expect(html).toContain("bei Schuss 19 schon 8 hinter dem Tempo")
+    expect(html).toMatch(/bg-gold-wash[^"]*"[^>]*>362<span class="sr-only"> geschafft/)
+    expect(html).toMatch(/bg-surface-2[^"]*"[^>]*>350</)
+    expect(html).toContain("Ergebnis gegen 355, dann jede Serie gegen 88,8. Gold heißt geschafft.")
+    expect(html).not.toContain("Tempo")
     expect(html.match(/>geübt</g)).toHaveLength(1)
     expect(html).not.toContain("Alle 3 Scheiben")
   })

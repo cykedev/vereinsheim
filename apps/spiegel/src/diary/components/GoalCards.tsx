@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { DETAIL_TEXTS, readingView } from "../goals/detail-text"
+import { DETAIL_TEXTS, readingLegend, readingView, type ReadingPill } from "../goals/detail-text"
 import type { GoalRule } from "../goals/measure"
 import type { CardReading } from "../goals/reading"
 import { dayLabel } from "../summaries"
@@ -11,6 +11,30 @@ import { BOX } from "./styles"
 
 /** so viele Scheiben stehen zuerst, die übrigen hinter „Alle … Scheiben“ */
 const FIRST_CARDS = 5
+
+const PILL =
+  "inline-grid h-[22px] min-w-[26px] place-items-center rounded-full px-1.5 text-[12px] font-semibold"
+// Schrift in `warning`: das Zeichen `gold` hat für Text zu wenig Kontrast
+const HIT = "bg-gold-wash text-warning ring-1 ring-gold-line ring-inset"
+const MISS = "bg-surface-2 text-foreground-2 ring-1 ring-line-strong ring-inset"
+
+/** ein Wert als Pille, geschafft in Gold; für Screenreader mit „geschafft“ */
+function Pill({ pill }: { pill: { text: string; hit: boolean } }) {
+  return (
+    <span className={`${PILL} ${pill.hit ? HIT : MISS}`}>
+      {pill.text}
+      {pill.hit && <span className="sr-only"> geschafft</span>}
+    </span>
+  )
+}
+
+function Total({ total }: { total: ReadingPill }) {
+  return total.hit === null ? (
+    <span className="font-semibold">{total.text}</span>
+  ) : (
+    <Pill pill={{ text: total.text, hit: total.hit }} />
+  )
+}
 
 const LINK =
   "cursor-pointer justify-self-start text-[13px] font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
@@ -51,45 +75,29 @@ export function GoalCards({
               <span className="text-muted-foreground tabular-nums">
                 {dayLabel(reading.day, timeZone)}
               </span>
-              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 tabular-nums">
-                <span className="font-semibold">{view.value}</span>
-                {view.parts.map((part) => (
-                  <span key={part.text} className={part.hit ? "font-semibold text-success" : ""}>
-                    · {part.text}
-                  </span>
-                ))}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                <Total total={view.total} />
                 {view.chips && (
                   <span className="flex flex-wrap gap-1">
                     {view.chips.map((chip, i) => (
-                      <span
-                        key={i}
-                        className={`inline-grid h-[22px] min-w-[26px] place-items-center rounded-full px-1.5 text-[12px] font-semibold ${
-                          chip.hit
-                            ? "bg-success-wash text-success"
-                            : "bg-surface-2 text-foreground-2"
-                        }`}
-                      >
-                        {chip.text}
-                        {chip.hit && <span className="sr-only"> erreicht</span>}
-                      </span>
+                      <Pill key={i} pill={chip} />
                     ))}
                   </span>
                 )}
+                {view.note && <span className="text-foreground-2">{view.note}</span>}
                 {reading.practiced && (
                   <span className="text-[12px] font-semibold text-primary">
                     {DETAIL_TEXTS.practiced}
                   </span>
                 )}
               </span>
-              {view.extra && (
-                <span className="col-start-2 text-[12.5px] text-muted-foreground tabular-nums">
-                  {view.extra}
-                </span>
-              )}
             </li>
           )
         })}
       </ul>
+      <p data-goal-cards-legend className="text-[12px] text-muted-foreground">
+        {readingLegend(rule, readings)}
+      </p>
       {!all && readings.length > FIRST_CARDS && (
         <button type="button" onClick={() => setAll(true)} className={LINK}>
           {DETAIL_TEXTS.allCards(readings.length)}

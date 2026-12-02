@@ -1,6 +1,6 @@
-// Was eine gezählte Scheibe zu einem Ziel beigetragen hat, je Art: Abstand und „ab Schuss nicht mehr zu schaffen“ (W5),
-// die Serien gegen die Messlatte, die längste Folge (I10), was sie mit dem Schnitt gemacht hat. Rein, aus der Messung
-// (`measureGoal`) und der Folge der Schüsse aus der Projektion (Version 10, ADR-031).
+// Was eine gezählte Scheibe zu einem Ziel beigetragen hat, je Art: Ergebnis und Serien gegen das Soll je Serie, die
+// Serien gegen die Messlatte, die Schüsse ab der Messlatte je Serie und die längste Folge (I10), was sie mit dem Schnitt
+// gemacht hat. Rein, aus der Messung (`measureGoal`) und der Folge der Schüsse aus der Projektion (Version 10, ADR-031).
 
 import type { GoalCard } from "@/lib/results-read"
 
@@ -9,44 +9,19 @@ import { rounded, type GoalPoint, type GoalRule, type GoalScoring, type GoalStan
 /** der höchste Wert eines Schusses in Zehnteln: Ring 10 bzw. 10,9 */
 export const MAX_TENTHS: Record<GoalScoring, number> = { rings: 100, decimal: 109 }
 
-/**
- * der erste Schuss k (ab 1), nach dem auch lauter Höchstwerte das Ziel nicht mehr erreichen: Summe nach k plus
- * (Schüsse − k) × Höchstwert unter dem Ziel. Null, wenn die Scheibe das Ziel erreicht
- */
-export function fallAt(
+/** je Serie die Schüsse ab `tenths`, aus der Folge der Schüsse; null, wenn Folge und Serien nicht zusammenpassen */
+function shotsBySeries(
   sequence: readonly number[],
-  goalTenths: number,
-  maxTenths: number
-): number | null {
-  const n = sequence.length
-  let sum = 0
-  for (let k = 1; k <= n; k++) {
-    sum += sequence[k - 1]
-    if (sum + (n - k) * maxTenths < goalTenths) return k
-  }
-  return null
-}
-
-/**
- * der tiefste Stand hinter dem Tempo (Ziel ÷ Schüsse je Schuss) in Zehnteln, mit dem Schuss; null, wenn die Scheibe nie
- * dahinter lag oder der tiefste Stand am letzten Schuss liegt (dann sagt der Abstand am Ende dasselbe)
- */
-export function behindTempo(
-  sequence: readonly number[],
-  goalTenths: number
-): { at: number; tenths: number } | null {
-  const n = sequence.length
-  if (!n) return null
-  let sum = 0
-  let low: { at: number; scaled: number } | null = null
-  for (let k = 1; k <= n; k++) {
-    sum += sequence[k - 1]
-    // ganzzahlig: Summe × n − k × Ziel ist n-mal der Stand gegen das Tempo
-    const scaled = sum * n - k * goalTenths
-    if (scaled < 0 && (low === null || scaled < low.scaled)) low = { at: k, scaled }
-  }
-  if (low === null || low.at === n) return null
-  return { at: low.at, tenths: -low.scaled / n }
+  series: readonly { shots: number }[],
+  tenths: number
+): { hits: number; shots: number }[] | null {
+  if (!series.length || series.reduce((s, x) => s + x.shots, 0) !== sequence.length) return null
+  let at = 0
+  return series.map(({ shots }) => {
+    const values = sequence.slice(at, at + shots)
+    at += shots
+    return { hits: values.filter((v) => v >= tenths).length, shots }
+  })
 }
 
 /** die längste Folge von Schüssen ab `tenths` */
@@ -74,18 +49,27 @@ export type CardReading = ReadingBase &
         total: number
         /** Ergebnis minus Messlatte, in der Wertung */
         margin: number
-        fallAt: number | null
-        behind: { at: number; tenths: number } | null
-        /** die Folge der Schüsse ist bekannt */
-        order: boolean
+        /** was jede Serie für das Ziel braucht (Ziel × Serienschüsse ÷ Schüsse); null ohne gleich lange Serien */
+        soll: number | null
+        /** jede Serie gegen das Soll; null ohne Soll oder ohne Wert einer Serie */
+        series: { value: number; hit: boolean }[] | null
       }
     | {
         measure: "series" | "spread"
+        /** Ergebnis der Scheibe in der Wertung des Ziels */
+        total: number | null
         values: { series: number; value: number; hit: boolean }[]
         hits: number
         counted: number
       }
-    | { measure: "shot"; count: number; n: number; longest: number | null }
+    | {
+        measure: "shot"
+        count: number
+        n: number
+        longest: number | null
+        /** je Serie die Schüsse ab der Messlatte; null ohne Reihenfolge der Schüsse */
+        series: { hits: number; shots: number }[] | null
+      }
     | {
         measure: "average"
         total: number
@@ -125,17 +109,25 @@ export function cardReadings(
       startedAtMs: first.startedAtMs,
       practiced: practiced.has(first.cardId),
     }
-    const sequence = byId.get(first.cardId)?.sequence?.[rule.scoring] ?? null
+    const card = byId.get(first.cardId)
+    const sequence = card?.sequence?.[rule.scoring] ?? null
     if (rule.measure === "card") {
-      const order = sequence !== null && sequence.length === rule.shots
+      const series = card?.series ?? []
+      const equal = series.length > 1 && series.every((s) => s.shots === series[0].shots)
+      const soll = equal && rule.shots ? (rule.threshold * series[0].shots) / rule.shots : null
       out.push({
         ...base,
         measure: "card",
         total: first.value,
         margin: rounded(first.value - rule.threshold, rule.scoring),
-        fallAt: order ? fallAt(sequence, goalTenths, MAX_TENTHS[rule.scoring]) : null,
-        behind: order ? behindTempo(sequence, goalTenths) : null,
-        order,
+        soll,
+        series:
+          soll === null || series.some((s) => s[rule.scoring] === null)
+            ? null
+            : series.map((s) => ({
+                value: s[rule.scoring] as number,
+                hit: (s[rule.scoring] as number) >= soll - 1e-9,
+              })),
       })
     } else if (rule.measure === "series" || rule.measure === "spread") {
       const values = points.map((p) => ({
@@ -146,6 +138,7 @@ export function cardReadings(
       out.push({
         ...base,
         measure: rule.measure,
+        total: card?.[rule.scoring] ?? null,
         values,
         hits: values.filter((v) => v.hit).length,
         counted: values.length,
@@ -157,6 +150,7 @@ export function cardReadings(
         count: first.count ?? 0,
         n: first.n ?? 0,
         longest: sequence ? longestRun(sequence, goalTenths) : null,
+        series: sequence ? shotsBySeries(sequence, card?.series ?? [], goalTenths) : null,
       })
     } else {
       const mean = before ? rounded(sum / before, rule.scoring) : null

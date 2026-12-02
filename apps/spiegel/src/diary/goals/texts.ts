@@ -163,5 +163,5 @@ export const PRACTICE_ERRORS = {
 /** der Verlauf auf der Seite eines Ziels */
 export const GOAL_CHART_TEXTS = {
   oneEvening: "Der Verlauf beginnt mit dem zweiten Abend.",
-  trend: "Die Linie verbindet den Schnitt je Abend.",
+  trend: "Die Linie zeigt den Schnitt der letzten fünf Abende, am Anfang der Abende bis dahin.",
 } as const

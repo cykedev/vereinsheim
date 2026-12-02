@@ -20,24 +20,37 @@ const CHAR_PX = 7.5
 const DAY_AXIS_DAYS = 45
 const DAY_MS = 86_400_000
 
-/** die Abende in Folge mit dem Schnitt ihrer Werte und den Stellen ihrer Punkte */
-function evenings(points: readonly GoalPoint[]) {
-  const out: { day: string; mean: number; first: number; last: number }[] = []
+/** über so viele Abende rechnet die Linie ihren Schnitt */
+const TREND_EVENINGS = 5
+
+/**
+ * je Abend der Schnitt der Werte seiner letzten `TREND_EVENINGS` Abende, am Anfang über die Abende bis dahin; dazu die
+ * Stellen seiner Punkte. Gezählt wird je Punkt, ein Abend mit mehr Scheiben zählt mehr.
+ */
+export function trendByEvening(points: readonly GoalPoint[]) {
+  const evenings: { day: string; sum: number; count: number; first: number; last: number }[] = []
   points.forEach((p, i) => {
-    const current = out.at(-1)
+    const current = evenings.at(-1)
     if (current && current.day === p.day) {
-      current.mean += (p.value - current.mean) / (i - current.first + 1)
+      current.sum += p.value
+      current.count++
       current.last = i
-    } else out.push({ day: p.day, mean: p.value, first: i, last: i })
+    } else evenings.push({ day: p.day, sum: p.value, count: 1, first: i, last: i })
   })
-  return out
+  return evenings.map((e, i) => {
+    const window = evenings.slice(Math.max(0, i - TREND_EVENINGS + 1), i + 1)
+    const sum = window.reduce((s, w) => s + w.sum, 0)
+    const count = window.reduce((s, w) => s + w.count, 0)
+    return { day: e.day, mean: sum / count, first: e.first, last: e.last }
+  })
 }
 
 /**
  * Der Verlauf eines Ziels in Bildschirm-Pixeln (Schrift 12 px wie jedes Diagramm): ein Punkt je gezählter Scheibe oder
  * Serie in zeitlicher Folge, die Linie des Ziels gestrichelt in Gold, die Punkte, die die Messlatte erreichen, in Gold,
  * die übrigen leise. Ohne Messlatte (der Anteil je Scheibe bei „jeder Schuss“) keine Linie des Ziels und alle Punkte in
- * der Farbe der App. Eine Linie verbindet den Schnitt je Abend, sein Wert steht am letzten Abend. Rechts an der Achse
+ * der Farbe der App. Eine Linie zeigt je Abend den Schnitt der letzten fünf Abende (`trendByEvening`), ihr Wert steht
+ * am letzten Abend. Rechts an der Achse
  * der höchste und der tiefste Wert als Maßstab. Unten der erste und letzte Tag (kurzer Zeitraum) oder Monat, darunter
  * die Werte als Tabelle. Ein Verlauf braucht zwei Abende, davor steht ein Satz.
  */
@@ -59,7 +72,7 @@ export function GoalChart({
   timeZone: string
 }) {
   if (!points.length) return null
-  const byEvening = evenings(points)
+  const byEvening = trendByEvening(points)
   if (byEvening.length < 2)
     return (
       <p data-goal-chart-few className="text-sm text-foreground-2">

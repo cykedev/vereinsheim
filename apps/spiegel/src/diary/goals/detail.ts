@@ -1,26 +1,24 @@
-// „Woran es hängt“ auf der Seite eines Ziels: je Art eine Zahl, die sagt, wie nah das Ziel ist, und darunter die
-// Serien. Eine Serie nennt die Seite nur, wenn sie klar heraussticht (Bonferroni über die Positionen). Rein, aus der
-// Messung (`measureGoal`), den Scheiben aus der Projektion und den Lesarten je Scheibe (`cardReadings`).
+// „Woran es hängt“ auf der Seite eines Ziels: je Art eine Zahl, die sagt, wie viel meist fehlt, und darunter je Serie,
+// wie oft sie die Messlatte schafft. Eine Serie nennt die Seite nur, wenn sie klar heraussticht (Bonferroni über die
+// Positionen). Rein, aus der Messung (`measureGoal`) und den Scheiben aus der Projektion.
 
 import { compareShares, mannWhitney, median } from "@vereinsheim/shot-core/stats"
 
 import type { GoalCard } from "@/lib/results-read"
 
 import type { GoalRule, GoalStand } from "./measure"
-import { MAX_TENTHS, pointsByCard, type CardReading } from "./reading"
+import { MAX_TENTHS, type CardReading } from "./reading"
 
 export const ALPHA = 0.05
 /** so viele gezählte Scheiben braucht ein Urteil und „Woran es hängt“; darunter sagt die Seite, ab wann */
 export const MIN_CARDS = 5
 /** so viele Werte braucht jede Seite, bevor eine Serie als herausstechend gilt */
 export const MIN_VALUES = 5
-/** die Scheiben unter „Schüsse unter der Messlatte je Scheibe“ */
-export const RECENT_CARDS = 5
 
+/** eine Serienposition: wie oft sie die Messlatte geschafft hat, von wie vielen */
 export interface SeriesPosition {
   series: number
-  /** Mittel der Summe (Scheibe), Median der σ (Streuung), Zahl der Serien darunter (Serie) */
-  value: number
+  hits: number
   counted: number
 }
 
@@ -29,10 +27,16 @@ export type GoalDetail =
   | { measure: "tooFew"; cards: number }
   | {
       measure: "card"
-      /** Median von „ab Schuss k nicht mehr zu schaffen“ über die verfehlten Scheiben mit Folge */
-      fall: { shot: number; basis: number } | null
-      /** das Tempo einer Serie (Ziel × Serienschüsse ÷ Schüsse) und das Mittel je Position */
-      tempo: { soll: number; positions: SeriesPosition[]; standout: number | null } | null
+      /** Median, wie viel einer verfehlten Scheibe fehlt */
+      shortfall: { value: number; basis: number } | null
+      /** verfehlte und gezählte Scheiben */
+      missed: number
+      counted: number
+      /** was jede Serie für das Ziel braucht (Ziel × Serienschüsse ÷ Schüsse); null ohne gleich lange Serien */
+      soll: number | null
+      /** je Serie in den verfehlten Scheiben, wie oft sie das Soll schafft; leer unter `MIN_CARDS` verfehlten */
+      positions: SeriesPosition[]
+      standout: number | null
     }
   | {
       measure: "series"
@@ -43,10 +47,12 @@ export type GoalDetail =
     }
   | {
       measure: "shot"
-      longest: { run: number; day: string } | null
       /** Median der Schüsse unter der Messlatte je Scheibe */
       misses: number | null
-      recent: { day: string; misses: number }[]
+      longest: { run: number; day: string } | null
+      /** je Serie, wie viele Schüsse die Messlatte schaffen; nur Scheiben mit Reihenfolge der Schüsse */
+      positions: SeriesPosition[]
+      standout: number | null
     }
   | {
       measure: "spread"
@@ -70,57 +76,49 @@ export type GoalDetail =
 const meanOf = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length
 
 /**
- * die Position, die klar schlechter ist als die übrigen zusammen: die schlechteste nach dem gezeigten Wert (`center`),
- * Mann-Whitney ihrer Werte gegen die der anderen, p unter `ALPHA` ÷ Zahl der Positionen, je Seite `MIN_VALUES`, und
- * die Ränge in derselben Richtung (ein einzelner Ausreißer kann das Mittel drücken, während die Ränge höher liegen)
+ * die Position, die klar öfter verfehlt als die übrigen zusammen: die mit dem kleinsten Anteil geschafft, z-Test ihrer
+ * Anteile gegen die der anderen, p unter `ALPHA` ÷ Zahl der Positionen, je Seite `MIN_VALUES`
  */
-function worstByRank(
-  byPosition: Map<number, number[]>,
-  lowerIsWorse: boolean,
-  center: (list: readonly number[]) => number
-): number | null {
-  if (byPosition.size < 2) return null
-  const sorted = [...byPosition].sort((a, b) =>
-    lowerIsWorse ? center(a[1]) - center(b[1]) : center(b[1]) - center(a[1])
+function standoutByShares(positions: readonly SeriesPosition[]): number | null {
+  if (positions.length < 2) return null
+  const missShare = (p: SeriesPosition) => (p.counted ? (p.counted - p.hits) / p.counted : 0)
+  const worst = [...positions].sort((a, b) => missShare(b) - missShare(a))[0]
+  const rest = positions.filter((p) => p !== worst)
+  const restN = rest.reduce((s, p) => s + p.counted, 0)
+  const restMisses = rest.reduce((s, p) => s + p.counted - p.hits, 0)
+  if (worst.counted < MIN_VALUES || restN < MIN_VALUES) return null
+  const test = compareShares(
+    { count: worst.counted - worst.hits, n: worst.counted },
+    { count: restMisses, n: restN }
   )
-  const [worst, values] = sorted[0]
-  const rest = sorted.slice(1).flatMap(([, list]) => list)
+  // die gewählte Position verfehlt am häufigsten: ein kleines p heißt hier „öfter“, nicht „seltener“
+  return test && test.p < ALPHA / positions.length ? worst.series : null
+}
+
+/**
+ * die Position, deren Anteile je Scheibe klar unter denen der übrigen liegen: Mann-Whitney über Scheiben (die Schüsse
+ * einer Serie hängen zusammen, ein Test über Schüsse wäre zu schnell „klar“), p unter `ALPHA` ÷ Zahl der Positionen,
+ * je Seite `MIN_VALUES`, Mittel und Ränge in derselben Richtung (ein Ausreißer kann das Mittel drücken)
+ */
+function standoutByCards(byPosition: Map<number, number[]>): number | null {
+  if (byPosition.size < 2) return null
+  const [worst, values] = [...byPosition].sort((a, b) => meanOf(a[1]) - meanOf(b[1]))[0]
+  const rest = [...byPosition].filter(([series]) => series !== worst).flatMap(([, list]) => list)
   if (values.length < MIN_VALUES || rest.length < MIN_VALUES) return null
   const test = mannWhitney(values, rest)
   if (!test || test.p >= ALPHA / byPosition.size) return null
   // `u` zählt die Paare, in denen die Position über den übrigen liegt
-  const half = (values.length * rest.length) / 2
-  return (lowerIsWorse ? test.u < half : test.u > half) ? worst : null
+  return test.u < (values.length * rest.length) / 2 ? worst : null
 }
 
-/** die Kennungen der gezählten Scheiben mit der häufigsten Form der Serien */
-function usualCards(stand: GoalStand, cards: readonly GoalCard[]): Set<string> {
-  const counted = new Set(stand.points.map((p) => p.cardId))
-  const used = cards.filter((card) => counted.has(card.id))
-  const pattern = usualPattern(used)
-  return new Set(
-    used
-      .filter((card) => pattern !== null && card.series?.map((s) => s.shots).join(",") === pattern)
-      .map((card) => card.id)
-  )
-}
-
-const group = (entries: readonly [number, number][]) => {
-  const map = new Map<number, number[]>()
-  for (const [key, value] of entries) {
-    const list = map.get(key)
-    if (list) list.push(value)
-    else map.set(key, [value])
-  }
-  return new Map([...map].sort((a, b) => a[0] - b[0]))
-}
+const shotsOf = (card: GoalCard) => card.series!.map((s) => s.shots).join(",")
 
 /** die häufigste Form der Serien (Schusszahl je Serie), bei Gleichstand die mit mehr Serien */
 function usualPattern(cards: readonly GoalCard[]): string | null {
   const counts = new Map<string, number>()
   for (const card of cards) {
     if (!card.series?.length) continue
-    const key = card.series.map((s) => s.shots).join(",")
+    const key = shotsOf(card)
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   let best: [string, number] | null = null
@@ -135,6 +133,32 @@ function usualPattern(cards: readonly GoalCard[]): string | null {
   return best?.[0] ?? null
 }
 
+/** die gezählten Scheiben und die mit der häufigsten Form der Serien */
+function countedCards(stand: GoalStand, cards: readonly GoalCard[]) {
+  const ids = new Set(stand.points.map((p) => p.cardId))
+  const used = cards.filter((card) => ids.has(card.id))
+  const pattern = usualPattern(used)
+  const usual = used.filter(
+    (card) => pattern !== null && card.series?.length && shotsOf(card) === pattern
+  )
+  return { used, usual, pattern }
+}
+
+/** je Position Treffer und Zahl, aufsteigend nach Position */
+function positionsOf(entries: readonly [number, boolean][]): SeriesPosition[] {
+  const map = new Map<number, SeriesPosition>()
+  for (const [series, hit] of entries) {
+    const entry = map.get(series) ?? { series, hits: 0, counted: 0 }
+    entry.counted++
+    if (hit) entry.hits++
+    map.set(series, entry)
+  }
+  return [...map.values()].sort((a, b) => a.series - b.series)
+}
+
+/** der Median einer Liste, die nicht leer ist */
+const medianOf = (list: readonly number[]) => median(list) as number
+
 const DAY_MS = 86_400_000
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`)
 
@@ -145,83 +169,68 @@ export function goalDetail(
   readings: readonly CardReading[],
   today: string
 ): GoalDetail {
-  const countedCards = new Set(stand.points.map((p) => p.cardId)).size
-  if (countedCards < MIN_CARDS) return { measure: "tooFew", cards: countedCards }
+  const counted = new Set(stand.points.map((p) => p.cardId)).size
+  if (counted < MIN_CARDS) return { measure: "tooFew", cards: counted }
+
   if (rule.measure === "card") {
-    const falls = readings.flatMap((r) =>
-      r.measure === "card" && r.fallAt !== null ? [r.fallAt] : []
-    )
-    const counted = new Set(stand.points.map((p) => p.cardId))
-    const used = cards.filter((card) => counted.has(card.id))
-    const pattern = usualPattern(used)
-    let tempo: Extract<GoalDetail, { measure: "card" }>["tempo"] = null
-    if (pattern && rule.shots) {
-      const values = group(
-        used
-          .filter((card) => card.series?.map((s) => s.shots).join(",") === pattern)
-          .flatMap((card) =>
-            card.series!.flatMap((s) => {
-              const value = s[rule.scoring]
-              return value === null ? [] : [[s.series, value] as [number, number]]
-            })
+    const missedPoints = stand.points.filter((p) => p.hit === false)
+    const missedIds = new Set(missedPoints.map((p) => p.cardId))
+    const { usual, pattern } = countedCards(stand, cards)
+    const shots = pattern?.split(",").map(Number) ?? []
+    const equal = shots.length > 1 && shots.every((s) => s === shots[0])
+    const soll = equal && rule.shots ? (rule.threshold * shots[0]) / rule.shots : null
+    const positions =
+      soll !== null && missedIds.size >= MIN_CARDS
+        ? positionsOf(
+            usual
+              .filter((card) => missedIds.has(card.id))
+              .flatMap((card) =>
+                card.series!.flatMap((s) => {
+                  const value = s[rule.scoring]
+                  return value === null
+                    ? []
+                    : [[s.series, value >= soll - 1e-9] as [number, boolean]]
+                })
+              )
           )
-      )
-      const seriesShots = Number(pattern.split(",")[0])
-      const equal = pattern.split(",").every((s) => Number(s) === seriesShots)
-      if (values.size && equal)
-        tempo = {
-          soll: (rule.threshold * seriesShots) / rule.shots,
-          positions: [...values].map(([series, list]) => ({
-            series,
-            value: meanOf(list),
-            counted: list.length,
-          })),
-          standout: worstByRank(values, true, meanOf),
-        }
-    }
+        : []
     return {
       measure: "card",
-      fall: falls.length
-        ? { shot: Math.round(median(falls) as number), basis: falls.length }
+      shortfall: missedPoints.length
+        ? {
+            value: medianOf(missedPoints.map((p) => rule.threshold - p.value)),
+            basis: missedPoints.length,
+          }
         : null,
-      tempo,
+      missed: missedIds.size,
+      counted,
+      soll,
+      positions,
+      standout: standoutByShares(positions),
     }
   }
 
-  if (rule.measure === "series") {
-    const missed = stand.points.filter((p) => p.hit === false)
-    const usual = usualCards(stand, cards)
-    const byPosition = new Map<number, { counted: number; misses: number }>()
-    for (const p of stand.points.filter((p) => usual.has(p.cardId))) {
-      const entry = byPosition.get(p.series as number) ?? { counted: 0, misses: 0 }
-      entry.counted++
-      if (p.hit === false) entry.misses++
-      byPosition.set(p.series as number, entry)
-    }
-    const positions = [...byPosition]
-      .sort((a, b) => a[0] - b[0])
-      .map(([series, { counted, misses }]) => ({ series, value: misses, counted }))
-    let standout: number | null = null
-    if (positions.length >= 2) {
-      const worst = [...positions].sort((a, b) => b.value / b.counted - a.value / a.counted)[0]
-      const rest = positions.filter((p) => p !== worst)
-      const restN = rest.reduce((s, p) => s + p.counted, 0)
-      const restMisses = rest.reduce((s, p) => s + p.value, 0)
-      if (worst.counted >= MIN_VALUES && restN >= MIN_VALUES) {
-        const test = compareShares(
-          { count: worst.value, n: worst.counted },
-          { count: restMisses, n: restN }
-        )
-        if (test && test.diff > 0 && test.p < ALPHA / positions.length) standout = worst.series
+  if (rule.measure === "series" || rule.measure === "spread") {
+    const { usual } = countedCards(stand, cards)
+    const usualIds = new Set(usual.map((card) => card.id))
+    const positions = positionsOf(
+      stand.points
+        .filter((p) => usualIds.has(p.cardId))
+        .map((p) => [p.series as number, p.hit === true] as [number, boolean])
+    )
+    const standout = standoutByShares(positions)
+    if (rule.measure === "spread")
+      return {
+        measure: "spread",
+        median: stand.points.length ? medianOf(stand.points.map((p) => p.value)) : null,
+        positions,
+        standout,
       }
-    }
+    const missed = stand.points.filter((p) => p.hit === false)
     return {
       measure: "series",
       shortfall: missed.length
-        ? {
-            value: median(missed.map((p) => rule.threshold - p.value)) as number,
-            basis: missed.length,
-          }
+        ? { value: medianOf(missed.map((p) => rule.threshold - p.value)), basis: missed.length }
         : null,
       positions,
       standout,
@@ -233,48 +242,46 @@ export function goalDetail(
     for (const r of [...readings].reverse())
       if (r.measure === "shot" && r.longest !== null && (!longest || r.longest > longest.run))
         longest = { run: r.longest, day: r.day }
-    const perCard = pointsByCard(stand).map((points) => ({
-      day: points[0].day,
-      misses: (points[0].n ?? 0) - (points[0].count ?? 0),
-    }))
+    const goalTenths = Math.round(rule.threshold * 10)
+    const { usual } = countedCards(stand, cards)
+    // je Scheibe und Position der Anteil der Schüsse ab der Messlatte, aus der Folge der Schüsse
+    const entries: [number, boolean][] = []
+    const shares = new Map<number, number[]>()
+    for (const card of usual) {
+      const sequence = card.sequence?.[rule.scoring]
+      const total = card.series!.reduce((s, series) => s + series.shots, 0)
+      if (!sequence || sequence.length !== total) continue
+      let at = 0
+      for (const series of card.series!) {
+        const values = sequence.slice(at, at + series.shots)
+        at += series.shots
+        const hits = values.filter((v) => v >= goalTenths).length
+        for (const v of values) entries.push([series.series, v >= goalTenths])
+        const list = shares.get(series.series)
+        if (list) list.push(hits / values.length)
+        else shares.set(series.series, [hits / values.length])
+      }
+    }
+    const perCard = stand.points.map((p) => (p.n ?? 0) - (p.count ?? 0))
     return {
       measure: "shot",
+      misses: perCard.length ? medianOf(perCard) : null,
       longest,
-      misses: perCard.length ? (median(perCard.map((c) => c.misses)) as number) : null,
-      recent: perCard.slice(-RECENT_CARDS).reverse(),
-    }
-  }
-
-  if (rule.measure === "spread") {
-    const usual = usualCards(stand, cards)
-    const values = group(
-      stand.points
-        .filter((p) => usual.has(p.cardId))
-        .map((p) => [p.series as number, p.value] as [number, number])
-    )
-    const medianOf = (list: readonly number[]) => median(list) as number
-    return {
-      measure: "spread",
-      median: stand.points.length ? medianOf(stand.points.map((p) => p.value)) : null,
-      positions: [...values].map(([series, list]) => ({
-        series,
-        value: medianOf(list),
-        counted: list.length,
-      })),
-      standout: worstByRank(values, false, medianOf),
+      positions: positionsOf(entries),
+      standout: standoutByCards(shares),
     }
   }
 
   // Schnitt: Tempo der Scheiben bisher, je Woche seit Beginn (mindestens eine Woche)
-  const counted = stand.points.length
+  const n = stand.points.length
   let needed: Extract<GoalDetail, { measure: "average" }>["needed"] = null
-  if (rule.to !== null && rule.to > today && counted) {
+  if (rule.to !== null && rule.to > today && n) {
     const weeksSoFar = Math.max(1, (dayMs(today) - dayMs(rule.from) + DAY_MS) / (7 * DAY_MS))
     const weeksLeft = (dayMs(rule.to) - dayMs(today)) / (7 * DAY_MS)
-    const remaining = Math.round((counted / weeksSoFar) * weeksLeft)
+    const remaining = Math.round((n / weeksSoFar) * weeksLeft)
     if (remaining >= 1) {
       const sum = stand.points.reduce((s, p) => s + p.value, 0)
-      const value = (rule.threshold * (counted + remaining) - sum) / remaining
+      const value = (rule.threshold * (n + remaining) - sum) / remaining
       const max = rule.shots ? (rule.shots * MAX_TENTHS[rule.scoring]) / 10 : null
       needed = { value, remaining, reachable: max === null || value <= max }
     }

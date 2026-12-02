@@ -4,7 +4,7 @@
 
 import { countWord, formatValue, percentText, ringsText } from "@vereinsheim/shot-ui/format"
 
-import type { GoalDetail } from "./detail"
+import type { GoalDetail, SeriesPosition } from "./detail"
 import {
   LAST_EVENINGS,
   MIN_CARDS,
@@ -33,16 +33,17 @@ const mm = (value: number) => formatValue(value, 2)
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 const cardsWord = (n: number) => plural(n, "Scheibe", "Scheiben")
 
-/** eine Zeile unter „Woran es hängt“ mit Balken: gegen eine Mittellinie (−1 … 1) oder von links (0 … 1) mit Linie */
+/**
+ * eine Zeile unter „Woran es hängt“: je Serie, wie oft sie die Messlatte geschafft hat („9× ≥ 87“) und wie oft nicht
+ * („14× < 87“); der Balken teilt sich im selben Verhältnis, `spoken` ist der Satz für Screenreader
+ */
 export interface DetailRow {
   label: string
-  text: string
-  ok: boolean
-  bar:
-    | { type: "diverge"; value: number }
-    | { type: "fill"; value: number; mark: number | null }
-    /** geteilt: der Anteil, der die Messlatte erreicht, links in Gold, der Rest leise */
-    | { type: "split"; value: number }
+  hits: number
+  misses: number
+  yes: string
+  no: string
+  spoken: string
 }
 
 export interface DetailView {
@@ -51,14 +52,40 @@ export interface DetailView {
   rowsTitle: string | null
   rows: DetailRow[]
   after: string | null
-  note: string | null
 }
 
-const NO_STANDOUT = "Keine Serie fällt klar heraus."
+export const NO_STANDOUT = "Noch fällt keine Serie klar heraus."
 
 /** der Satz, solange zu wenige Scheiben zählen */
 export const tooFewDetail = (cards: number) =>
   `Ab ${countWord(MIN_CARDS)} Scheiben steht hier, woran es hängt. Bisher ${cards}.`
+
+/** eine Zahl ohne Nachkommastellen, wenn sie ganz ist, sonst mit einer */
+const short = (value: number) => (Number.isInteger(value) ? String(value) : formatValue(value, 1))
+
+/** „5 Ringe“, bei ganzen Ringen auf einer Hälfte (Median zweier Mitten) „2 bis 3 Ringe“ */
+const ringsBig = (value: number, scoring: GoalScoring) =>
+  scoring === "rings" && !Number.isInteger(value)
+    ? `${Math.floor(value)} bis ${ringsText(Math.ceil(value), 0)}`
+    : ringsText(value, scoring === "decimal" ? 1 : 0)
+
+function rowsOf(
+  positions: readonly SeriesPosition[],
+  yes: string,
+  no: string,
+  unit: [string, string],
+  spokenYes: string,
+  spokenNo: string
+): DetailRow[] {
+  return positions.map((p) => ({
+    label: `S${p.series}`,
+    hits: p.hits,
+    misses: p.counted - p.hits,
+    yes: `${p.hits}× ${yes}`,
+    no: `${p.counted - p.hits}× ${no}`,
+    spoken: `Serie ${p.series}: ${p.hits} ${plural(p.hits, ...unit)} ${spokenYes}, ${p.counted - p.hits} ${spokenNo}`,
+  }))
+}
 
 /** der Kasten „Woran es hängt“ in Sätzen und Zeilen */
 export function detailView(
@@ -66,81 +93,62 @@ export function detailView(
   detail: GoalDetail,
   dayText: (day: string) => string
 ): DetailView {
-  const empty: DetailView = {
-    big: null,
-    lines: [],
-    rowsTitle: null,
-    rows: [],
-    after: null,
-    note: null,
-  }
+  const empty: DetailView = { big: null, lines: [], rowsTitle: null, rows: [], after: null }
   const threshold = ruleThresholdText(rule)
   if (detail.measure === "tooFew") return { ...empty, lines: [tooFewDetail(detail.cards)] }
+
   if (detail.measure === "card") {
     const view = { ...empty }
-    if (detail.fall) {
+    if (detail.shortfall) {
       view.big = {
-        value: `Schuss ${detail.fall.shot}`,
-        caption: "ab da meist nicht mehr zu schaffen",
+        value: ringsBig(detail.shortfall.value, rule.scoring),
+        caption: `fehlen einer Scheibe unter ${threshold} meist`,
       }
-      view.lines = [
-        `Danach hätten auch lauter ${rule.scoring === "decimal" ? "10,9" : "Zehnen"} nicht mehr gereicht.`,
-      ]
-      view.note = `„Schuss ${detail.fall.shot}“ aus ${detail.fall.basis} verfehlten ${cardsWord(detail.fall.basis)} mit Reihenfolge der Schüsse`
-    }
-    if (detail.tempo) {
-      const { soll, positions, standout } = detail.tempo
-      const diffs = positions.map((p) => p.value - soll)
-      const scale = Math.max(2, ...diffs.map(Math.abs))
-      view.rowsTitle = `Jede Serie gegen ${formatValue(soll, 1)}, das Tempo für ${threshold}`
-      view.rows = positions.map((p, i) => {
-        const diff = diffs[i]
-        const gap = formatValue(Math.abs(diff), 1)
-        return {
-          label: `S${p.series}`,
-          text: `${formatValue(p.value, 1)} · ${gap === "0,0" ? "genau im Tempo" : `${gap} ${diff < 0 ? "darunter" : "drüber"}`}`,
-          ok: diff >= 0,
-          bar: { type: "diverge", value: diff / scale },
-        }
-      })
-      view.after =
-        standout !== null
-          ? `Serie ${standout} liegt klar unter den übrigen.`
-          : diffs.every((d) => d < 0)
-            ? `Jede Serie liegt unter dem Tempo. ${NO_STANDOUT}`
-            : diffs.every((d) => d >= 0)
-              ? "Jede Serie liegt im Tempo oder darüber."
-              : NO_STANDOUT
+      view.lines = [`${detail.missed} von ${detail.counted} Scheiben unter ${threshold}.`]
+    } else view.lines = [`Bisher hat jede Scheibe ${threshold} erreicht.`]
+    if (detail.soll !== null && detail.missed > 0) {
+      const soll = short(detail.soll)
+      if (detail.positions.length) {
+        view.rowsTitle = `Für ${threshold} braucht jede Serie ${soll}. In den ${detail.missed} ${cardsWord(detail.missed)} darunter:`
+        view.rows = rowsOf(
+          detail.positions,
+          `≥ ${soll}`,
+          `< ${soll}`,
+          ["Serie", "Serien"],
+          `ab ${soll}`,
+          "darunter"
+        )
+        view.after =
+          detail.standout !== null
+            ? `Serie ${detail.standout} bleibt klar öfter unter ${soll} als die übrigen.`
+            : NO_STANDOUT
+      } else
+        view.after = `Ab ${countWord(MIN_CARDS)} Scheiben unter ${threshold} steht hier, welche Serie fehlt. Bisher ${detail.missed}.`
     }
     return view
   }
 
   if (detail.measure === "series") {
     const view = { ...empty }
-    if (detail.shortfall) {
-      const v = detail.shortfall.value
+    if (detail.shortfall)
       view.big = {
-        // ganze Ringe: der Median zweier Mitten liegt auf einer Hälfte, gezeigt als „2 bis 3 Ringe“
-        value:
-          rule.scoring === "rings" && !Number.isInteger(v)
-            ? `${Math.floor(v)} bis ${ringsText(Math.ceil(v), 0)}`
-            : ringsText(v, rule.scoring === "decimal" ? 1 : 0),
+        value: ringsBig(detail.shortfall.value, rule.scoring),
         caption: `fehlen einer Serie unter ${threshold} meist`,
       }
-    } else if (detail.positions.length) {
-      view.lines = [`Bisher hat jede Serie ${threshold} erreicht.`]
-    }
+    else if (detail.positions.length) view.lines = [`Bisher hat jede Serie ${threshold} erreicht.`]
     if (detail.positions.length) {
       view.rowsTitle = `Wie oft jede Serie ${threshold} schafft`
-      view.rows = detail.positions.map((p) => ({
-        label: `S${p.series}`,
-        text: `${p.counted - p.value} ab ${threshold} · ${p.value} darunter`,
-        ok: p.value === 0,
-        bar: { type: "split", value: p.counted ? (p.counted - p.value) / p.counted : 0 },
-      }))
+      view.rows = rowsOf(
+        detail.positions,
+        `≥ ${threshold}`,
+        `< ${threshold}`,
+        ["Mal", "Mal"],
+        `ab ${threshold}`,
+        "darunter"
+      )
       view.after =
         detail.standout !== null
-          ? `Serie ${detail.standout} bleibt klar öfter darunter als die übrigen.`
+          ? `Serie ${detail.standout} bleibt klar öfter unter ${threshold} als die übrigen.`
           : NO_STANDOUT
     }
     return view
@@ -148,33 +156,40 @@ export function detailView(
 
   if (detail.measure === "shot") {
     const view = { ...empty }
+    if (detail.misses !== null) {
+      const m = detail.misses
+      if (m === 0) view.lines.push(`Auf einer Scheibe liegt meist kein Schuss unter ${threshold}.`)
+      else
+        view.big = {
+          // der Median zweier Mitten liegt auf einer Hälfte, und einen halben Schuss gibt es nicht
+          value: Number.isInteger(m)
+            ? `${m} ${plural(m, "Schuss", "Schüsse")}`
+            : `${Math.floor(m)} bis ${Math.ceil(m)} Schüsse`,
+          caption: `unter ${threshold} auf einer Scheibe meist`,
+        }
+    }
     if (detail.longest) {
-      view.big = {
-        value: String(detail.longest.run),
-        caption: `${plural(detail.longest.run, "Schuss", "Schüsse")} am Stück ab ${threshold}, deine längste Folge`,
-      }
       const on = dayText(detail.longest.day)
-      view.lines.push(`Geschafft am ${on}${on.endsWith(".") ? "" : "."}`)
-    } else if (detail.recent.length) {
-      view.lines.push("Für die längste Folge fehlt die Reihenfolge der Schüsse.")
-    }
-    if (detail.misses !== null)
       view.lines.push(
-        // der Median zweier Mitten liegt auf einer Hälfte, und einen halben Schuss gibt es nicht
-        Number.isInteger(detail.misses)
-          ? `Auf einer Scheibe ${plural(detail.misses, "ist", "sind")} meist ${detail.misses} ${plural(detail.misses, "Schuss", "Schüsse")} unter ${threshold}.`
-          : `Auf einer Scheibe sind meist ${Math.floor(detail.misses)} bis ${Math.ceil(detail.misses)} Schüsse unter ${threshold}.`
+        `Längste Folge ab ${threshold}: ${detail.longest.run} ${plural(detail.longest.run, "Schuss", "Schüsse")} am ${on}${on.endsWith(".") ? "" : "."}`
       )
-    if (detail.recent.length) {
-      const max = Math.max(1, ...detail.recent.map((r) => r.misses))
-      view.rowsTitle = `Schüsse unter ${threshold} je Scheibe`
-      view.rows = detail.recent.map((r) => ({
-        label: dayText(r.day),
-        text: String(r.misses),
-        ok: r.misses === 0,
-        bar: { type: "fill", value: r.misses / max, mark: null },
-      }))
     }
+    if (detail.positions.length) {
+      view.rowsTitle = `Wie oft ein Schuss ${threshold} schafft, je Serie`
+      view.rows = rowsOf(
+        detail.positions,
+        `≥ ${threshold}`,
+        `< ${threshold}`,
+        ["Schuss", "Schüsse"],
+        `ab ${threshold}`,
+        "darunter"
+      )
+      view.after =
+        detail.standout !== null
+          ? `In Serie ${detail.standout} liegen klar öfter Schüsse unter ${threshold} als in den übrigen.`
+          : NO_STANDOUT
+    } else
+      view.lines.push("Für die Serien und die längste Folge fehlt die Reihenfolge der Schüsse.")
     return view
   }
 
@@ -185,24 +200,26 @@ export function detailView(
       view.big = { value: `${mm(detail.median)} mm`, caption: "streut eine Serie bei dir üblich" }
       view.lines = [
         gap > 0
-          ? `Für das Ziel muss die übliche Streuung um ${mm(gap)} mm kleiner werden.`
+          ? `Für das Ziel muss sie um ${mm(gap)} mm kleiner werden.`
           : gap < 0
-            ? `Die übliche Streuung liegt ${mm(-gap)} mm unter der Messlatte.`
-            : "Die übliche Streuung liegt genau auf der Messlatte.",
+            ? `Das liegt ${mm(-gap)} mm unter der Messlatte.`
+            : "Das liegt genau auf der Messlatte.",
       ]
     }
     if (detail.positions.length) {
-      const top = Math.max(rule.threshold, ...detail.positions.map((p) => p.value)) * 1.15
-      view.rowsTitle = `Übliche Streuung jeder Serie, Linie bei ${threshold}`
-      view.rows = detail.positions.map((p) => ({
-        label: `S${p.series}`,
-        text: `${mm(p.value)} mm`,
-        ok: p.value <= rule.threshold,
-        bar: { type: "fill", value: p.value / top, mark: rule.threshold / top },
-      }))
+      const limit = `${short(rule.threshold)} mm`
+      view.rowsTitle = `Wie oft jede Serie ${limit} schafft`
+      view.rows = rowsOf(
+        detail.positions,
+        `≤ ${limit}`,
+        `> ${limit}`,
+        ["Mal", "Mal"],
+        `bis ${limit}`,
+        "darüber"
+      )
       view.after =
         detail.standout !== null
-          ? `Serie ${detail.standout} streut klar mehr als die übrigen.`
+          ? `Serie ${detail.standout} bleibt klar öfter über ${limit} als die übrigen.`
           : NO_STANDOUT
     }
     return view
@@ -343,74 +360,76 @@ export function practiceView(
   return { tiles, verdict, reason: null, notCounting }
 }
 
-export interface ReadingView {
-  value: string
-  parts: { text: string; hit: boolean }[]
-  extra: string | null
-  chips: { text: string; hit: boolean }[] | null
+/** ein Wert als Pille: Gold, wenn er die Messlatte schafft; `hit` null zeigt ihn ohne Pille */
+export interface ReadingPill {
+  text: string
+  hit: boolean | null
 }
+
+export interface ReadingView {
+  /** das Ergebnis der Scheibe (bei „jeder Schuss“: Schüsse ab der Messlatte von allen) */
+  total: ReadingPill
+  /** je Serie ein Wert gegen die Messlatte; null ohne Serien */
+  chips: { text: string; hit: boolean }[] | null
+  /** was die Scheibe mit dem Schnitt gemacht hat */
+  note: string | null
+}
+
+const EFFECT = { up: "hebt den Schnitt", hold: "hält den Schnitt", down: "senkt den Schnitt" }
 
 /** die Zeile einer Scheibe unter „Die letzten Scheiben“ */
 export function readingView(rule: GoalRule, reading: CardReading): ReadingView {
-  if (reading.measure === "card") {
-    const parts: ReadingView["parts"] = []
-    let extra: string | null = null
-    const tempo = (tenths: number) => valueText(tenths / 10, rule.scoring)
-    // gezeigt nur, wenn der Rückstand in der Wertung der Anzeige mehr als 0 ist (Zehntel: „0,0“)
-    const behind =
-      reading.behind && rounded(reading.behind.tenths / 10, rule.scoring) > 0
-        ? reading.behind
-        : null
-    if (reading.margin >= 0) {
-      parts.push({
-        text:
-          reading.margin === 0
-            ? "genau erreicht"
-            : `erreicht, ${valueText(reading.margin, rule.scoring)} drüber`,
-        hit: true,
-      })
-      if (behind)
-        extra = `bei Schuss ${behind.at} am knappsten, ${tempo(behind.tenths)} hinter dem Tempo`
-    } else {
-      parts.push({ text: `${valueText(-reading.margin, rule.scoring)} darunter`, hit: false })
-      if (reading.fallAt !== null)
-        parts.push({ text: `ab Schuss ${reading.fallAt} nicht mehr zu schaffen`, hit: false })
-      if (!reading.order) extra = "Reihenfolge der Schüsse fehlt, deshalb kein „ab Schuss“"
-      else if (behind)
-        extra = `bei Schuss ${behind.at} schon ${tempo(behind.tenths)} hinter dem Tempo`
+  const value = (v: number) => valueText(v, rule.scoring)
+  if (reading.measure === "card")
+    return {
+      total: { text: value(reading.total), hit: reading.margin >= 0 },
+      chips: reading.series?.map((s) => ({ text: value(s.value), hit: s.hit })) ?? null,
+      note: null,
     }
-    return { value: valueText(reading.total, rule.scoring), parts, extra, chips: null }
-  }
+  if (reading.measure === "average")
+    return {
+      total: { text: value(reading.total), hit: reading.total >= rule.threshold },
+      chips: null,
+      note: reading.effect === null ? "erste Scheibe" : EFFECT[reading.effect],
+    }
   if (reading.measure === "shot")
     return {
-      value: `${reading.count} von ${reading.n}`,
-      parts:
-        reading.longest === null ? [] : [{ text: `längste Folge ${reading.longest}`, hit: false }],
-      extra: null,
-      chips: null,
+      total: { text: `${reading.count} von ${reading.n}`, hit: null },
+      // eine einzige Serie wiederholte nur das Ergebnis
+      chips:
+        reading.series && reading.series.length > 1
+          ? reading.series.map((s) => ({ text: `${s.hits}/${s.shots}`, hit: s.hits === s.shots }))
+          : null,
+      note: null,
     }
-  if (reading.measure === "average") {
-    const effect = {
-      up: { text: "hebt den Schnitt", hit: true },
-      hold: { text: "hält den Schnitt", hit: false },
-      down: { text: "senkt den Schnitt", hit: false },
-    }
-    return {
-      value: valueText(reading.total, rule.scoring),
-      parts: [
-        reading.effect === null ? { text: "erste Scheibe", hit: false } : effect[reading.effect],
-      ],
-      extra: null,
-      chips: null,
-    }
-  }
+  // eine Streuung, die auf eine Stelle gerundet wie die Messlatte aussieht, mit zwei Stellen
+  const spread = (v: number) =>
+    formatValue(v, 1) === formatValue(rule.threshold, 1) ? mm(v) : formatValue(v, 1)
   return {
-    value: `${reading.hits} von ${reading.counted}`,
-    parts: [],
-    extra: null,
+    total: { text: reading.total === null ? "–" : value(reading.total), hit: null },
     chips: reading.values.map((v) => ({
-      text: reading.measure === "spread" ? mm(v.value) : valueText(v.value, rule.scoring),
+      text: reading.measure === "spread" ? spread(v.value) : value(v.value),
       hit: v.hit,
     })),
+    note: null,
   }
+}
+
+/** die Erklärung unter „Die letzten Scheiben“: wogegen die Pillen stehen */
+export function readingLegend(rule: GoalRule, readings: readonly CardReading[]): string {
+  const threshold = ruleThresholdText(rule)
+  const gold = "Gold heißt geschafft."
+  if (rule.measure === "card") {
+    const soll = readings.find(
+      (r): r is Extract<CardReading, { measure: "card" }> =>
+        r.measure === "card" && r.series !== null
+    )?.soll
+    return soll == null
+      ? `Ergebnis gegen ${threshold}. ${gold}`
+      : `Ergebnis gegen ${threshold}, dann jede Serie gegen ${short(soll)}. ${gold}`
+  }
+  if (rule.measure === "average") return `Ergebnis gegen ${threshold}. ${gold}`
+  if (rule.measure === "series") return `Ergebnis, dann jede Serie gegen ${threshold}. ${gold}`
+  if (rule.measure === "shot") return `Schüsse ab ${threshold} von allen, dann je Serie. ${gold}`
+  return `Ergebnis, dann die Streuung jeder Serie in mm, Messlatte ${short(rule.threshold)} mm. ${gold}`
 }

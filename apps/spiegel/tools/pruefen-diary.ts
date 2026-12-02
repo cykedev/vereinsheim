@@ -1038,6 +1038,19 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
       ),
       await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )
+    check(
+      // jede Zeile sagt in Zeichen, wie oft die Serie die Messlatte hält und wie oft nicht, und hat einen Satz zum Vorlesen
+      "Geübt: die Zeilen in „Woran es hängt“ zählen je Serie „≤“ und „>“, mit Text für Screenreader",
+      await page.ev<boolean>(
+        `$$("[data-goal-detail-row]").every((row) => /^S\\d+\\d+× ≤ [\\d,]+ mm · \\d+× > [\\d,]+ mm/.test(txt(row)) && /^Serie \\d+: /.test(txt($(".sr-only", row))))`
+      ),
+      await page.ev<string>(`$$("[data-goal-detail-row]").map(txt).join(" | ")`)
+    )
+    check(
+      "Geübt: „Die letzten Scheiben“ erklärt, wogegen die Pillen stehen",
+      await page.ev<boolean>(`/Gold heißt geschafft\\./.test(txt($("[data-goal-cards-legend]")))`),
+      await page.ev<string>(`txt($("[data-goal-cards]"))`)
+    )
   } else check("Geübt: das neue Ziel steht im Blatt der Scheibe zur Wahl", false)
 
   await page.goto(`${base}${entryPath}`)

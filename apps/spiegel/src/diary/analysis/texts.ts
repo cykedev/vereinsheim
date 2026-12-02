@@ -221,12 +221,14 @@ export const ANALYSIS_HELP = {
     minimum:
       "Ein Urteil gibt es ab 5 Serien auf jeder Seite. Erwartet und geschossen sowie vorher und nachher zeigen nur Zahlen.",
   },
-  goalReach: {
-    title: "Ab wann nicht mehr zu schaffen",
-    what: "Hier siehst du, ab welchem Schuss eine Scheibe das Ziel nicht mehr erreichen konnte. Ab diesem Schuss hätten auch lauter Zehnen nicht mehr gereicht.",
-    read: "Die große Zahl ist der mittlere dieser Schüsse über deine verfehlten Scheiben. Das Tempo ist das Ziel geteilt durch die Schüsse, für 350 auf 40 Schuss also 8,75 je Schuss. Unter jeder Scheibe steht, wann du am weitesten dahinter lagst. So siehst du, ob ein schwacher Start oder ein schwaches Ende kostet.",
+  goalDetail: {
+    title: "Woran es hängt",
+    what: "Hier siehst du, wie weit du vom Ziel entfernt bist und welche Serie es dir schwer macht.",
+    read: "Die große Zahl sagt, wie viel meist fehlt. „Meist“ heißt: die Hälfte deiner Scheiben oder Serien liegt näher dran, die andere Hälfte weiter weg. Darunter steht je Serie, wie oft sie die Messlatte geschafft hat (gold) und wie oft nicht. Bei einem Ziel für die ganze Scheibe zählen nur die Scheiben unter dem Ziel, und jede Serie steht gegen ihr Soll: das Ziel geteilt durch die Zahl der Serien, für 340 auf vier Serien also 85.",
     caution:
-      "Dafür braucht Spiegel die Schüsse in ihrer Reihenfolge. Eingetragene Scheiben ohne einzelne Schüsse zählen hier nicht.",
+      "Eine Serie nennt Spiegel nur, wenn sie klar öfter danebenliegt als die übrigen, also kaum durch Zufall. Sonst steht „Noch fällt keine Serie klar heraus“, auch wenn die Balken etwas verschieden sind.",
+    minimum:
+      "Die Seite sagt etwas ab 5 Scheiben. Die Serien eines Ziels für die ganze Scheibe stehen ab 5 Scheiben unter dem Ziel da. Ohne die Schüsse in ihrer Reihenfolge fehlen bei „Jeder Schuss“ die Serien.",
   },
   goalJudgement: {
     title: "Wie ein Urteil entsteht",

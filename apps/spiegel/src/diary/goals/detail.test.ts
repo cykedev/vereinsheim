@@ -43,27 +43,24 @@ const detail = (r: GoalRule, cards: GoalCard[], today = "2026-10-31") => {
   return goalDetail(r, stand, cards, cardReadings(r, stand, cards, new Set()), today)
 }
 
-/** `count` Scheiben, Serie 3 je nach `gap` schwächer als die übrigen; die übrigen streuen um 88 */
-const tempoCards = (gap: number, count = 8) =>
-  Array.from({ length: count }, (_, i) => i).map((i) => {
-    const s = [88 + (i % 3) - 1, 88 - (i % 2), 88 - gap + (i % 2), 88 + (i % 2)]
-    return card((i % 28) + 1, { rings: s.reduce((a, b) => a + b, 0), series: fourSeries(s) })
+/** eine Scheibe aus vier Serien zu zehn, Ergebnis ihre Summe */
+const seriesCard = (day: number, s: (number | null)[], sigma?: number[]) =>
+  card(day, {
+    rings: s.every((v) => v !== null) ? (s as number[]).reduce((a, b) => a + b, 0) : null,
+    series: s.map((r, i) => ({
+      series: i + 1,
+      shots: 10,
+      rings: r,
+      decimal: null,
+      sigmaMm: sigma?.[i] ?? 10,
+    })),
   })
 
+const hits = (d: { positions: { series: number; hits: number; counted: number }[] }) =>
+  d.positions.map((p) => [p.series, p.hits, p.counted])
+
 describe("goalDetail: Scheibe", () => {
-  it("Median von „ab Schuss“ über die verfehlten Scheiben mit Folge", () => {
-    // 40 Schuss, je Schuss 8: nach k Schuss 8k + (40 − k) × 10 < 350 ab k = 26
-    const seq = (value: number) => ({ rings: Array(40).fill(value), decimal: null })
-    const cards = [
-      card(1, { rings: 320, sequence: seq(80) }),
-      card(2, { rings: 360, sequence: seq(90) }),
-      card(3, { rings: 345 }),
-      card(4, { rings: 352 }),
-      card(5, { rings: 355 }),
-    ]
-    const d = detail(rule(), cards)
-    expect(d).toMatchObject({ measure: "card", fall: { shot: 26, basis: 1 } })
-  })
+  const r340 = rule({ threshold: 340 })
 
   it("unter fünf gezählten Scheiben liest die Seite noch nichts heraus", () => {
     const cards = [1, 2, 3, 4].map((day) => card(day, { rings: 340 }))
@@ -71,41 +68,82 @@ describe("goalDetail: Scheibe", () => {
     expect(detail(rule(), [...cards, card(5, { rings: 345 })]).measure).toBe("card")
   })
 
-  it("das Tempo je Serie ist ein Viertel des Ziels; eine klar schwächere Serie wird genannt", () => {
-    const d = detail(rule(), tempoCards(6))
+  it("wie viel einer verfehlten Scheibe meist fehlt; je Serie nur über die verfehlten, gegen das Soll", () => {
+    const cards = [
+      // verfehlt: Serie 3 jedes Mal unter 85, die übrigen darüber
+      ...[1, 2, 3, 4, 5, 6].map((day) => seriesCard(day, [86, 86, 80 + (day % 2), 86])),
+      // erreicht: zählen für die Zeilen nicht, auch wenn Serie 3 hier unter 85 bleibt
+      seriesCard(7, [90, 90, 84, 90]),
+      seriesCard(8, [90, 90, 84, 90]),
+    ]
+    const d = detail(r340, cards)
     if (d.measure !== "card") throw new Error(d.measure)
-    expect(d.tempo?.soll).toBe(87.5)
-    expect(d.tempo?.positions.map((p) => p.series)).toEqual([1, 2, 3, 4])
-    expect(d.tempo?.standout).toBe(3)
+    // fehlend: dreimal 2 (338), dreimal 1 (339) → Median 1,5
+    expect(d.shortfall).toEqual({ value: 1.5, basis: 6 })
+    expect([d.missed, d.counted, d.soll]).toEqual([6, 8, 85])
+    expect(hits(d)).toEqual([
+      [1, 6, 6],
+      [2, 6, 6],
+      [3, 0, 6],
+      [4, 6, 6],
+    ])
+    expect(d.standout).toBe(3)
   })
 
-  it("eine knapp schwächere Serie wird nicht genannt, auch wenn sie allein unter 0,05 läge", () => {
-    // 16 gegen 48 Werte, p etwa 0,03: unter 0,05, aber über 0,05 ÷ 4 Positionen
-    const d = detail(rule(), tempoCards(1, 16))
-    expect(d.measure === "card" && d.tempo?.standout).toBeNull()
+  it("eine Serie, die nur etwas öfter fehlt, wird nicht genannt", () => {
+    // Serie 3 viermal unter 85, Serie 1 dreimal: p etwa 0,02, unter 0,05, aber über 0,05 ÷ 4 Positionen
+    const s3 = [80, 80, 80, 80, 85, 85]
+    const s1 = [80, 85, 85, 85, 80, 80]
+    const cards = s3.map((v, i) => seriesCard(i + 1, [s1[i], 85, v, 85]))
+    const d = detail(r340, cards)
+    if (d.measure !== "card") throw new Error(d.measure)
+    expect(d.missed).toBe(6)
+    expect(d.positions[2]).toEqual({ series: 3, hits: 2, counted: 6 })
+    expect(d.standout).toBeNull()
   })
 
-  it("drückt ein Ausreißer das Mittel, liegt die Serie im Rang aber höher, wird sie nicht genannt", () => {
-    // Serie 3 meist 95, einmal 0: im Mittel die schwächste, im Rang klar über den übrigen um 88
-    const cards = Array.from({ length: 9 }, (_, i) => {
-      const s = [87 + (i % 3), 88 + (i % 2), i === 8 ? 0 : 95, 89 - (i % 3)]
-      return card(i + 1, { rings: s.reduce((a, b) => a + b, 0), series: fourSeries(s) })
-    })
-    const d = detail(rule(), cards)
-    if (d.measure !== "card") throw new Error(d.measure)
-    expect(d.tempo?.positions[2].value).toBeLessThan(d.tempo!.positions[0].value)
-    expect(d.tempo?.standout).toBeNull()
+  it("unter fünf verfehlten Scheiben keine Zeilen, die Zahl steht trotzdem da", () => {
+    const cards = [
+      ...[1, 2].map((day) => seriesCard(day, [86, 86, 80, 86])),
+      ...[3, 4, 5, 6].map((day) => seriesCard(day, [90, 90, 90, 90])),
+    ]
+    const d = detail(r340, cards)
+    expect(d).toMatchObject({ measure: "card", missed: 2, soll: 85, positions: [], standout: null })
+    expect(d.measure === "card" && d.shortfall?.value).toBe(2)
+  })
+
+  it("alles erreicht: keine Zahl, keine Zeilen; nichts erreicht: jede Scheibe zählt für die Zeilen", () => {
+    const all = [1, 2, 3, 4, 5].map((day) => seriesCard(day, [90, 90, 90, 90]))
+    expect(detail(r340, all)).toMatchObject({ shortfall: null, missed: 0, positions: [] })
+    const none = [1, 2, 3, 4, 5].map((day) => seriesCard(day, [84, 84, 84, 84]))
+    const d = detail(r340, none)
+    expect(d).toMatchObject({ missed: 5, counted: 5, shortfall: { value: 4, basis: 5 } })
+    expect(d.measure === "card" && hits(d)).toEqual([
+      [1, 0, 5],
+      [2, 0, 5],
+      [3, 0, 5],
+      [4, 0, 5],
+    ])
+  })
+
+  it("Scheiben aus Summen ohne Serien: kein Soll, keine Zeilen", () => {
+    const cards = [1, 2, 3, 4, 5, 6].map((day) => card(day, { rings: 330 }))
+    expect(detail(r340, cards)).toMatchObject({ missed: 6, soll: null, positions: [] })
   })
 
   it("nur Scheiben mit der üblichen Form der Serien zählen je Position", () => {
-    const cards = [...tempoCards(0), card(20, { rings: 350, series: fourSeries([80, 90, 90]) })]
-    const d = detail(rule(), cards)
-    expect(d.measure === "card" && d.tempo?.positions.map((p) => p.counted)).toEqual([8, 8, 8, 8])
+    const cards = [
+      ...[1, 2, 3, 4, 5].map((day) => seriesCard(day, [84, 84, 84, 84])),
+      card(9, { rings: 330, series: fourSeries([110, 110, 110]) }),
+    ]
+    const d = detail(r340, cards)
+    expect(d).toMatchObject({ missed: 6 })
+    expect(d.measure === "card" && d.positions.map((p) => p.counted)).toEqual([5, 5, 5, 5])
   })
 })
 
 describe("goalDetail: Serie und Streuung", () => {
-  it("Serie: wie viel einer verfehlten Serie fehlt und wie oft jede Position darunter bleibt", () => {
+  it("Serie: wie viel einer verfehlten Serie fehlt und wie oft jede Position die Messlatte schafft", () => {
     const cards = [1, 2, 3, 4, 5, 6].map((i) =>
       card(i, { series: fourSeries([85, 89, i < 4 ? 87 : 90, 86]) })
     )
@@ -113,26 +151,45 @@ describe("goalDetail: Serie und Streuung", () => {
     if (d.measure !== "series") throw new Error(d.measure)
     // fehlende Ringe: sechsmal 3, dreimal 1, sechsmal 2 → Median 2
     expect(d.shortfall).toEqual({ value: 2, basis: 15 })
-    expect(d.positions.map((p) => [p.series, p.value, p.counted])).toEqual([
-      [1, 6, 6],
-      [2, 0, 6],
+    expect(hits(d)).toEqual([
+      [1, 0, 6],
+      [2, 6, 6],
       [3, 3, 6],
-      [4, 6, 6],
+      [4, 0, 6],
     ])
     // Serie 1 und 4 bleiben gleich oft darunter: keine sticht heraus
     expect(d.standout).toBeNull()
   })
 
-  it("Streuung: Median σ und je Position, eine klar breitere Serie wird genannt", () => {
+  it("Serie: eine Position, die klar öfter darunter bleibt, wird genannt", () => {
     const cards = [1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
-      card(i, {
-        series: fourSeries([88, 88, 88, 88], [10 + (i % 2), 10, 14 + (i % 3), 10 - (i % 2)]),
-      })
+      seriesCard(i, [88 + (i % 3), 89, i === 1 ? 88 : 84, 88 + (i % 2)])
+    )
+    const d = detail(rule({ measure: "series", threshold: 87, shots: 10 }), cards)
+    expect(d).toMatchObject({ measure: "series", standout: 3 })
+  })
+
+  it("Serie: eine Position mit nur drei Werten zählt mit, sticht aber nicht heraus", () => {
+    const cards = [1, 2, 3, 4, 5, 6].map((i) => seriesCard(i, [90, 90, 90, i <= 3 ? 80 : null]))
+    const d = detail(rule({ measure: "series", threshold: 87, shots: 10 }), cards)
+    if (d.measure !== "series") throw new Error(d.measure)
+    expect(d.positions[3]).toEqual({ series: 4, hits: 0, counted: 3 })
+    expect(d.standout).toBeNull()
+  })
+
+  it("Streuung: Median σ und je Position, wie oft die Messlatte hält; eine klar breitere Serie wird genannt", () => {
+    const cards = [1, 2, 3, 4, 5, 6, 7, 8].map((i) =>
+      seriesCard(i, [88, 88, 88, 88], [10 + (i % 2), 10, 14 + (i % 3), 10 - (i % 2)])
     )
     const d = detail(rule({ measure: "spread", threshold: 11, shots: 10 }), cards)
     if (d.measure !== "spread") throw new Error(d.measure)
     expect(d.median).toBe(10)
-    expect(d.positions.map((p) => p.value)).toEqual([10.5, 10, 15, 9.5])
+    expect(hits(d)).toEqual([
+      [1, 8, 8],
+      [2, 8, 8],
+      [3, 0, 8],
+      [4, 8, 8],
+    ])
     expect(d.standout).toBe(3)
   })
 
@@ -156,32 +213,109 @@ describe("goalDetail: Serie und Streuung", () => {
 })
 
 describe("goalDetail: Jeder Schuss und Schnitt", () => {
-  it("längste Folge mit Tag (bei Gleichstand die frühere), Schüsse darunter je Scheibe", () => {
-    const shot = (day: number, values: number[]) =>
-      card(day, {
-        shots: values.length,
-        shotValues: { rings: values.map((v) => [v * 10, 1] as [number, number]), decimal: [] },
-        sequence: { rings: values.map((v) => v * 10), decimal: null },
-      })
+  const shot = (day: number, values: number[], series = [values.length]) =>
+    card(day, {
+      shots: values.length,
+      shotValues: { rings: values.map((v) => [v * 10, 1] as [number, number]), decimal: [] },
+      sequence: { rings: values.map((v) => v * 10), decimal: null },
+      series: series.map((shots, i) => ({
+        series: i + 1,
+        shots,
+        rings: null,
+        decimal: null,
+        sigmaMm: null,
+      })),
+    })
+  const shotRule = rule({ measure: "shot", threshold: 8, shots: null })
+
+  it("längste Folge mit Tag (bei Gleichstand die frühere), Schüsse darunter je Scheibe, je Serie", () => {
     const cards = [
-      shot(1, [9, 9, 7, 9]),
-      shot(2, [9, 7, 9, 9]),
-      shot(3, [7, 7, 9, 7]),
-      shot(4, [9, 9, 9, 7]),
-      shot(5, [7, 9, 9, 9]),
+      shot(1, [9, 9, 7, 9], [2, 2]),
+      shot(2, [9, 7, 9, 9], [2, 2]),
+      shot(3, [7, 7, 9, 7], [2, 2]),
+      shot(4, [9, 9, 9, 7], [2, 2]),
+      shot(5, [7, 9, 9, 9], [2, 2]),
     ]
-    const d = detail(rule({ measure: "shot", threshold: 8, shots: null }), cards)
+    const d = detail(shotRule, cards)
     expect(d).toEqual({
       measure: "shot",
       longest: { run: 3, day: "2026-10-04" },
       misses: 1,
-      recent: [
-        { day: "2026-10-05", misses: 1 },
-        { day: "2026-10-04", misses: 1 },
-        { day: "2026-10-03", misses: 3 },
-        { day: "2026-10-02", misses: 1 },
-        { day: "2026-10-01", misses: 1 },
+      positions: [
+        { series: 1, hits: 6, counted: 10 },
+        { series: 2, hits: 7, counted: 10 },
       ],
+      standout: null,
+    })
+  })
+
+  it("eine Serie mit klar mehr Schüssen darunter wird genannt; je Scheibe gezählt, nicht je Schuss", () => {
+    const good = [9, 9, 9, 9, 9]
+    const cards = [1, 2, 3, 4, 5, 6].map((day) =>
+      shot(day, [...good, ...good, 7, 7, 9, 7, 7, ...good], [5, 5, 5, 5])
+    )
+    expect(detail(shotRule, cards)).toMatchObject({ standout: 3, misses: 4 })
+  })
+
+  it("eine Serie, die nur etwas öfter Schüsse darunter hat, wird nicht genannt", () => {
+    // je Serie und Scheibe der Anteil ab 8; Serie 3 gegen die übrigen p etwa 0,026: unter 0,05, über 0,05 ÷ 4
+    const shares = [
+      [1, 0.9, 0.8, 1],
+      [0.9, 1, 0.9, 1],
+      [1, 0.9, 0.9, 0.9],
+      [0.9, 1, 0.9, 0.9],
+      [1, 1, 1, 1],
+      [0.9, 0.9, 0.8, 1],
+    ]
+    const ofShare = (share: number) => [
+      ...Array(share * 10).fill(9),
+      ...Array(10 - share * 10).fill(7),
+    ]
+    const cards = shares.map((row, i) => shot(i + 1, row.flatMap(ofShare), [10, 10, 10, 10]))
+    const d = detail(shotRule, cards)
+    if (d.measure !== "shot") throw new Error(d.measure)
+    expect(d.positions[2]).toEqual({ series: 3, hits: 53, counted: 60 })
+    expect(d.standout).toBeNull()
+  })
+
+  it("drückt ein Ausreißer das Mittel einer Serie, liegt sie im Rang aber höher, wird sie nicht genannt", () => {
+    const nine = [9, 9, 9, 9, 9, 9, 9, 9, 9, 7]
+    const ten = Array(10).fill(9)
+    // Serie 3 siebenmal ohne Schuss unter 8, einmal ganz darunter: im Mittel die schwächste, im Rang die beste
+    const cards = [1, 2, 3, 4, 5, 6, 7, 8].map((day) =>
+      shot(
+        day,
+        [...nine, ...nine, ...(day === 8 ? Array(10).fill(7) : ten), ...nine],
+        [10, 10, 10, 10]
+      )
+    )
+    const d = detail(shotRule, cards)
+    if (d.measure !== "shot") throw new Error(d.measure)
+    expect(d.positions[2]).toEqual({ series: 3, hits: 70, counted: 80 })
+    expect(d.positions[0]).toEqual({ series: 1, hits: 72, counted: 80 })
+    expect(d.standout).toBeNull()
+  })
+
+  it("auf einer Hälfte bleibt der Median halb; ohne Reihenfolge keine Serien und keine Folge", () => {
+    const misses = [1, 1, 2, 2, 3, 3]
+    const withMisses = misses.map((m, i) =>
+      shot(i + 1, [...Array(10 - m).fill(9), ...Array(m).fill(7)])
+    )
+    expect(detail(shotRule, withMisses)).toMatchObject({ misses: 2 })
+    const odd = detail(shotRule, withMisses.slice(1))
+    expect(odd).toMatchObject({ misses: 2 })
+    const noOrder = withMisses.slice(0, 4).map((c) => ({ ...c, sequence: null }))
+    expect(detail(shotRule, noOrder)).toMatchObject({ measure: "tooFew" })
+    const five = [...withMisses.slice(0, 4), withMisses[0]].map((c, i) => ({
+      ...c,
+      id: `no-order-${i}`,
+      sequence: null,
+    }))
+    expect(detail(shotRule, five)).toMatchObject({
+      misses: 1,
+      longest: null,
+      positions: [],
+      standout: null,
     })
   })
 
