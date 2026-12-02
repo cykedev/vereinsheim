@@ -1,7 +1,7 @@
 import { duelOutcome, stechschussOutcome } from "@/lib/scoring/bestOf"
 import { bestOfDuelSide } from "@/lib/matchups/outcome"
-import { formatRings, formatDecimal1 } from "@/lib/series/scoring-format"
 import type { MatchResultSummary } from "@/lib/matchups/types"
+import { SeriesValues } from "../SeriesValues"
 import type { ScoringMode, ScoringType } from "@/generated/prisma/client"
 
 interface Props {
@@ -14,26 +14,6 @@ interface Props {
   scoringType: ScoringType
   groupTiebreaker1: ScoringMode | null
   groupTiebreaker2: ScoringMode | null
-}
-
-/**
- * Ringe, Teiler und Ringteiler einer Seite. Am Telefon reicht die Breite nicht für eine Zeile: Umgebrochen wird nur
- * zwischen den Werten, der Punkt bleibt am Ende der Zeile, damit beide Seiten gleich umbrechen.
- */
-function DuelValues({
-  series,
-  scoringType,
-}: {
-  series: MatchResultSummary
-  scoringType: ScoringType
-}) {
-  return (
-    <>
-      <span className="whitespace-nowrap">{formatRings(series.rings, scoringType)} R ·</span>{" "}
-      <span className="whitespace-nowrap">{formatDecimal1(series.teiler)} T ·</span>{" "}
-      <span className="whitespace-nowrap">RT {formatDecimal1(series.ringteiler)}</span>
-    </>
-  )
 }
 
 // Liste der bereits erfassten regulären Duelle und Stechschüsse.
@@ -78,7 +58,7 @@ export function RecordedDuelsList({
                 <span
                   className={`min-w-0 flex-1 text-right tabular-nums ${outcome === "A" ? "font-semibold text-success" : ""}`}
                 >
-                  <DuelValues series={homeS} scoringType={scoringType} />
+                  <SeriesValues series={homeS} scoringType={scoringType} />
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {outcome === "A" ? "▸" : outcome === "B" ? "◂" : "="}
@@ -86,7 +66,7 @@ export function RecordedDuelsList({
                 <span
                   className={`min-w-0 flex-1 tabular-nums ${outcome === "B" ? "font-semibold text-success" : ""}`}
                 >
-                  <DuelValues series={awayS} scoringType={scoringType} />
+                  <SeriesValues series={awayS} scoringType={scoringType} />
                 </span>
               </>
             ) : (

@@ -1,8 +1,8 @@
 import { Clock } from "lucide-react"
-import { formatDecimal1, formatRings } from "@/lib/series/scoring-format"
 import type { ScoringType } from "@/generated/prisma/client"
 import type { MatchupParticipant, MatchResultSummary } from "@/lib/matchups/types"
 import { missingReason } from "@/lib/help/missing"
+import { SeriesValues } from "../SeriesValues"
 import { participantName, STATUS_LABEL } from "./types"
 
 interface ParticipantResultProps {
@@ -37,10 +37,7 @@ export function ParticipantResult({
     <div className="space-y-0.5">
       <div className="font-medium">{name}</div>
       <div className="font-mono text-xs text-muted-foreground tabular-nums">
-        {/* umbrechen nur zwischen den Werten, nie zwischen Zahl und Kürzel */}
-        <span className="whitespace-nowrap">{formatRings(result.rings, scoringType)} R</span> ·{" "}
-        <span className="whitespace-nowrap">{formatDecimal1(result.teiler)} T</span> ·{" "}
-        <span className="whitespace-nowrap">RT {formatDecimal1(result.ringteiler)}</span>
+        <SeriesValues series={result} scoringType={scoringType} />
       </div>
     </div>
   )
