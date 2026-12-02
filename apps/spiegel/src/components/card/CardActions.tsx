@@ -1,7 +1,10 @@
 "use client"
 
 import type { CardEntryInfo } from "@/lib/entered/queries"
+import type { TargetImage } from "@vereinsheim/shot-core/targets"
+
 import type { CardEvidenceInfo } from "@/lib/evidence/queries"
+import type { ShotChoice } from "@/lib/excluded-shots/rules"
 import type { CardFetchInfo } from "@/lib/fetch-card/queries"
 import type { PartLine } from "@/lib/part-line"
 import type { Share } from "@/lib/share-actions"
@@ -13,6 +16,7 @@ import { CardEvidence } from "./CardEvidence"
 import { CardFetch } from "./CardFetch"
 import { CardPlace } from "./CardPlace"
 import { CardPrintout } from "./CardPrintout"
+import { CardShotsOut } from "./CardShotsOut"
 import { DeleteCard } from "./DeleteCard"
 import { PartLineRow } from "./PartLineRow"
 import { ShareCard } from "./ShareCard"
@@ -20,7 +24,7 @@ import { ShareCard } from "./ShareCard"
 /**
  * Kasten „Diese Scheibe“ am Ende der Seite einer Scheibe, nur für den Besitzer: Eintrag (eingetragene Scheiben), Ausdruck
  * (mit ID oder PDF), der Auftrag an die Anlage (solange es etwas zu sagen gibt), Ort (jede Scheibe ohne Brücke), Belege
- * (jede Scheibe), Disziplin, Mitzählen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv.
+ * (jede Scheibe), Disziplin, Schüsse (gemessene Scheiben: fremde herausnehmen, SF-12), Mitzählen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv.
  * Am Ende statt oben (Ausnahme zu conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und
  * jede Zeile zeigt, was gerade gilt.
  */
@@ -32,6 +36,7 @@ export function CardActions({
   fetch,
   entry,
   evidence = [],
+  shots = null,
   excluded = false,
   share,
   onShareChange,
@@ -49,6 +54,8 @@ export function CardActions({
   entry?: CardEntryInfo | null
   /** die Belege in der Folge des Anhängens (`cardEvidenceList`) */
   evidence?: readonly CardEvidenceInfo[]
+  /** die Schüsse zum Herausnehmen (`cardShotChoices`) mit dem Scheibenbild; null ohne gemessene Schüsse */
+  shots?: { choices: readonly ShotChoice[]; target: TargetImage } | null
   /** die Scheibe zählt nicht (vom Schützen gesetzt) */
   excluded?: boolean
   share: Share | null
@@ -81,6 +88,15 @@ export function CardActions({
         {entry && <CardPlace cardId={cardId} place={entry.place} places={entry.places} />}
         <CardEvidence cardId={cardId} when={when} evidence={evidence} timeZone={timeZone} />
         <CardDiscipline cardId={cardId} when={when} {...discipline} />
+        {shots && shots.choices.length > 0 && (
+          <CardShotsOut
+            cardId={cardId}
+            when={when}
+            timeZone={timeZone}
+            target={shots.target}
+            choices={shots.choices}
+          />
+        )}
         <CardCounts cardId={cardId} when={when} excluded={excluded} />
         <ShareCard
           cardId={cardId}

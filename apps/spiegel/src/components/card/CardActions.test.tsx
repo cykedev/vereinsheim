@@ -2,6 +2,8 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
+import { LG_10M } from "@vereinsheim/shot-core/targets"
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, replace: () => {} }) }))
 vi.mock("@/lib/card-discipline-actions", () => ({
   setCardDiscipline: async () => ({ success: true }),
@@ -16,6 +18,9 @@ vi.mock("@/lib/card-count-actions", () => ({ setCardCounts: async () => ({ succe
 vi.mock("@/lib/evidence/actions", () => ({
   attachEvidence: async () => ({ success: true }),
   removeEvidence: async () => ({ success: true }),
+}))
+vi.mock("@/lib/excluded-shots/actions", () => ({
+  setExcludedShots: async () => ({ success: true, data: { out: 0, back: 0 } }),
 }))
 vi.mock("@/lib/trash-actions", () => ({
   deleteCard: async () => ({ success: true }),
@@ -399,5 +404,66 @@ describe("Zeilen anderer Teile", () => {
     )
     expect(excluded).toMatch(/<button[^>]*aria-label="Scheibe wieder mitzählen"/)
     expect(excluded).toContain('data-excluded="true"')
+  })
+})
+
+describe("Zeile „Schüsse“ (SF-12)", () => {
+  const choice = (number: number, out = false) => ({
+    fingerprint: `f${number}`,
+    number,
+    firedAtMs: Date.UTC(2026, 11, 1, 19, 4) + number * 40_000,
+    decimalTenths: 95,
+    ring: 9,
+    xUm: number * 100,
+    yUm: 0,
+    out,
+    pauseBeforeMs: null,
+  })
+  const withShots = (shots: Props["shots"]) =>
+    renderToStaticMarkup(
+      createElement(CardActions, {
+        cardId: "c1",
+        when: "Di 1.12.2026 · 20:04",
+        timeZone: "Europe/Berlin",
+        discipline: {
+          current: "LG 40",
+          family: "Luftgewehr",
+          scoring: "decimal",
+          stand: null,
+          options: [],
+        },
+        fetch: null,
+        shots,
+        share: null,
+        onShareChange: () => {},
+        back: "/cards",
+      })
+    )
+
+  it("nach „Disziplin“, vor „Mitzählen“; alle zählen", () => {
+    const html = withShots({ choices: [1, 2, 3].map((n) => choice(n)), target: LG_10M })
+    expect(html.indexOf("data-card-discipline")).toBeLessThan(html.indexOf("data-card-shots"))
+    expect(html.indexOf("data-card-shots")).toBeLessThan(html.indexOf("data-card-counts"))
+    expect(rowText(html, "data-card-shots")).toContain(
+      "Schüsse Alle 3 Schüsse zählen. Herausnehmen"
+    )
+    expect(html).toContain('aria-label="Schüsse herausnehmen"')
+  })
+
+  it("mit herausgenommenen: Zahl und Zeit, Knopf „Ändern“", () => {
+    const html = withShots({
+      choices: [choice(1), choice(2, true), choice(3, true)],
+      target: LG_10M,
+    })
+    expect(html).toContain('data-shots-out="2"')
+    expect(rowText(html, "data-card-shots")).toContain(
+      "2 Schüsse von 20:05 bis 20:06 Uhr herausgenommen. Sie zählen nirgends. Ändern"
+    )
+    expect(html).toContain('aria-label="Herausgenommene Schüsse ändern"')
+  })
+
+  it("ohne gemessene Schüsse keine Zeile", () => {
+    expect(withShots(null)).not.toContain("data-card-shots")
+    expect(withShots({ choices: [], target: LG_10M })).not.toContain("data-card-shots")
   })
 })

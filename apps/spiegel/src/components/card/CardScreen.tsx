@@ -74,6 +74,7 @@ import type { PartLine } from "@/lib/part-line"
 import { CardActions } from "@/components/card/CardActions"
 import type { CardEntryInfo } from "@/lib/entered/queries"
 import type { CardEvidenceInfo } from "@/lib/evidence/queries"
+import type { ShotChoice } from "@/lib/excluded-shots/rules"
 import { CompareWithPrevious } from "@/components/card/CompareWithPrevious"
 import { Page } from "@vereinsheim/ui/design2/page"
 import { useSavedChoice } from "@/components/shell/useSavedChoice"
@@ -172,6 +173,8 @@ export function CardScreen({
     evidence?: readonly CardEvidenceInfo[]
     /** Zeilen anderer Teile im Kasten „Diese Scheibe“ (das Tagebuch, `@/parts/lines`) */
     lines?: readonly PartLine[]
+    /** die Schüsse zum Herausnehmen samt herausgenommenen (`cardShotChoices`); null ohne gemessene Schüsse */
+    shotChoices?: readonly ShotChoice[] | null
   } | null
   /** die Adresse dieser Seite, für Anker und Fortschreiben (`/cards/<id>` bzw. `/share/<uuid>`) */
   path: string
@@ -431,6 +434,7 @@ export function CardScreen({
               place: card.place,
               timeUnknown: card.timeUnknown,
               excluded: card.excluded,
+              shotsOut: own?.shotChoices?.filter((choice) => choice.out).length,
             })}
             result={withShots ? result : summary}
             observations={headObservations}
@@ -581,6 +585,7 @@ export function CardScreen({
             fetch={own.fetch}
             entry={own.entry ?? null}
             evidence={own.evidence ?? []}
+            shots={own.shotChoices ? { choices: own.shotChoices, target } : null}
             excluded={card.excluded}
             share={share}
             onShareChange={setShare}

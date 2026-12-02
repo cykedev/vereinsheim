@@ -18,6 +18,7 @@ import {
 } from "@/lib/db/reads"
 import { cardEntryInfo } from "@/lib/entered/queries"
 import { cardEvidenceList } from "@/lib/evidence/queries"
+import { cardShotChoices } from "@/lib/excluded-shots/queries"
 import { cardFetchInfo } from "@/lib/fetch-card/queries"
 import { pageContext } from "@/lib/page-context"
 import { listable, withFamily } from "@/lib/pages"
@@ -28,7 +29,7 @@ import { cardLines } from "@/parts/lines"
 export const metadata: Metadata = { title: "Scheibe" }
 
 // Seite einer Scheibe: nur die eigene; Rückweg und Blättern im Kontext der Herkunft (Liste, Start, Fortschritt), dazu
-// der Link zum Teilen, die Disziplinen, die der Schütze wählen kann, und Ausdruck und Holen
+// der Link zum Teilen, die Disziplinen, die der Schütze wählen kann, Ausdruck und Holen und die Schüsse zum Herausnehmen
 export default async function CardRoutePage({
   params,
   searchParams,
@@ -83,6 +84,7 @@ export default async function CardRoutePage({
         fetch: await cardFetchInfo(db, { cardId: id, ownerId }),
         entry: await cardEntryInfo(db, { cardId: id, ownerId, timeZone: context.timeZone }),
         evidence: await cardEvidenceList(db, { cardId: id, ownerId }),
+        shotChoices: await cardShotChoices(db, { cardId: id, ownerId }),
         lines: await cardLines(db, { ownerId, cardId: id, timeZone: context.timeZone }),
       }}
       path={`/cards/${encodeURIComponent(id)}`}
