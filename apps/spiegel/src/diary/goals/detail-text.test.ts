@@ -216,6 +216,16 @@ describe("practiceView", () => {
     expect(view.tiles).toBeNull()
     expect(view.reason).toMatch(/^Noch an keiner Scheibe geübt\./)
   })
+
+  it("geübt, aber keine zählt: kein „noch an keiner geübt“, dafür der Grund", () => {
+    const view = practiceView(
+      spread,
+      comparison({ state: "none", notCounting: { excluded: 0, warmup: 0, other: 1 } })
+    )
+    expect(view.tiles).toBeNull()
+    expect(view.reason).toBe("Noch keine geübte Scheibe, die für dieses Ziel zählt.")
+    expect(view.notCounting).toBe("1 geübte Scheibe zählt nicht: 1 passt nicht zur Messung.")
+  })
 })
 
 describe("readingView", () => {

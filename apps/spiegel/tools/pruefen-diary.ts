@@ -562,13 +562,25 @@ async function goals(page: Page, { base, check, record }: Context) {
     goalPath
   )
   const order = await page.ev<string[]>(
-    `$$("[data-goal-stand], [data-goal-practice], [data-goal-note], [data-goal-entries], [data-goal-actions]").map((el) => [...el.attributes].find((a) => a.name.startsWith("data-goal-")).name)`
+    `$$("[data-goal-stand], [data-goal-detail], [data-goal-practice], [data-goal-cards], [data-goal-note], [data-goal-entries], [data-goal-actions]").map((el) => [...el.attributes].find((a) => a.name.startsWith("data-goal-")).name.slice(10))`
   )
+  const fixed = ["stand", "detail", "practice", "cards", "note", "entries", "actions"]
   check(
-    "Ziele: die Kästen stehen in fester Folge",
+    "Ziele: die Kästen stehen in fester Folge, „Woran es hängt“ darf fehlen, wenn nichts hängt",
     order.join(",") ===
-      "data-goal-stand,data-goal-practice,data-goal-note,data-goal-entries,data-goal-actions",
+      fixed.filter((box) => box !== "detail" || order.includes("detail")).join(","),
     order
+  )
+  const ALL_CARDS = `[...$$("[data-goal-cards] button")].find((b) => /^Alle \\d+ Scheiben$/.test(txt(b))) ?? null`
+  const shown = await page.ev<number>(`$$("[data-goal-card]").length`)
+  const allLabel = await page.ev<string>(`txt(${ALL_CARDS})`)
+  const total = Number(/\d+/.exec(allLabel)?.[0] ?? shown)
+  if (allLabel) await page.click(ALL_CARDS)
+  check(
+    "Ziele: „Die letzten Scheiben“ zeigt fünf, „Alle … Scheiben“ den Rest",
+    shown === Math.min(5, total) &&
+      (await page.waitFor(`$$("[data-goal-card]").length === ${total}`, 5_000)),
+    { shown, total }
   )
   check(
     "Ziele: ohne geübte Scheibe sagt „Beim Üben“, wie man eine zuordnet",
@@ -1010,9 +1022,20 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
   if (goalId) {
     await page.goto(`${base}/diary/goals/${goalId}`)
     check(
-      "Geübt: die Seite des Ziels zählt im Kasten „Beim Üben“ eine geübte Scheibe",
-      await page.waitFor(`txt($("[data-goal-practice]")).includes("An 1 Scheibe geübt")`, 10_000),
+      // die geübte Scheibe zählt, dann Kacheln ohne Urteil, oder sie zählt nicht (etwa ohne Lagen), dann mit Grund
+      "Geübt: „Beim Üben“ nennt die geübte Scheibe, mit Kacheln ohne Urteil oder mit dem Grund, warum sie nicht zählt",
+      await page.waitFor(
+        `(t => !t.includes("Noch an keiner Scheibe geübt") && ((t.includes("beim Üben") && txt($("[data-goal-practice-verdict]")) === "Noch kein Urteil.") || t.includes("1 geübte Scheibe zählt nicht")))(txt($("[data-goal-practice]")))`,
+        10_000
+      ),
       await page.ev<string>(`txt($("[data-goal-practice]"))`)
+    )
+    check(
+      "Geübt: „Woran es hängt“ nennt die übliche Streuung groß",
+      await page.ev<boolean>(
+        `/streut eine Serie bei dir üblich/.test(txt($("[data-goal-detail-big]")))`
+      ),
+      await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )
   } else check("Geübt: das neue Ziel steht im Blatt der Scheibe zur Wahl", false)
 

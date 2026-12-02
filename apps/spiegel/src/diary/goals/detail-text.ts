@@ -273,7 +273,12 @@ export function practiceView(
     ? `${total} geübte ${cardsWord(total)} ${plural(total, "zählt", "zählen")} nicht: ${parts.join(", ")}.`
     : null
   if (practice.state === "none")
-    return { tiles: null, verdict: null, reason: PRACTICE_TEXTS.noneYet, notCounting }
+    return {
+      tiles: null,
+      verdict: null,
+      reason: total ? PRACTICE_TEXTS.noneCounting : PRACTICE_TEXTS.noneYet,
+      notCounting,
+    }
   const mean =
     rule.measure === "average" || (practice.practiced.hits === 0 && practice.other.hits === 0)
   const tile = (label: string, side: Side): PracticeTile =>

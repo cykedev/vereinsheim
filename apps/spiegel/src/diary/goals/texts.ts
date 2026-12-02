@@ -153,6 +153,7 @@ export const PRACTICE_TEXTS = {
   box: "Beim Üben",
   noneYet:
     "Noch an keiner Scheibe geübt. Im Eintrag tippst du an einer Scheibe auf „nichts geübt“ und wählst dieses Ziel.",
+  noneCounting: "Noch keine geübte Scheibe, die für dieses Ziel zählt.",
 } as const
 
 export const PRACTICE_ERRORS = {
