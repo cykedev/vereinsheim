@@ -572,15 +572,25 @@ async function goals(page: Page, { base, check, record }: Context) {
     order
   )
   const ALL_CARDS = `[...$$("[data-goal-cards] button")].find((b) => /^Alle \\d+ Scheiben$/.test(txt(b))) ?? null`
-  const shown = await page.ev<number>(`$$("[data-goal-card]").length`)
+  const CARD_ROWS = `$$("[data-goal-cards] [data-goal-card]")`
+  const shown = await page.ev<number>(`${CARD_ROWS}.length`)
   const allLabel = await page.ev<string>(`txt(${ALL_CARDS})`)
   const total = Number(/\d+/.exec(allLabel)?.[0] ?? shown)
   if (allLabel) await page.click(ALL_CARDS)
   check(
     "Ziele: „Die letzten Scheiben“ zeigt fünf, „Alle … Scheiben“ den Rest",
-    shown === Math.min(5, total) &&
-      (await page.waitFor(`$$("[data-goal-card]").length === ${total}`, 5_000)),
+    shown === Math.min(5, total) && (await page.waitFor(`${CARD_ROWS}.length === ${total}`, 5_000)),
     { shown, total }
+  )
+  check(
+    // eine Spalte je Serie: jede Zeile hat so viele Zellen wie der Kopf, die Serien stehen untereinander
+    "Ziele: „Die letzten Scheiben“ ist eine Tabelle mit Kopf „Tag“, „Ergebnis“, je Zeile gleich viele Spalten",
+    await page.ev<boolean>(
+      `(() => { const head = $$("[data-goal-cards] thead tr > *").length; const heads = $$("[data-goal-cards] thead th").map(txt); return heads[0] === "Tag" && heads[1] === "Ergebnis" && ${CARD_ROWS}.every((row) => row.children.length === head) })()`
+    ),
+    await page.ev<string>(
+      `$$("[data-goal-cards] tr").map((row) => [...row.children].map(txt).join("|")).join(" / ")`
+    )
   )
   check(
     "Ziele: ohne geübte Scheibe sagt „Beim Üben“, wie man eine zuordnet",
@@ -1039,12 +1049,12 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
       await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )
     check(
-      // jede Zeile sagt in Zeichen, wie oft die Serie die Messlatte hält und wie oft nicht, und hat einen Satz zum Vorlesen
-      "Geübt: die Zeilen in „Woran es hängt“ zählen je Serie „≤“ und „>“, mit Text für Screenreader",
+      // eine Zeile mit der Zahl je Serie, für Screenreader „Serie 1“ statt „S1“; unter fünf Scheiben fehlt sie
+      "Geübt: „Woran es hängt“ zählt je Serie in einer Zeile, wie oft sie die Messlatte schafft",
       await page.ev<boolean>(
-        `$$("[data-goal-detail-row]").every((row) => /^S\\d+\\d+× ≤ [\\d,]+ mm · \\d+× > [\\d,]+ mm/.test(txt(row)) && /^Serie \\d+: /.test(txt($(".sr-only", row))))`
+        `(() => { const line = $("[data-goal-detail-counts]"); if (!line) return /Ab fünf Scheiben steht hier/.test(txt($("[data-goal-detail]"))); return /^Wie oft jede Serie [\\d,]+ mm schafft: S1Serie 1 \\d+/.test(txt(line)) && /von \\d+\\.$/.test(txt(line)) && !$("[data-goal-detail] table") })()`
       ),
-      await page.ev<string>(`$$("[data-goal-detail-row]").map(txt).join(" | ")`)
+      await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )
     check(
       "Geübt: „Die letzten Scheiben“ erklärt, wogegen die Pillen stehen",

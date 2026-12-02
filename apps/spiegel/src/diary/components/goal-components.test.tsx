@@ -318,22 +318,31 @@ describe("Seite eines Ziels", () => {
     expect(boxes(noFamily)).toEqual(["stand", "note", "entries", "actions"])
   })
 
-  it("Woran es hängt: große Zahl, je Serie ein geteilter Balken mit Text in Gold, Hilfe für jede Art", () => {
+  it("Woran es hängt: große Zahl, die verfehlten Scheiben als Tabelle mit Fußzeile, Hilfe für jede Art", () => {
     const html = page(view())
     expect(html).toMatch(
       /data-goal-detail-big[^>]*>.*>5 Ringe<.*fehlen einer Scheibe unter 355 meist</
     )
-    expect(html).toContain("6 von 9 Scheiben unter 355.")
-    expect(html).toContain("Für 355 braucht jede Serie 88,8. In den 6 Scheiben darunter:")
-    const rows = [...html.matchAll(/<li[^>]*data-goal-detail-row.*?<\/li>/g)].map((m) => m[0])
-    expect(rows).toHaveLength(4)
-    // Serie 1: einmal geschafft, fünfmal nicht; der Balken teilt sich im selben Verhältnis
-    expect(rows[0]).toMatch(/class="bg-gold" style="width:16\.6+\d*%"/)
-    expect(rows[0]).toContain("bg-quiet")
-    expect(rows[0]).toMatch(/text-warning">1× ≥ 88,8<\/span> · 5× &lt; 88,8</)
-    expect(rows[0]).toContain('class="sr-only">Serie 1: 1 Serie ab 88,8, 5 darunter<')
-    // ganz geschafft: kein leiser Teil; nie geschafft: kein goldener
-    const all = page(
+    expect(html).toContain("6 von 9 Scheiben unter 355. Für 355 braucht jede Serie 88,8.")
+    const missed = html.slice(
+      html.indexOf("data-goal-detail-missed"),
+      html.indexOf("data-goal-practice")
+    )
+    // nur die verfehlte Scheibe, mit dem, was fehlt, und den Serien in ihren Spalten
+    expect([...missed.matchAll(/data-goal-card="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "2026-10-01",
+    ])
+    expect(missed).toContain(">fehlt<")
+    expect(missed).toContain(">−5<")
+    expect(missed).toContain(
+      '<span aria-hidden="true">S4</span><span class="sr-only">Serie 4</span>'
+    )
+    expect(missed).toMatch(/bg-gold-wash[^"]*"[^>]*>89<span class="sr-only"> geschafft/)
+    // die Fußzeile zählt je Serie, wie oft sie das Soll in den verfehlten Scheiben geschafft hat
+    expect(missed).toMatch(/data-goal-cards-footer.*>geschafft von 6<.*>1<.*>2<.*>3<.*>4</)
+    expect(html).toContain("Noch fällt keine Serie klar heraus.")
+    // Serie, Schuss und Streuung: eine Zeile mit den Zahlen je Serie in Gold, keine Tabelle
+    const series = page(
       view({
         detail: {
           measure: "series",
@@ -347,15 +356,12 @@ describe("Seite eines Ziels", () => {
         rule: { ...rule, measure: "series", threshold: 88, shots: 10 },
       })
     )
-    const [full, none] = [...all.matchAll(/<li[^>]*data-goal-detail-row.*?<\/li>/g)].map(
-      (m) => m[0]
+    expect(series).not.toContain("data-goal-detail-missed")
+    expect(series).toMatch(
+      /data-goal-detail-counts[^>]*>Wie oft jede Serie 88 schafft: .*S1<\/span><span class="sr-only">Serie 1<\/span> <span class="font-semibold text-warning">6<\/span>.* · .*text-warning">0<\/span><\/span> von 6\.</
     )
-    expect(full).toContain("bg-gold")
-    expect(full).not.toContain("bg-quiet")
-    expect(none).not.toContain("bg-gold")
-    expect(all).toContain("Noch fällt keine Serie klar heraus.")
-    expect(all).toContain("Woran es hängt")
-    expect(all).toMatch(/aria-label="[^"]*Woran es hängt/)
+    expect(series).toContain("Woran es hängt")
+    expect(series).toMatch(/aria-label="[^"]*Woran es hängt/)
   })
 
   it("Kommst du näher? unter dem Verlauf, unter fünf Abenden der Satz, sonst Zahlen und Urteil", () => {
@@ -420,7 +426,8 @@ describe("Seite eines Ziels", () => {
 
   it("Die letzten Scheiben: neueste zuerst, Ergebnis als Pille, Serien gegen das Soll, geübt", () => {
     const html = page(view())
-    expect([...html.matchAll(/data-goal-card="([^"]+)"/g)].map((m) => m[1])).toEqual([
+    const cards = html.slice(html.indexOf("data-goal-cards"))
+    expect([...cards.matchAll(/data-goal-card="([^"]+)"/g)].map((m) => m[1])).toEqual([
       "2026-10-21",
       "2026-10-20",
       "2026-10-01",
@@ -429,6 +436,7 @@ describe("Seite eines Ziels", () => {
     expect(html).toMatch(/bg-surface-2[^"]*"[^>]*>350</)
     expect(html).toContain("Ergebnis gegen 355, dann jede Serie gegen 88,8. Gold heißt geschafft.")
     expect(html).not.toContain("Tempo")
+    expect(cards).toMatch(/<th scope="col"[^>]*>Tag<\/th><th scope="col"[^>]*>Ergebnis<\/th><th/)
     expect(html.match(/>geübt</g)).toHaveLength(1)
     expect(html).not.toContain("Alle 3 Scheiben")
   })

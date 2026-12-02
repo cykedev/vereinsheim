@@ -224,11 +224,11 @@ export const ANALYSIS_HELP = {
   goalDetail: {
     title: "Woran es hängt",
     what: "Hier siehst du, wie weit du vom Ziel entfernt bist und welche Serie es dir schwer macht.",
-    read: "Die große Zahl sagt, wie viel meist fehlt. „Meist“ heißt: die Hälfte deiner Scheiben oder Serien liegt näher dran, die andere Hälfte weiter weg. Darunter steht je Serie, wie oft sie die Messlatte geschafft hat (gold) und wie oft nicht. Bei einem Ziel für die ganze Scheibe zählen nur die Scheiben unter dem Ziel, und jede Serie steht gegen ihr Soll: das Ziel geteilt durch die Zahl der Serien, für 340 auf vier Serien also 85.",
+    read: "Die große Zahl sagt, wie viel meist fehlt. „Meist“ heißt: die Hälfte deiner Scheiben oder Serien liegt näher dran, die andere Hälfte weiter weg. Bei einem Ziel für die ganze Scheibe stehen darunter die Scheiben unter dem Ziel, die neueste zuerst: was gefehlt hat und jede Serie gegen ihr Soll, gold heißt geschafft. Das Soll ist das Ziel geteilt durch die Zahl der Serien, für 340 auf vier Serien also 85. Die letzte Zeile zählt je Serie, wie oft sie es geschafft hat. Bei den anderen Arten steht in einer Zeile, wie oft jede Serie die Messlatte geschafft hat.",
     caution:
-      "Eine Serie nennt Spiegel nur, wenn sie klar öfter danebenliegt als die übrigen, also kaum durch Zufall. Sonst steht „Noch fällt keine Serie klar heraus“, auch wenn die Balken etwas verschieden sind.",
+      "Eine Serie nennt Spiegel nur, wenn sie klar öfter danebenliegt als die übrigen, also kaum durch Zufall. Sonst steht „Noch fällt keine Serie klar heraus“, auch wenn die Zahlen etwas verschieden sind.",
     minimum:
-      "Die Seite sagt etwas ab 5 Scheiben. Die Serien eines Ziels für die ganze Scheibe stehen ab 5 Scheiben unter dem Ziel da. Ohne die Schüsse in ihrer Reihenfolge fehlen bei „Jeder Schuss“ die Serien.",
+      "Die Seite sagt etwas ab 5 Scheiben. Ob eine Serie eines Ziels für die ganze Scheibe heraussticht, sagt sie ab 5 Scheiben unter dem Ziel. Ohne die Schüsse in ihrer Reihenfolge fehlen bei „Jeder Schuss“ die Serien.",
   },
   goalJudgement: {
     title: "Wie ein Urteil entsteht",

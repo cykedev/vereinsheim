@@ -93,7 +93,12 @@ export function GoalScreen({
         <GoalStand goal={goal} edit={edit} timeZone={timeZone} />
 
         {goal.rule && goal.detail && (
-          <GoalDetail rule={goal.rule} detail={goal.detail} timeZone={timeZone} />
+          <GoalDetail
+            rule={goal.rule}
+            detail={goal.detail}
+            readings={goal.recentCards}
+            timeZone={timeZone}
+          />
         )}
 
         {goal.rule && goal.practice && <GoalPractice rule={goal.rule} practice={goal.practice} />}

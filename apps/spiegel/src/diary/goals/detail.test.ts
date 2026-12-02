@@ -102,13 +102,19 @@ describe("goalDetail: Scheibe", () => {
     expect(d.standout).toBeNull()
   })
 
-  it("unter fünf verfehlten Scheiben keine Zeilen, die Zahl steht trotzdem da", () => {
+  it("unter fünf verfehlten Scheiben zählen die Serien schon, nur keine sticht heraus", () => {
     const cards = [
       ...[1, 2].map((day) => seriesCard(day, [86, 86, 80, 86])),
       ...[3, 4, 5, 6].map((day) => seriesCard(day, [90, 90, 90, 90])),
     ]
     const d = detail(r340, cards)
-    expect(d).toMatchObject({ measure: "card", missed: 2, soll: 85, positions: [], standout: null })
+    expect(d).toMatchObject({ measure: "card", missed: 2, soll: 85, standout: null })
+    expect(d.measure === "card" && hits(d)).toEqual([
+      [1, 2, 2],
+      [2, 2, 2],
+      [3, 0, 2],
+      [4, 2, 2],
+    ])
     expect(d.measure === "card" && d.shortfall?.value).toBe(2)
   })
 

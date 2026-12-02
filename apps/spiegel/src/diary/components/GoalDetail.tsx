@@ -1,36 +1,48 @@
 import type { GoalDetail as Detail } from "../goals/detail"
-import { DETAIL_TEXTS, detailView, type DetailRow } from "../goals/detail-text"
+import { DETAIL_TEXTS, detailView, missedTable, type DetailCounts } from "../goals/detail-text"
 import type { GoalRule } from "../goals/measure"
+import type { CardReading } from "../goals/reading"
 import { dayLabel } from "../summaries"
 
 import { DiaryHelp } from "./DiaryHelp"
+import { GoalCardTable } from "./GoalCardTable"
 import { BOX } from "./styles"
 
-/** ein Balken, geteilt in geschafft (Gold) und nicht geschafft (leise) */
-function Bar({ row }: { row: DetailRow }) {
-  const total = row.hits + row.misses
+/** „Wie oft jede Serie 87 schafft: S1 9 · S2 10 · S3 4 · S4 8 von 23“, die Zahlen in Gold */
+function Counts({ counts }: { counts: DetailCounts }) {
   return (
-    <span aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-2">
-      {row.hits > 0 && (
-        <span className="bg-gold" style={{ width: `${(row.hits / total) * 100}%` }} />
-      )}
-      {row.misses > 0 && <span className="flex-1 bg-quiet" />}
-    </span>
+    <p data-goal-detail-counts className="text-sm text-foreground-2 tabular-nums">
+      {counts.title}{" "}
+      {counts.items.map((item, i) => (
+        <span key={item.label} className="whitespace-nowrap">
+          {i > 0 && " · "}
+          <span aria-hidden>{item.label}</span>
+          <span className="sr-only">Serie {item.label.slice(1)}</span>{" "}
+          {/* Schrift in `warning`: das Zeichen `gold` hat für Text zu wenig Kontrast */}
+          <span className="font-semibold text-warning">{item.hits}</span>
+          {item.of !== null && ` von ${item.of}`}
+        </span>
+      ))}
+      {counts.of !== null && ` von ${counts.of}`}.
+    </p>
   )
 }
 
-/** „Woran es hängt“: je Art eine große Zahl, Sätze und eine Zeile je Serie oder Scheibe */
+/** „Woran es hängt“: je Art eine große Zahl, Sätze, die Zahlen je Serie oder die verfehlten Scheiben */
 export function GoalDetail({
   rule,
   detail,
+  readings,
   timeZone,
 }: {
   rule: GoalRule
   detail: Detail
+  readings: CardReading[]
   timeZone: string
 }) {
   const view = detailView(rule, detail, (day) => dayLabel(day, timeZone))
-  if (!view.big && !view.lines.length && !view.rows.length) return null
+  const missed = missedTable(rule, detail, readings)
+  if (!view.big && !view.lines.length && !view.counts && !missed) return null
   return (
     <section data-goal-detail aria-labelledby="goal-detail-title" className={`${BOX} grid gap-2.5`}>
       <div className="flex items-center gap-1.5">
@@ -54,29 +66,17 @@ export function GoalDetail({
           {line}
         </p>
       ))}
-      {view.rowsTitle && (
-        <p className="mt-1 text-[13px] font-semibold text-foreground-2">{view.rowsTitle}</p>
-      )}
-      {view.rows.length > 0 && (
-        <ul className="grid grid-cols-[3.4rem_minmax(0,1fr)_auto] gap-x-2 gap-y-1.5">
-          {view.rows.map((row) => (
-            <li
-              key={row.label}
-              data-goal-detail-row
-              className="col-span-3 grid grid-cols-subgrid items-center text-[13px]"
-            >
-              <span className="font-semibold text-muted-foreground tabular-nums">{row.label}</span>
-              <Bar row={row} />
-              <span className="text-right text-foreground-2 tabular-nums">
-                <span aria-hidden>
-                  {/* Schrift in `warning`: das Zeichen `gold` hat für Text zu wenig Kontrast */}
-                  <span className="font-semibold text-warning">{row.yes}</span> · {row.no}
-                </span>
-                <span className="sr-only">{row.spoken}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      {view.counts && <Counts counts={view.counts} />}
+      {missed && (
+        <div data-goal-detail-missed>
+          <GoalCardTable
+            rows={missed.rows}
+            extraTitle={DETAIL_TEXTS.missing}
+            footer={missed.footer}
+            timeZone={timeZone}
+            label={DETAIL_TEXTS.missedTitle}
+          />
+        </div>
       )}
       {view.after && <p className="text-sm text-foreground-2">{view.after}</p>}
     </section>

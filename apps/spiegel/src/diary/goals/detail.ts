@@ -34,7 +34,7 @@ export type GoalDetail =
       counted: number
       /** was jede Serie für das Ziel braucht (Ziel × Serienschüsse ÷ Schüsse); null ohne gleich lange Serien */
       soll: number | null
-      /** je Serie in den verfehlten Scheiben, wie oft sie das Soll schafft; leer unter `MIN_CARDS` verfehlten */
+      /** je Serie in den verfehlten Scheiben, wie oft sie das Soll schafft; leer ohne Soll oder ohne verfehlte Scheibe */
       positions: SeriesPosition[]
       standout: number | null
     }
@@ -180,7 +180,7 @@ export function goalDetail(
     const equal = shots.length > 1 && shots.every((s) => s === shots[0])
     const soll = equal && rule.shots ? (rule.threshold * shots[0]) / rule.shots : null
     const positions =
-      soll !== null && missedIds.size >= MIN_CARDS
+      soll !== null && missedIds.size > 0
         ? positionsOf(
             usual
               .filter((card) => missedIds.has(card.id))

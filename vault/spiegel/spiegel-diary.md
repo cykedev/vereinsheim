@@ -183,7 +183,8 @@ Seit dem 2. Dezember 2026 (Stufe 3 aus „Ziele und Üben“, SP-2.8). Die Seite
 urteilt nur mit Test. Alles wird beim Lesen gerechnet (`goalView` in `src/diary/goals/queries.ts`), aus der Messung
 und der Schussfolge der Projektion 10 (`GoalCard.sequence`, [[spiegel-db-schema]]), nie aus Schüssen ([[adr-031]]).
 Die Regeln sind rein: `reading.ts` (je Scheibe), `detail.ts` („Woran es hängt“), `judgement.ts` (Urteile), die Texte in
-`detail-text.ts`, die Kästen `GoalDetail`, `GoalPractice`, `GoalCards` und die Zeile `CloserLine` in `GoalScreen`.
+`detail-text.ts`, die Kästen `GoalDetail`, `GoalPractice`, `GoalCards` (beide Tabellen über `GoalCardTable`) und die
+Zeile `CloserLine` in `GoalScreen`.
 
 - **Stand mit Verlauf** (`GoalChart`): ein Punkt je gezählter Scheibe oder Serie, geschafft in Gold, sonst leise. Die
   Linie beginnt am ersten Abend und zeigt je Abend den Schnitt der letzten fünf Abende, am Anfang über die Abende bis
@@ -193,24 +194,31 @@ Die Regeln sind rein: `reading.ts` (je Scheibe), `detail.ts` („Woran es hängt
   an der Achse Tage statt Monate. Ein Verlauf braucht zwei Abende, davor „Der Verlauf beginnt mit dem zweiten Abend.“
   Die Kachel „zuletzt“ entfällt, wenn sie alles Gezählte umfasst (sie wiederholte die große Zahl).
 - **Woran es hängt** (`data-goal-detail`, Hilfe `goalDetail` bei jeder Art): eine Sprache für alle Arten. Oben eine
-  große Zahl, die sagt, wie viel meist fehlt (Median; eine halbe ganze Zahl als „2 bis 3 Ringe“). Darunter je
-  Serienposition, wie oft sie die Messlatte schafft: ein Balken geteilt in Gold (geschafft) und leise (nicht), daneben
-  in Zeichen „9× ≥ 87 · 14× < 87“, der geschaffte Teil in der Farbe seines Balkens, für Screenreader als Satz („Serie
-  1: 9 Mal ab 87, 14 darunter“). Danach der Satz, ob eine Serie klar heraussticht, sonst „Noch fällt keine Serie klar
-  heraus.“ Erst ab fünf gezählten Scheiben (`MIN_CARDS`), sonst „Ab fünf Scheiben steht hier, woran es hängt. Bisher
-  1.“ Je Art:
-  - Scheibe: „5 Ringe fehlen einer Scheibe unter 340 meist“, „11 von 66 Scheiben unter 340.“ Die Zeilen nur über die
-    verfehlten Scheiben, jede Serie gegen ihr Soll (Ziel × Serienschüsse ÷ Schüsse, bei gleich langen Serien): „Für 340
-    braucht jede Serie 85. In den 11 Scheiben darunter:“. Unter fünf verfehlten „Ab fünf Scheiben unter 340 steht hier,
-    welche Serie fehlt. Bisher 2.“ Ohne Serien (Scheiben aus Summen) keine Zeilen.
-  - Serie: „2 Ringe fehlen einer Serie unter 87 meist“, Zeilen „Wie oft jede Serie 87 schafft“.
-  - Jeder Schuss: „4 Schüsse unter 8 auf einer Scheibe meist“, die längste Folge ab der Messlatte mit Tag (I10), Zeilen
-    „Wie oft ein Schuss 8 schafft, je Serie“ aus der Folge der Schüsse; ohne Reihenfolge ein Satz statt Folge und Zeilen.
+  große Zahl, die sagt, wie viel meist fehlt (Median; eine halbe ganze Zahl als „2 bis 3 Ringe“). Danach der Satz, ob
+  eine Serie klar heraussticht, sonst „Noch fällt keine Serie klar heraus.“ Erst ab fünf gezählten Scheiben
+  (`MIN_CARDS`), sonst „Ab fünf Scheiben steht hier, woran es hängt. Bisher 1.“ Keine Durchschnitte über verfehlte
+  Scheiben und keine Balken: Am 2. Dezember 2026 zeigte die Seite je Serie einen geteilten Balken über die verfehlten
+  Scheiben, und es blieb offen, ob das hilft. Die Scheiben selbst sagen mehr (was fehlte, welche Serie). Je Art:
+  - Scheibe: „5 Ringe fehlen einer Scheibe unter 340 meist“, „9 von 64 Scheiben unter 340. Für 340 braucht jede Serie
+    85.“ (Soll = Ziel × Serienschüsse ÷ Schüsse, bei gleich langen Serien). Darunter die verfehlten Scheiben als
+    Tabelle (`missedTable`, `data-goal-detail-missed`): Tag, Ergebnis als Pille, „fehlt“ („−13“), je Serie eine Pille
+    gegen das Soll in ihrer Spalte; fünf sichtbar, dann „Alle n Scheiben“. Die Fußzeile „geschafft von 9“ zählt je
+    Spalte, wie oft die Serie das Soll schaffte (zählen die Serien verschieden oft, „geschafft“ und je Zelle „2/7“).
+    Unter fünf verfehlten „Ab fünf Scheiben unter 340 sagt die Seite, ob eine Serie klar heraussticht. Bisher 2.“, die
+    Tabelle steht schon ab einer. Scheiben aus Summen stehen ohne Serien, ohne Soll gibt es keine Fußzeile.
+  - Serie, Jeder Schuss, Streuung je Serie: statt einer Tabelle eine Zeile mit der Zahl je Serie in Gold
+    (`data-goal-detail-counts`), „Wie oft jede Serie 87 schafft: S1 9 · S2 10 · S3 4 · S4 8 von 23.“ (für Screenreader
+    „Serie 1“; zählen die Positionen verschieden oft, trägt jede ihr „von“). Die Serien der einzelnen Scheiben stehen
+    darunter in „Die letzten Scheiben“.
+  - Serie: „2 Ringe fehlen einer Serie unter 87 meist“.
+  - Jeder Schuss: „4 Schüsse unter 8 auf einer Scheibe meist“, die längste Folge ab der Messlatte mit Tag (I10), die
+    Zeile „Wie oft ein Schuss 8 schafft, je Serie:“ aus der Folge der Schüsse; ohne Reihenfolge ein Satz statt Folge und
+    Zeile.
   - Streuung je Serie: „11,42 mm streut eine Serie bei dir üblich“, „Für das Ziel muss sie um 0,42 mm kleiner
-    werden.“, Zeilen „Wie oft jede Serie 11 mm schafft“ mit „≤“ und „>“.
+    werden.“, „Wie oft jede Serie 11 mm schafft:“.
   - Schnitt: mit Ende, was die übrigen Scheiben im Schnitt bringen müssen (ihre Zahl geschätzt aus dem eigenen Tempo
     seit Beginn); liegt das über dem Höchstwert der Schusszahl, „So viel bringt keine Scheibe.“; nach dem Ende „Der
-    Zeitraum ist vorbei.“; offen, „Jede Scheibe über 346 hebt den Schnitt.“ Keine Zeilen.
+    Zeitraum ist vorbei.“; offen, „Jede Scheibe über 346 hebt den Schnitt.“ Keine Zahlen je Serie.
   - Eine Serie nennt die Seite nur, wenn sie klar heraussticht (W5, [[spiegel-statistics]]): die Position, die am
     häufigsten verfehlt, gegen alle übrigen, p < 0,05 ÷ Zahl der Positionen, je Seite mindestens fünf Werte, nur über
     Scheiben mit dem häufigsten Serienmuster. Bei Scheibe, Serie und Streuung zählt jede Serie (`compareShares`), bei
@@ -222,13 +230,16 @@ Die Regeln sind rein: `reading.ts` (je Scheibe), `detail.ts` („Woran es hängt
   „Noch kein Urteil.“ mit Grund) und welche geübten Scheiben im Zeitraum nicht zählen, nach Grund („zählt nicht“
   markiert, Einschießen, passt nicht zur Messung). Ohne geübte Scheibe ein Satz, wie man eine zuordnet; sind geübte da,
   zählt aber keine, „Noch keine geübte Scheibe, die für dieses Ziel zählt.“ Hilfe `goalJudgement`.
-- **Die letzten Scheiben** (`data-goal-cards`): je gezählter Scheibe eine Zeile, neueste zuerst, fünf sichtbar, dann
-  „Alle n Scheiben“. Werte als Pillen, Gold heißt geschafft (Schrift im Token `warning`, `gold` ist für Text zu
-  schwach): bei Scheibe das Ergebnis als Pille, dann jede Serie gegen ihr Soll; bei Serie und Streuung das Ergebnis ohne
-  Pille, dann die Serien (eine Streuung, die auf eine Stelle wie die Messlatte aussähe, mit zwei Stellen); bei „Jeder
-  Schuss“ „36 von 40“, dann je Serie „9/10“ (Gold nur bei allen); beim Schnitt das Ergebnis als Pille gegen die
-  Messlatte und „hebt“, „hält“ oder „senkt den Schnitt“. Darunter, wogegen die Pillen stehen, mit „Gold heißt
-  geschafft.“ (`readingLegend`). Geübte Scheiben tragen „geübt“.
+- **Die letzten Scheiben** (`data-goal-cards`): dieselbe Tabelle wie die verfehlten (`GoalCardTable`, eine Zeile je
+  Scheibe, eine Spalte je Serie mit Kopf „S1“ …, damit eine schwache Serie als leise Spalte auffällt), neueste zuerst,
+  fünf sichtbar, dann „Alle n Scheiben“. Werte als Pillen, Gold heißt geschafft (Schrift im Token `warning`, `gold`
+  ist für Text zu schwach): bei Scheibe das Ergebnis als Pille, dann jede Serie gegen ihr Soll; bei Serie und Streuung
+  das Ergebnis ohne Pille, dann die Serien (eine Streuung, die auf eine Stelle wie die Messlatte aussähe, mit zwei
+  Stellen); bei „Jeder Schuss“ „36 von 40“, dann je Serie die geschafften Schüsse (Gold nur bei allen), bei Serien
+  verschiedener Länge als „7/8“ (`uniformSeriesShots`: nur so passt die Tabelle mit vier Serien in 360 px); beim
+  Schnitt das Ergebnis als Pille gegen die Messlatte und „hebt“, „hält“ oder „senkt den Schnitt“. Darunter, wogegen
+  die Pillen stehen, mit „Gold heißt geschafft.“ (`readingLegend`, bei „Jeder Schuss“ „je Serie von 10“). Geübte
+  Scheiben tragen „geübt“ unter dem Tag. Mehr Serien als in die Breite passen, wischen in der Tabelle, nie die Seite.
 - **Einheit der Tests ist die Scheibe**, auch bei Serien und Schüssen: Serien einer Scheibe hängen zusammen, ein Test
   über sie wäre zu schnell „klar“. Wert einer Scheibe: Ergebnis, Mittel ihrer Serien, Median ihrer σ, Anteil
   (`cardValue`). „Klar“ nur, wenn Ränge und Mittel dieselbe Richtung zeigen ([[spiegel-statistics]] W7, W8). Zeigt die

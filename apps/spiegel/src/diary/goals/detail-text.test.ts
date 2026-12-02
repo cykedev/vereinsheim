@@ -6,9 +6,11 @@ import type { GoalDetail } from "./detail"
 import {
   closerView,
   detailView,
+  missedTable,
   NO_STANDOUT,
   practiceView,
   readingLegend,
+  readingRows,
   readingView,
   type DetailView,
 } from "./detail-text"
@@ -35,8 +37,7 @@ const texts = (view: DetailView) => [
   view.big?.value ?? "",
   view.big?.caption ?? "",
   ...view.lines,
-  view.rowsTitle ?? "",
-  ...view.rows.flatMap((r) => [r.yes, r.no, r.spoken]),
+  view.counts?.title ?? "",
   view.after ?? "",
 ]
 
@@ -56,37 +57,33 @@ describe("detailView", () => {
   })
   const r340 = rule({ threshold: 340 })
 
-  it("Scheibe: was meist fehlt, wie viele darunter, je Serie gegen das Soll in den verfehlten", () => {
+  it("Scheibe: was meist fehlt, wie viele darunter, das Soll je Serie, ob eine heraussticht", () => {
     const view = detailView(r340, card(), day)
     expect(view.big).toEqual({ value: "5 Ringe", caption: "fehlen einer Scheibe unter 340 meist" })
-    expect(view.lines).toEqual(["11 von 66 Scheiben unter 340."])
-    expect(view.rowsTitle).toBe("Für 340 braucht jede Serie 85. In den 11 Scheiben darunter:")
-    expect(view.rows.map((r) => [r.label, r.yes, r.no])).toEqual([
-      ["S1", "9× ≥ 85", "2× < 85"],
-      ["S2", "9× ≥ 85", "2× < 85"],
-      ["S3", "6× ≥ 85", "5× < 85"],
-      ["S4", "5× ≥ 85", "6× < 85"],
-    ])
-    expect(view.rows[2]).toMatchObject({
-      hits: 6,
-      misses: 5,
-      spoken: "Serie 3: 6 Serien ab 85, 5 darunter",
-    })
+    expect(view.lines).toEqual(["11 von 66 Scheiben unter 340. Für 340 braucht jede Serie 85."])
+    // die Serien stehen bei der Scheibe in der Tabelle der verfehlten, nicht als Zeile
+    expect(view.counts).toBeNull()
     expect(view.after).toBe(NO_STANDOUT)
     expect(detailView(r340, card({ standout: 4 }), day).after).toBe(
       "Serie 4 bleibt klar öfter unter 85 als die übrigen."
     )
   })
 
-  it("Scheibe: unter fünf verfehlten sagt die Seite, ab wann die Serien kommen", () => {
+  it("Scheibe: unter fünf verfehlten sagt die Seite, ab wann sie eine Serie nennt", () => {
     const view = detailView(
       r340,
-      card({ shortfall: { value: 2.5, basis: 2 }, missed: 2, positions: [] }),
+      card({
+        shortfall: { value: 2.5, basis: 2 },
+        missed: 2,
+        positions: positions([1, 2], [0, 2], [2, 2], [1, 2]),
+        standout: null,
+      }),
       day
     )
     expect(view.big?.value).toBe("2 bis 3 Ringe")
-    expect(view.rows).toEqual([])
-    expect(view.after).toBe("Ab fünf Scheiben unter 340 steht hier, welche Serie fehlt. Bisher 2.")
+    expect(view.after).toBe(
+      "Ab fünf Scheiben unter 340 sagt die Seite, ob eine Serie klar heraussticht. Bisher 2."
+    )
   })
 
   it("Scheibe: alles erreicht, aus Summen ohne Serien, in Zehnteln", () => {
@@ -94,19 +91,24 @@ describe("detailView", () => {
     expect(all).toEqual({
       big: null,
       lines: ["Bisher hat jede Scheibe 340 erreicht."],
-      rowsTitle: null,
-      rows: [],
+      counts: null,
       after: null,
     })
     const sums = detailView(r340, card({ soll: null, positions: [] }), day)
-    expect([sums.rowsTitle, sums.rows, sums.after]).toEqual([null, [], null])
+    expect([sums.lines, sums.counts, sums.after]).toEqual([
+      ["11 von 66 Scheiben unter 340."],
+      null,
+      null,
+    ])
     const decimal = detailView(
       rule({ scoring: "decimal", threshold: 365 }),
       card({ shortfall: { value: 4.25, basis: 11 }, soll: 91.25 }),
       day
     )
     expect(decimal.big?.value).toBe("4,3 Ringe")
-    expect(decimal.rows[0].yes).toBe("9× ≥ 91,3")
+    expect(decimal.lines[0]).toBe(
+      "11 von 66 Scheiben unter 365,0. Für 365,0 braucht jede Serie 91,3."
+    )
   })
 
   it("Serie: was meist fehlt und wie oft jede Serie die Messlatte schafft", () => {
@@ -121,16 +123,20 @@ describe("detailView", () => {
       day
     )
     expect(view.big).toEqual({ value: "2 Ringe", caption: "fehlen einer Serie unter 87 meist" })
-    expect(view.rowsTitle).toBe("Wie oft jede Serie 87 schafft")
-    expect(view.rows[0]).toMatchObject({
-      yes: "9× ≥ 87",
-      no: "14× < 87",
-      spoken: "Serie 1: 9 Mal ab 87, 14 darunter",
+    expect(view.counts).toEqual({
+      title: "Wie oft jede Serie 87 schafft:",
+      items: [
+        { label: "S1", hits: 9, of: null },
+        { label: "S2", hits: 10, of: null },
+        { label: "S3", hits: 4, of: null },
+        { label: "S4", hits: 8, of: null },
+      ],
+      of: 23,
     })
     expect(view.after).toBe("Serie 3 bleibt klar öfter unter 87 als die übrigen.")
   })
 
-  it("Serie: jede erreicht, eine Position mit nur drei Werten", () => {
+  it("Serie: jede erreicht, Positionen verschieden oft gezählt tragen je ihr „von“", () => {
     const view = detailView(
       rule({ measure: "series", threshold: 87, shots: 10 }),
       { measure: "series", shortfall: null, positions: positions([6, 6], [3, 3]), standout: null },
@@ -138,7 +144,13 @@ describe("detailView", () => {
     )
     expect(view.big).toBeNull()
     expect(view.lines).toEqual(["Bisher hat jede Serie 87 erreicht."])
-    expect(view.rows[1]).toMatchObject({ yes: "3× ≥ 87", no: "0× < 87", misses: 0 })
+    expect(view.counts).toMatchObject({
+      items: [
+        { label: "S1", hits: 6, of: 6 },
+        { label: "S2", hits: 3, of: 3 },
+      ],
+      of: null,
+    })
   })
 
   it("Jeder Schuss: was meist darunter liegt, längste Folge mit Tag, je Serie", () => {
@@ -156,11 +168,13 @@ describe("detailView", () => {
     )
     expect(view.big).toEqual({ value: "4 Schüsse", caption: "unter 8 auf einer Scheibe meist" })
     expect(view.lines).toEqual(["Längste Folge ab 8: 27 Schüsse am 06.11."])
-    expect(view.rowsTitle).toBe("Wie oft ein Schuss 8 schafft, je Serie")
-    expect(view.rows[0]).toMatchObject({
-      yes: "153× ≥ 8",
-      no: "27× < 8",
-      spoken: "Serie 1: 153 Schüsse ab 8, 27 darunter",
+    expect(view.counts).toMatchObject({
+      title: "Wie oft ein Schuss 8 schafft, je Serie:",
+      items: [
+        { label: "S1", hits: 153 },
+        { label: "S2", hits: 154 },
+      ],
+      of: 180,
     })
     expect(view.after).toBe(NO_STANDOUT)
     const half = detailView(
@@ -169,6 +183,7 @@ describe("detailView", () => {
       day
     )
     expect(half.big?.value).toBe("2 bis 3 Schüsse")
+    expect([half.counts, half.after]).toEqual([null, null])
     expect(half.lines).toEqual([
       "Für die Serien und die längste Folge fehlt die Reihenfolge der Schüsse.",
     ])
@@ -196,11 +211,13 @@ describe("detailView", () => {
     )
     expect(view.big).toEqual({ value: "11,42 mm", caption: "streut eine Serie bei dir üblich" })
     expect(view.lines).toEqual(["Für das Ziel muss sie um 0,42 mm kleiner werden."])
-    expect(view.rowsTitle).toBe("Wie oft jede Serie 11 mm schafft")
-    expect(view.rows[0]).toMatchObject({
-      yes: "0× ≤ 11 mm",
-      no: "5× > 11 mm",
-      spoken: "Serie 1: 0 Mal bis 11 mm, 5 darüber",
+    expect(view.counts).toMatchObject({
+      title: "Wie oft jede Serie 11 mm schafft:",
+      items: [
+        { label: "S1", hits: 0 },
+        { label: "S2", hits: 3 },
+      ],
+      of: 5,
     })
     expect(view.after).toBe("Serie 1 bleibt klar öfter über 11 mm als die übrigen.")
     expect(
@@ -265,13 +282,84 @@ describe("detailView", () => {
     expect(detailView(rule(), { measure: "tooFew", cards: 1 }, day)).toMatchObject({
       big: null,
       lines: ["Ab fünf Scheiben steht hier, woran es hängt. Bisher 1."],
-      rows: [],
+      counts: null,
     })
   })
 
   it("keine Semikolons und keine drei Punkte", () => {
     const all = texts(detailView(r340, card({ standout: 2 }), day))
     expect(forbiddenIn(all)).toEqual([])
+  })
+})
+
+describe("missedTable", () => {
+  const r340 = rule({ threshold: 340 })
+  const reading = (
+    cardId: string,
+    total: number,
+    series: [number, boolean][] | null
+  ): CardReading => ({
+    ...base,
+    cardId,
+    measure: "card",
+    total,
+    margin: total - 340,
+    soll: series ? 85 : null,
+    series: series?.map(([value, hit]) => ({ value, hit })) ?? null,
+  })
+  const readings = [
+    reading("a", 345, [
+      [88, true],
+      [86, true],
+      [85, true],
+      [86, true],
+    ]),
+    reading("b", 327, [
+      [81, false],
+      [84, false],
+      [78, false],
+      [84, false],
+    ]),
+    reading("c", 340, [
+      [85, true],
+      [85, true],
+      [85, true],
+      [85, true],
+    ]),
+    reading("d", 338, null),
+  ]
+  const detail = (extra: Partial<Extract<GoalDetail, { measure: "card" }>> = {}): GoalDetail => ({
+    measure: "card",
+    shortfall: { value: 7.5, basis: 2 },
+    missed: 2,
+    counted: 4,
+    soll: 85,
+    positions: positions([0, 1], [0, 1], [0, 1], [0, 1]),
+    standout: null,
+    ...extra,
+  })
+
+  it("nur die verfehlten, neueste zuerst, mit dem, was fehlt, und den Serien gegen das Soll", () => {
+    const table = missedTable(r340, detail(), readings)
+    // 340 genau erreicht ist nicht verfehlt, eine Scheibe aus Summen steht ohne Serien
+    expect(
+      table?.rows.map((r) => [r.id, r.total.text, r.extra, r.chips?.map((c) => c.text)])
+    ).toEqual([
+      ["b", "327", "−13", ["81", "84", "78", "84"]],
+      ["d", "338", "−2", undefined],
+    ])
+    expect(table?.footer).toEqual({ label: "geschafft von 1", cells: ["0", "0", "0", "0"] })
+  })
+
+  it("verschieden oft gezählte Serien zählen in der Fußzeile je „geschafft/gezählt“", () => {
+    const table = missedTable(r340, detail({ positions: positions([1, 3], [2, 2]) }), readings)
+    expect(table?.footer).toEqual({ label: "geschafft", cells: ["1/3", "2/2"] })
+  })
+
+  it("ohne Serien keine Fußzeile, ohne verfehlte und bei anderen Arten keine Tabelle", () => {
+    expect(missedTable(r340, detail({ positions: [], soll: null }), readings)?.footer).toBeNull()
+    expect(missedTable(r340, detail({ missed: 0, shortfall: null }), readings)).toBeNull()
+    expect(missedTable(r340, { measure: "tooFew", cards: 2 }, readings)).toBeNull()
   })
 })
 
@@ -453,6 +541,34 @@ describe("readingView", () => {
       ["9/10", false],
       ["7/8", false],
     ])
+    // sind alle Serien gleich lang, steht in der Pille nur, wie viele Schüsse sie schafft
+    const even = (cardId: string, hits: number[]): Extract<CardReading, { measure: "shot" }> => ({
+      ...base,
+      cardId,
+      measure: "shot",
+      count: hits.reduce((a, b) => a + b, 0),
+      n: 10 * hits.length,
+      longest: 0,
+      series: hits.map((h) => ({ hits: h, shots: 10 })),
+    })
+    const evenRows = [even("a", [10, 9]), even("b", [8, 10])]
+    expect(readingRows(shotRule, evenRows).map((r) => r.chips?.map((c) => c.text))).toEqual([
+      ["10", "9"],
+      ["8", "10"],
+    ])
+    expect(readingLegend(shotRule, evenRows)).toBe(
+      "Schüsse ab 8 von allen, dann je Serie von 10. Gold heißt geschafft."
+    )
+    // eine einzige Serie zählt nicht mit, eine kürzere Serie macht alle Pillen zu „h/s“
+    const shorter: CardReading = {
+      ...even("d", [7, 7]),
+      series: [
+        { hits: 7, shots: 8 },
+        { hits: 7, shots: 10 },
+      ],
+    }
+    const mixed = [...evenRows, even("c", [9]), shorter]
+    expect(readingRows(shotRule, mixed)[0].chips?.map((c) => c.text)).toEqual(["10/10", "9/10"])
     const single = readingView(shotRule, {
       ...base,
       measure: "shot",
