@@ -21,14 +21,24 @@ type RawParticipant = {
   }>
 }
 
-function mapParticipant(p: RawParticipant): MatchupParticipant {
+/**
+ * `competitionScoringType`: Wertungsart der Disziplin des Wettbewerbs, im gemischten Wettbewerb null. Sie geht vor
+ * der Disziplin der Anmeldung, wie beim Speichern der Serien (`saveMatchResult`, `saveBestOfDuel`).
+ */
+function mapParticipant(
+  p: RawParticipant,
+  competitionScoringType: MatchupParticipant["scoringType"]
+): MatchupParticipant {
   const cp = p.competitions[0]
   return {
     id: p.id,
     firstName: p.firstName,
     lastName: p.lastName,
     withdrawn: cp?.status === "WITHDRAWN",
-    scoringType: (cp?.discipline?.scoringType as MatchupParticipant["scoringType"]) ?? null,
+    scoringType:
+      competitionScoringType ??
+      (cp?.discipline?.scoringType as MatchupParticipant["scoringType"]) ??
+      null,
     teilerFaktor: cp?.discipline?.teilerFaktor?.toNumber() ?? null,
   }
 }
@@ -51,9 +61,10 @@ function participantSelect(competitionId: string) {
 export async function getMatchupsForCompetition(competitionId: string): Promise<MatchupListItem[]> {
   const competition = await db.competition.findUnique({
     where: { id: competitionId },
-    select: { disciplineId: true },
+    select: { disciplineId: true, discipline: { select: { scoringType: true } } },
   })
   const competitionDisciplineId = competition?.disciplineId ?? null
+  const competitionScoringType = competition?.discipline?.scoringType ?? null
   const rows = await db.matchup.findMany({
     where: { competitionId },
     select: {
@@ -91,8 +102,10 @@ export async function getMatchupsForCompetition(competitionId: string): Promise<
     roundIndex: row.roundIndex,
     status: row.status,
     dueDate: row.dueDate,
-    homeParticipant: mapParticipant(row.homeParticipant),
-    awayParticipant: row.awayParticipant ? mapParticipant(row.awayParticipant) : null,
+    homeParticipant: mapParticipant(row.homeParticipant, competitionScoringType),
+    awayParticipant: row.awayParticipant
+      ? mapParticipant(row.awayParticipant, competitionScoringType)
+      : null,
     // Decimal-Felder in number umwandeln (Prisma 7)
     results: row.series.map((r) => ({
       participantId: r.participantId,

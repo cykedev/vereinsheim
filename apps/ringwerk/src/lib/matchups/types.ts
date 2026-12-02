@@ -7,7 +7,10 @@ export interface MatchupParticipant {
   firstName: string
   lastName: string
   withdrawn: boolean
-  /** Disziplin-ScoringType des Teilnehmers in diesem Wettbewerb (null = nicht konfiguriert) */
+  /**
+   * Wertungsart der Serien des Teilnehmers: die der Disziplin des Wettbewerbs, im gemischten Wettbewerb die der
+   * Anmeldung (null = keine Disziplin)
+   */
   scoringType: ScoringType | null
   /** Teiler-Korrekturfaktor der Teilnehmer-Disziplin (null = keine per-CP-Disziplin) */
   teilerFaktor: number | null
