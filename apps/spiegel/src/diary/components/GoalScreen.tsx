@@ -129,7 +129,8 @@ export function GoalScreen({
           )}
         </div>
 
-        <div className={BOX}>
+        {/* Ziel des Links „Hat es geklappt?“ auf Start */}
+        <div id="goal-outcome" className={`${BOX} scroll-mt-20`}>
           <OutcomeChoice
             id={goal.id}
             value={goal.outcome}

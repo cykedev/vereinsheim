@@ -1,0 +1,49 @@
+import { createElement as h } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+
+import type { StartGoalRow } from "../goals/start-text"
+import { StartGoals } from "./StartGoals"
+
+const row = (id: string, extra: Partial<StartGoalRow> = {}): StartGoalRow => ({
+  id,
+  title: `Ziel ${id}`,
+  meta: "LG · noch 3 Monate",
+  stand: "12 von 40 Scheiben ab 355",
+  recent: "zuletzt 5 von 10",
+  dots: [true, false, true, false, true, false, true, false, false, true],
+  ...extra,
+})
+
+const render = (props: Parameters<typeof StartGoals>[0]) =>
+  renderToStaticMarkup(h(StartGoals, props))
+
+describe("Kasten „Deine Ziele“", () => {
+  it("die Frage oben führt zu „Hat es geklappt?“ auf der Seite des Ziels, danach die Ziele als Links", () => {
+    const html = render({
+      ask: { id: "old", text: "„Saison“ ist am 30.11.2026 zu Ende gegangen." },
+      rows: [row("a"), row("b", { recent: null, dots: null }), row("c")],
+      more: 1,
+    })
+    expect(html).toContain('href="/diary/goals/old#goal-outcome"')
+    expect(html.indexOf("Hat es geklappt?")).toBeLessThan(html.indexOf("Ziel a"))
+    expect(html.match(/data-start-goal="[abc]"/g)).toEqual([
+      'data-start-goal="a"',
+      'data-start-goal="b"',
+      'data-start-goal="c"',
+    ])
+    expect(html).toContain('href="/diary/goals/b"')
+    expect(html).toContain("Alle Ziele (1 mehr)")
+    expect(html).toContain("12 von 40 Scheiben ab 355<span")
+    expect(html).toContain(" · zuletzt 5 von 10")
+  })
+
+  it("zehn Punkte je Zeile mit Punkten: erreicht in der Farbe der App, sonst leise; ohne Punkte keine", () => {
+    const html = render({ ask: null, rows: [row("a"), row("b", { dots: null })], more: 0 })
+    expect(html.match(/data-start-goal-dots/g)).toHaveLength(1)
+    expect(html.match(/size-2 rounded-full bg-primary/g)).toHaveLength(5)
+    expect(html.match(/size-2 rounded-full bg-quiet/g)).toHaveLength(5)
+    expect(html).toContain(">Alle Ziele<")
+    expect(html).not.toContain("Hat es geklappt?")
+  })
+})
