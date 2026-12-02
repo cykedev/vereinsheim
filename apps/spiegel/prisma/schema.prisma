@@ -936,6 +936,10 @@ model DiaryRoutine {
 enum DiaryExerciseKind {
   above
   series
+  // ein Ergebnis für die ganze Scheibe halten (W5)
+  target
+  // Streuung je Serie unter einer Grenze in mm
+  group
 }
 
 // eine Übung: eine Messlatte für einen Abend, gewählt im Eintrag; Spiegel misst die Scheiben des Eintrags dagegen
@@ -947,11 +951,14 @@ model DiaryExercise {
   familyId    Int
   name        String
   kind        DiaryExerciseKind
-  // in der Wertung der Übung, Zehntel als eine Nachkommastelle; je Schuss (`above`) oder je Serie (`series`)
+  // in der Wertung der Übung, Zehntel als eine Nachkommastelle: je Schuss (`above`), je Serie (`series`), Ergebnis der
+  // Scheibe (`target`); bei `group` die Grenze der Streuung in mm
   threshold   Decimal           @db.Decimal(6, 1)
   scoring     DiaryGoalScoring
-  // Schüsse einer Serie, die zählt (nur `series`)
+  // Schüsse einer Serie, die zählt (`series`, `group`)
   seriesShots Int?
+  // Schüsse der Scheibe, die zählt (nur `target`)
+  cardShots   Int?
   note        String?
   // Papierkorb: 30 Tage, danach endgültig gelöscht
   deletedAt   DateTime?         @db.Timestamptz(3)
