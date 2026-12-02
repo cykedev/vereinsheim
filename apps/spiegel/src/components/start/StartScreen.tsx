@@ -95,7 +95,7 @@ export function StartScreen({
   open: OpenItem[]
   /** eigene Scheiben, deren Disziplin ein Admin noch einordnen muss (`waitingForDiscipline`) */
   waiting?: number
-  /** Zeilen anderer Teile je Block (Tagebuch, Ziel), Schlüssel `Tag|Familie` */
+  /** Zeilen anderer Teile je Block (Tagebuch), Schlüssel `Tag|Familie` */
   lines?: Readonly<Record<string, readonly PartLine[]>>
   /** ein Kasten eines anderen Teils nach den Abenden („Deine Ziele“ aus dem Tagebuch), fertig vom Server */
   goals?: ReactNode
@@ -122,8 +122,8 @@ export function StartScreen({
         {model.blocks.length === 0 ? (
           <>
             <OpenBox items={open} />
-            {goals}
             <NoCards />
+            {goals}
           </>
         ) : (
           <StartPage

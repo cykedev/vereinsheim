@@ -57,6 +57,6 @@ function recentOf(goal: GoalSummary): Pick<StartGoalRow, "recent" | "dots"> {
 }
 
 /** der Satz unter „Hat es geklappt?“ */
-export function askText(goal: GoalSummary, timeZone: string): string {
-  return GOAL_TEXTS.startAskText(goal.title, dateText(goal.to ?? goal.from, timeZone))
+export function askText(goal: { title: string; to: string }, timeZone: string): string {
+  return GOAL_TEXTS.startAskText(goal.title, dateText(goal.to, timeZone))
 }

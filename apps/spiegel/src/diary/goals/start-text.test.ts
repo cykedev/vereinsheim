@@ -78,6 +78,14 @@ describe("Zeile eines Ziels auf Start", () => {
     })
   })
 
+  it("genau zehn gezählte ohne Zeile, elf mit", () => {
+    const ten = startGoalRow(goal({ stand: stand(Array.from({ length: 10 }, (_, i) => i < 4)) }))
+    expect([ten.recent, ten.dots]).toEqual([null, null])
+    const eleven = startGoalRow(goal({ stand: stand(Array.from({ length: 11 }, (_, i) => i < 4)) }))
+    expect(eleven.recent).toBe("zuletzt 3 von 10")
+    expect(eleven.dots).toHaveLength(10)
+  })
+
   it("bis zehn gezählte: der Stand sagt dasselbe, keine Zeile und keine Punkte", () => {
     const row = startGoalRow(
       goal({
@@ -139,7 +147,13 @@ describe("Zeile eines Ziels auf Start", () => {
     })
     expect(average(351.2).recent).toBe("1,2 über 350")
     expect(average(350).recent).toBe("genau 350")
-    expect(average(364.75, 365.5, "decimal").recent).toBe("es fehlen 0,8 bis 365,5")
+    // vom gezeigten Schnitt aus: 364,8 und 0,7 ergeben 365,5; 350,0 und 0,1 ergeben 350,1
+    expect(average(364.75, 365.5, "decimal")).toMatchObject({
+      stand: "Schnitt 364,8 über 12 Scheiben",
+      recent: "es fehlen 0,7 bis 365,5",
+    })
+    expect(average(349.95, 350.1, "decimal").recent).toBe("es fehlen 0,1 bis 350,1")
+    expect(average(349.95).recent).toBe("genau 350")
   })
 
   it("ohne Messung: Prozessziel mit Einträgen, offen ohne Monate", () => {
@@ -163,8 +177,8 @@ describe("Zeile eines Ziels auf Start", () => {
   })
 
   it("die Frage nennt Ziel und Ende", () => {
-    expect(
-      askText(goal({ to: "2026-11-30", phase: { phase: "past" }, title: "Saison über 350" }), ZONE)
-    ).toBe("„Saison über 350“ ist am 30.11.2026 zu Ende gegangen.")
+    expect(askText({ title: "Saison über 350", to: "2026-11-30" }, ZONE)).toBe(
+      "„Saison über 350“ ist am 30.11.2026 zu Ende gegangen."
+    )
   })
 })

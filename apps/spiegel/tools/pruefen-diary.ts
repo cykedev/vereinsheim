@@ -652,15 +652,12 @@ async function goals(page: Page, { base, check, record }: Context) {
     onStart.href === goalPath && /Serien?/.test(onStart.text) && !onStart.old,
     onStart
   )
-  record(await noSideScroll(page, { minFieldPx: 16, base, paths: ["/"], widths: [390, 360] }))
-  await page.viewport(390, 844)
-
   // Telefon, schmal: kein seitliches Scrollen
   record(
     await noSideScroll(page, {
       minFieldPx: 16,
       base,
-      paths: ["/diary/goals", goalPath, "/diary/goals/new", `${goalPath}/edit`],
+      paths: ["/", "/diary/goals", goalPath, "/diary/goals/new", `${goalPath}/edit`],
       widths: [390, 360],
     })
   )

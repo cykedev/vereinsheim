@@ -42,9 +42,11 @@ export function StartGoals({
         <Link
           href={`/diary/goals/${ask.id}#goal-outcome`}
           data-start-goal-ask={ask.id}
-          className="grid gap-1 rounded-xl bg-gold-wash p-3 ring-1 ring-gold-line ring-inset focus-visible:outline-2 focus-visible:outline-ring"
+          className="group grid gap-1 rounded-xl bg-gold-wash p-3 ring-1 ring-gold-line ring-inset focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span className="text-sm font-semibold text-warning">{GOAL_TEXTS.startAsk}</span>
+          <span className="text-sm font-semibold text-warning group-hover:underline">
+            {GOAL_TEXTS.startAsk}
+          </span>
           <span className="text-[13px] text-foreground-2">{ask.text}</span>
         </Link>
       )}

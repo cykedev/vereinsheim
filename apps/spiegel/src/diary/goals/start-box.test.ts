@@ -62,9 +62,23 @@ describe("Kasten „Deine Ziele“ auf Start", () => {
     expect(found?.running.map((g) => g.id)).not.toContain(open)
   })
 
+  it("Frage und laufendes Ziel zusammen, ohne weitere", async () => {
+    const ended = await goal("vorbei", -60, -5)
+    const running = await goal("läuft", -20, 20)
+    const found = await box()
+    expect(found?.ask?.id).toBe(ended)
+    expect(found?.running.map((g) => g.id)).toEqual([running])
+    expect(found?.more).toBe(0)
+    // ein Prozessziel zählt seine Einträge (hier keine)
+    expect(found?.running[0].entries).toBe(0)
+  })
+
   it("fragt nach dem zuletzt geendeten Ziel ohne Antwort, höchstens 30 Tage her", async () => {
-    await goal("zu alt", -120, -40)
+    await goal("zu alt", -120, -31)
     expect(await box()).toBeNull()
+    const edge = await goal("genau 30 Tage", -120, -30)
+    expect((await box())?.ask).toEqual({ id: edge, title: "genau 30 Tage", to: day(-30) })
+    await db.diaryGoal.update({ where: { id: edge }, data: { outcome: "no" } })
     const older = await goal("älter", -90, -20)
     const latest = await goal("jüngst", -60, -10)
     const found = await box()

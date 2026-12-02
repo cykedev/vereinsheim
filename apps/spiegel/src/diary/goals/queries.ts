@@ -3,7 +3,7 @@
 
 import { zonedDayStartMs } from "@vereinsheim/lib/format"
 import { DEFAULT_PROGRESS, urlFromRoute } from "@vereinsheim/shot-ui/nav/routes"
-import { eveningDay } from "@vereinsheim/shot-ui/period/calendar"
+import { addDays, eveningDay } from "@vereinsheim/shot-ui/period/calendar"
 
 import type { Db } from "@/lib/db"
 import {
@@ -132,22 +132,28 @@ const inPeriod = (entry: { day: string; family: Family | null }, goal: GoalRow) 
   (goal.to === null || entry.day <= dayOfDate(goal.to)) &&
   (goal.familyId === null || entry.family?.id === goal.familyId)
 
-/** die Ziele, die nicht im Papierkorb liegen, mit Stand */
-export async function goalList(
+/**
+ * Ziele mit Stand: gemessen über die Scheiben ihrer Zeiträume, mit Disziplin und Zustand. Die Einträge im Zeitraum
+ * zählt `entries: "all"` für jedes Ziel; `"process"` liest sie nur, wenn ein Prozessziel dabei ist (sonst 0), damit
+ * Start nicht alle Einträge lädt.
+ */
+async function summarize(
   db: Db,
   userId: string,
+  rows: readonly GoalRow[],
   timeZone: string,
-  nowMs = Date.now()
-): Promise<{ running: GoalSummary[]; upcoming: GoalSummary[]; past: GoalSummary[] }> {
-  const today = todayIn(timeZone, nowMs)
-  const [rows, families, entries] = await Promise.all([
-    db.diaryGoal.findMany({ where: { userId, deletedAt: null }, select: GOAL_SELECT }),
+  today: string,
+  entries: "all" | "process" = "all"
+): Promise<GoalSummary[]> {
+  if (!rows.length) return []
+  const needEntries = entries === "all" || rows.some((row) => row.kind === "process")
+  const [families, entryList, cards] = await Promise.all([
     resultFamilies(db, userId),
-    diaryList(db, userId, timeZone),
+    needEntries ? diaryList(db, userId, timeZone) : Promise.resolve([]),
+    cardsByFamily(db, userId, rows, timeZone, today),
   ])
   const familyOf = new Map(families.map((family) => [family.id, family]))
-  const cards = await cardsByFamily(db, userId, rows, timeZone, today)
-  const summaries = rows.map((row): GoalSummary => {
+  return rows.map((row): GoalSummary => {
     const rule = ruleOf(row)
     return {
       id: row.id,
@@ -160,17 +166,30 @@ export async function goalList(
       outcome: row.outcome,
       rule,
       stand: rule ? measureGoal(rule, cards.get(row.familyId!) ?? []) : null,
-      entries: entries.filter((entry) => inPeriod(entry, row)).length,
+      entries: entryList.filter((entry) => inPeriod(entry, row)).length,
     }
   })
+}
+
+/** laufende nach Ende, offene danach nach Beginn */
+const byEnd = (a: { from: string; to: string | null }, b: { from: string; to: string | null }) =>
+  (a.to ?? "9999-12-31").localeCompare(b.to ?? "9999-12-31") || a.from.localeCompare(b.from)
+
+/** die Ziele, die nicht im Papierkorb liegen, mit Stand */
+export async function goalList(
+  db: Db,
+  userId: string,
+  timeZone: string,
+  nowMs = Date.now()
+): Promise<{ running: GoalSummary[]; upcoming: GoalSummary[]; past: GoalSummary[] }> {
+  const today = todayIn(timeZone, nowMs)
+  const rows = await db.diaryGoal.findMany({
+    where: { userId, deletedAt: null },
+    select: GOAL_SELECT,
+  })
+  const summaries = await summarize(db, userId, rows, timeZone, today)
   return {
-    // laufende nach Ende, offene danach nach Beginn
-    running: summaries
-      .filter((goal) => goal.phase.phase === "running")
-      .sort(
-        (a, b) =>
-          (a.to ?? "9999-12-31").localeCompare(b.to ?? "9999-12-31") || a.from.localeCompare(b.from)
-      ),
+    running: summaries.filter((goal) => goal.phase.phase === "running").sort(byEnd),
     upcoming: summaries
       .filter((goal) => goal.phase.phase === "upcoming")
       .sort((a, b) => a.from.localeCompare(b.from)),
@@ -431,29 +450,49 @@ export const ASK_DAYS = 30
 export const START_GOALS = 3
 
 export interface StartGoalBox {
-  /** das zuletzt geendete Ziel ohne Antwort, höchstens `ASK_DAYS` her */
-  ask: GoalSummary | null
-  /** die ersten `START_GOALS` laufenden in der Folge der Liste */
+  /** das zuletzt geendete Ziel ohne Antwort, höchstens `ASK_DAYS` her; nur was die Frage nennt */
+  ask: { id: string; title: string; to: string } | null
+  /** die ersten `START_GOALS` laufenden in der Folge der Liste, mit Stand */
   running: GoalSummary[]
   /** laufende darüber hinaus */
   more: number
 }
 
-/** der Kasten „Deine Ziele“ auf Start; null, wenn es nichts zu fragen und kein laufendes Ziel gibt */
+/**
+ * der Kasten „Deine Ziele“ auf Start; null, wenn es nichts zu fragen und kein laufendes Ziel gibt. Liest nur Ziele, die
+ * laufen oder höchstens `ASK_DAYS` vorbei sind, und misst nur die gezeigten laufenden: Start lädt bei jedem Aufruf.
+ */
 export async function startGoalBox(
   db: Db,
   userId: string,
   timeZone: string,
   nowMs = Date.now()
 ): Promise<StartGoalBox | null> {
-  const { running, past } = await goalList(db, userId, timeZone, nowMs)
-  const since = todayIn(timeZone, nowMs - ASK_DAYS * DAY_MS)
-  // `past` steht schon nach Ende, das jüngste zuerst
-  const ask = past.find((goal) => goal.outcome === null && goal.to! >= since) ?? null
+  const today = todayIn(timeZone, nowMs)
+  // auf Tagen gerechnet, nicht in Stunden: eine Zeitumstellung verschiebt die Grenze sonst um einen Tag
+  const since = addDays(today, -ASK_DAYS)
+  const rows = await db.diaryGoal.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+      from: { lte: new Date(`${today}T00:00:00.000Z`) },
+      OR: [{ to: null }, { to: { gte: new Date(`${since}T00:00:00.000Z`) } }],
+    },
+    select: GOAL_SELECT,
+  })
+  const span = (row: GoalRow) => ({ from: dayOfDate(row.from), to: toDay(row) })
+  const running = rows.filter((row) => goalPhase(span(row), today).phase === "running")
+  running.sort((a, b) => byEnd(span(a), span(b)))
+  const ask =
+    rows
+      .filter((row) => row.outcome === null && goalPhase(span(row), today).phase === "past")
+      .map((row) => ({ id: row.id, title: row.title, to: toDay(row)! }))
+      .filter((goal) => goal.to >= since)
+      .sort((a, b) => b.to.localeCompare(a.to))[0] ?? null
   if (!ask && !running.length) return null
   return {
     ask,
-    running: running.slice(0, START_GOALS),
+    running: await summarize(db, userId, running.slice(0, START_GOALS), timeZone, today, "process"),
     more: Math.max(0, running.length - START_GOALS),
   }
 }

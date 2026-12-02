@@ -74,13 +74,14 @@ function reasons(stand: GoalStand): string[] {
 /** der Abstand eines Schnitts zur Messlatte, auf eine Stelle: „es fehlen 3,8 bis 350“, „1,2 über 350“, „genau 350“ */
 export function averageGap(rule: GoalRule, mean: number): string {
   const threshold = ruleThresholdText(rule)
-  // kaufmännisch auf den Betrag, wie `formatValue`: −0,75 ist „0,8“, nicht „0,7“
-  const diff = mean - rule.threshold
-  const gap = Math.round(Number(Math.abs(diff).toPrecision(12)) * 10) / 10
-  if (gap === 0) return `genau ${threshold}`
+  // vom gezeigten Schnitt aus (eine Stelle, wie `meanText`), damit Schnitt und Abstand die Messlatte ergeben
+  // (conventions §9: Teile einer gezeigten Summe nicht einzeln runden)
+  const shown = Math.round(Number((mean * 10).toPrecision(12))) / 10
+  const diff = Math.round((shown - rule.threshold) * 10) / 10
+  if (diff === 0) return `genau ${threshold}`
   return diff < 0
-    ? `es fehlen ${meanText(gap)} bis ${threshold}`
-    : `${meanText(gap)} über ${threshold}`
+    ? `es fehlen ${meanText(-diff)} bis ${threshold}`
+    : `${meanText(diff)} über ${threshold}`
 }
 
 /** die Zeile in der Liste und im Formular: „6 von 14 Scheiben ab 355“, „Schnitt 352,9 über 41 Scheiben“ */

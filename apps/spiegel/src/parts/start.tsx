@@ -15,7 +15,7 @@ export async function startParts(
   userId: string,
   timeZone: string,
   nowMs = Date.now()
-): Promise<{ goals: ReactNode | null }> {
+): Promise<{ goals: ReactNode }> {
   if (!(await diarySettings(db, userId)).enabled) return { goals: null }
   const box = await startGoalBox(db, userId, timeZone, nowMs)
   if (!box) return { goals: null }
