@@ -1097,7 +1097,7 @@ async function cardCounts(page: Page, href: string) {
 /**
  * Schüsse herausnehmen (SF-12): an der Scheibe aus `pickCard` den letzten Schuss im Blatt wählen, „Weiter“, bestätigen;
  * dann nennt die Metazeile ihn und die Zeile „Schüsse“ den Zustand. Am Telefon scrollt das Blatt nicht seitlich. Am Ende
- * immer wieder aufnehmen, damit die Daten bleiben, wie sie waren.
+ * immer wieder aufnehmen: Die Scheibe zählt danach alle Schüsse wie vorher, mit zwei Revisionen mehr.
  */
 async function shotsOut(page: Page, href: string) {
   await page.viewport(390, 844)

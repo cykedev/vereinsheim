@@ -25,8 +25,8 @@ export const shotsOutWord = (n: number) =>
  * „Wettkampf · Liste RWK_LP · gemessen · Sa 26.09.2026 · 10:30“ oder „Training · eingetragen · Vereinsheim Nord ·
  * Sa 26.09.2026 · 10:30“ als Teile für `CardHeader` (`meta`); ohne Liste (PDF, eigene Scheiben), Herkunft oder Ort
  * fehlt der Teil, ohne bekannte Uhrzeit (`timeUnknown`) auch sie. Zählt die Scheibe nicht (`excluded`), steht das direkt
- * nach der Art, danach herausgenommene Schüsse (`shotsOut`). Das Datum ist der Kalendertag des Beginns; die Liste der Scheiben ordnet eine Scheibe vor 4 Uhr
- * dem Abend davor zu, die Seite der Scheibe nennt den echten Tag.
+ * nach der Art, danach herausgenommene Schüsse (`shotsOut`). Das Datum ist der Kalendertag des Beginns; die Liste der
+ * Scheiben ordnet eine Scheibe vor 4 Uhr dem Abend davor zu, die Seite der Scheibe nennt den echten Tag.
  */
 export function cardMeta(
   card: PeriodCard,

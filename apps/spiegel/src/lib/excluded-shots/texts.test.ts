@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { OLD_WORDS } from "../admin/consequences"
 import {
   chosenCount,
+  foldText,
   pauseText,
   savedToast,
   shotsOutState,
@@ -33,6 +34,7 @@ describe("Texte zu „Schüsse herausnehmen“", () => {
     expect(pauseText(15 * 60_000)).toBe("15 Minuten Pause")
     expect(pauseText(60_000)).toBe("1 Minute Pause")
     expect(pauseText(20_000)).toBe("Pause")
+    expect(foldText(1, 37)).toBe("Schuss 1 bis 37")
     expect(chosenCount(2)).toBe("2 gewählt")
     expect(savedToast({ out: 2, back: 0 })).toBe("2 Schüsse herausgenommen.")
     expect(savedToast({ out: 0, back: 1 })).toBe("1 Schuss wieder aufgenommen.")

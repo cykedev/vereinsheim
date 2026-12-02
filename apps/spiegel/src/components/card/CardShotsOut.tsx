@@ -18,6 +18,7 @@ import { setExcludedShots } from "@/lib/excluded-shots/actions"
 import type { ShotChoice } from "@/lib/excluded-shots/rules"
 import {
   chosenCount,
+  foldText,
   pauseText,
   savedToast,
   SHOTS_TEXTS,
@@ -147,7 +148,7 @@ export function CardShotsOut({
                 onClick={() => setUnfolded(true)}
                 className="flex h-11 w-full items-center justify-between border-t border-border text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
-                Schuss {choices[0].number} bis {choices[start - 1].number}
+                {foldText(choices[0].number, choices[start - 1].number)}
                 <ChevronDown aria-hidden className="size-4" />
               </button>
             </li>

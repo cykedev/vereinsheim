@@ -1,8 +1,8 @@
 "use client"
 
-import type { CardEntryInfo } from "@/lib/entered/queries"
 import type { TargetImage } from "@vereinsheim/shot-core/targets"
 
+import type { CardEntryInfo } from "@/lib/entered/queries"
 import type { CardEvidenceInfo } from "@/lib/evidence/queries"
 import type { ShotChoice } from "@/lib/excluded-shots/rules"
 import type { CardFetchInfo } from "@/lib/fetch-card/queries"
@@ -24,7 +24,8 @@ import { ShareCard } from "./ShareCard"
 /**
  * Kasten „Diese Scheibe“ am Ende der Seite einer Scheibe, nur für den Besitzer: Eintrag (eingetragene Scheiben), Ausdruck
  * (mit ID oder PDF), der Auftrag an die Anlage (solange es etwas zu sagen gibt), Ort (jede Scheibe ohne Brücke), Belege
- * (jede Scheibe), Disziplin, Schüsse (gemessene Scheiben: fremde herausnehmen, SF-12), Mitzählen (ob die Scheibe zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv.
+ * (jede Scheibe), Disziplin, Schüsse (gemessene Scheiben: fremde herausnehmen, SF-12), Mitzählen (ob die Scheibe
+ * zählt), Teilen und Löschen als Zeilen, fachlich vor destruktiv.
  * Am Ende statt oben (Ausnahme zu conventions §2): Der Kopf der Seite ist voll, die Aktionen braucht man selten, und
  * jede Zeile zeigt, was gerade gilt.
  */

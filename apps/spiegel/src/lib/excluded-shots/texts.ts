@@ -44,6 +44,9 @@ export function shotsOutState(times: readonly (string | null)[]): string {
   return `${schuesse(n)}${span ? ` ${span}` : ""} herausgenommen. ${n === 1 ? "Er zählt" : "Sie zählen"} nirgends.`
 }
 
+/** Knopf vor den gefalteten frühen Schüssen im Blatt: „Schuss 1 bis 37“ */
+export const foldText = (first: number, last: number) => `Schuss ${first} bis ${last}`
+
 /** Fuß des Blatts: wie viele gewählt sind */
 export const chosenCount = (n: number) => `${n} gewählt`
 
