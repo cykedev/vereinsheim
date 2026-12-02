@@ -829,9 +829,9 @@ model DiaryCardPractice {
   cardId    String     @id
   entryId   String
   entry     DiaryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  // null: bewusst nichts geübt
+  // null: bewusst nichts geübt, auch nach dem endgültigen Löschen des Ziels (die Wahl bricht weiter die Folge ab)
   goalId    String?
-  goal      DiaryGoal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  goal      DiaryGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
   createdAt DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @db.Timestamptz(3)
 

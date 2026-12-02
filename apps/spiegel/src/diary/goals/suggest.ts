@@ -6,7 +6,9 @@ import { quantile } from "@vereinsheim/shot-core/stats"
 
 import type { GoalCard } from "@/lib/results-read"
 
-import { roundedSigma, unitOf, type GoalMeasure, type GoalScoring, type GoalUnit } from "./measure"
+import { roundedSigma, type GoalMeasure, type GoalScoring } from "./measure"
+import { unitOf, type GoalUnit } from "./unit"
+import { SPREAD_MAX, SPREAD_MIN } from "./validation"
 
 export const SUGGEST_DAYS = 180
 export const SUGGEST_MIN = 10
@@ -58,7 +60,8 @@ function valuesOf(
 
 /**
  * Median, Quantil 0,75 und 0,9 der Werte (bei der Streuung, wo kleiner besser ist, 0,5, 0,25 und 0,1), gerundet wie die
- * Messlatte: ganze Ringe ganz, Zehntel und mm auf eine Stelle. Unter zehn Werten null.
+ * Messlatte: ganze Ringe ganz, Zehntel und mm auf eine Stelle, eine Streuung in den Grenzen der Messlatte. Unter
+ * zehn Werten null.
  */
 export function thresholdSuggestions(
   rule: { measure: GoalMeasure; scoring: GoalScoring; shots: number | null },
@@ -68,7 +71,10 @@ export function thresholdSuggestions(
   if (values.length < SUGGEST_MIN) return null
   const lower = rule.measure === "spread"
   const round = rule.measure === "spread" || rule.scoring === "decimal" ? oneDecimal : whole
-  const at = (p: number) => round(quantile(values, lower ? 1 - p : p) as number)
+  // eine Streuung nur in den Grenzen, die das Speichern annimmt
+  const clamp = (value: number) =>
+    lower ? Math.min(SPREAD_MAX, Math.max(SPREAD_MIN, value)) : value
+  const at = (p: number) => clamp(round(quantile(values, lower ? 1 - p : p) as number))
   return {
     n: values.length,
     unit: unitOf(rule.measure),

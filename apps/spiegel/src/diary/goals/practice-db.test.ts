@@ -130,6 +130,11 @@ describe("geübt je Scheibe", () => {
     const view = await goalView(db, site.ownerId, goalId, ZONE, NOW)
     expect(view?.practiced).toMatchObject({ cards: 1, stand: { counted: 1, hits: 0 } })
     expect(view?.stand).toMatchObject({ counted: 3, hits: 2 })
+    // eine geübte Scheibe, die nicht zählt, zählt auch in „An n Scheiben geübt“ nicht
+    await db.card.update({ where: { id: cardIds[0] }, data: { excludedAt: new Date() } })
+    const excluded = await goalView(db, site.ownerId, goalId, ZONE, NOW)
+    await db.card.update({ where: { id: cardIds[0] }, data: { excludedAt: null } })
+    expect(excluded?.practiced).toMatchObject({ cards: 0, stand: { counted: 0 } })
   })
 
   it("fremdes Ziel, Ziel einer anderen Disziplin oder außerhalb des Zeitraums und fremde Scheibe gehen nicht", async () => {
@@ -163,14 +168,21 @@ describe("geübt je Scheibe", () => {
     await db.diaryGoal.deleteMany({ where: { id: { in: [foreign.id, elsewhere.id, later] } } })
   })
 
-  it("ein Ziel im Papierkorb gilt nicht mehr; endgültig gelöscht geht seine Zeile mit", async () => {
+  it("ein Ziel im Papierkorb gilt nicht mehr; endgültig gelöscht bleibt die Wahl als „nichts geübt“", async () => {
     const extra = await newGoal("kurz")
-    await setCardPractice(db, site.ownerId, entryId, cardIds[2], extra, ZONE)
-    expect(await byCard()).toEqual([goalId, null, extra])
+    await setCardPractice(db, site.ownerId, entryId, cardIds[1], extra, ZONE)
+    expect(await byCard()).toEqual([goalId, extra, extra])
     await db.diaryGoal.update({ where: { id: extra }, data: { deletedAt: new Date() } })
     expect(await byCard()).toEqual([goalId, null, null])
     await db.diaryGoal.delete({ where: { id: extra } })
-    expect(await db.diaryCardPractice.findUnique({ where: { cardId: cardIds[2] } })).toBeNull()
+    // die Folge bricht weiter ab: Die Scheiben erben nicht das Ziel der ersten
+    expect(await byCard()).toEqual([goalId, null, null])
+    expect(
+      await db.diaryCardPractice.findUnique({
+        where: { cardId: cardIds[1] },
+        select: { goalId: true },
+      })
+    ).toEqual({ goalId: null })
   })
 
   it("eine gelöste Scheibe verliert ihre Wahl", async () => {
@@ -209,7 +221,19 @@ describe("geübt je Scheibe", () => {
       { entryId, cardId: cardIds[1] }
     )
     expect("success" in created).toBe(true)
-    const id = (created as { data: { id: string } }).data.id
+    const { id, practiced } = (created as { data: { id: string; practiced: boolean } }).data
+    expect(practiced).toBe(true)
     expect((await byCard()).slice(0, 2)).toEqual([goalId, id])
+  })
+
+  it("passt das neue Ziel nicht zum Abend, bleibt es angelegt, und die Antwort sagt es", async () => {
+    const created = await createGoalAction(
+      { ...measured, from: "2026-11-01", title: "erst ab November", familyId: site.familyId },
+      { entryId, cardId: cardIds[0] }
+    )
+    const { id, practiced } = (created as { data: { id: string; practiced: boolean } }).data
+    expect(practiced).toBe(false)
+    expect(await db.diaryGoal.findUnique({ where: { id }, select: { id: true } })).toEqual({ id })
+    expect((await byCard())[0]).toBe(goalId)
   })
 })

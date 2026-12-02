@@ -153,7 +153,8 @@ alle Scheiben seiner Disziplin im Zeitraum, „Beim Üben“ dieselbe Messung ü
 
 - **Im Eintrag:** neben jeder Scheibe ein Chip („nichts geübt“ oder „Geübt: <Ziel>“, abgeschnitten statt umgebrochen),
   der ein Blatt öffnet: die gemessenen Ziele der Disziplin, deren Zeitraum den Abend umfasst (`practiceGoalWhere`),
-  „Nichts geübt“ und „Neues Ziel“. Ein neues Ziel aus dem Blatt gilt danach für diese Scheibe. Gespeichert über
+  „Nichts geübt“ und „Neues Ziel“. Ein neues Ziel aus dem Blatt gilt danach für diese Scheibe; passt es nicht zum
+  Abend (andere Disziplin, Zeitraum ohne den Abend), sagt der Toast es. Gespeichert über
   `setCardPractice` (`src/diary/entries.ts`, unter der Sperre des Eintrags, prüft Abend, Disziplin und Ziel).
 - **Regel** (`practiceOf`, rein, `src/diary/goals/practice.ts`): die eigene Wahl der Scheibe, sonst die der vorigen,
   die kein Einschießen ist, sonst die Vorgabe des Abends (`DiaryEntry.practiceGoalId`). So reicht eine Wahl an die
@@ -161,7 +162,8 @@ alle Scheiben seiner Disziplin im Zeitraum, „Beim Üben“ dieselbe Messung ü
   geübt und reicht nichts weiter. Ein Ziel, das nicht mehr gilt (Papierkorb, andere Disziplin, ohne Messung), ist
   nichts geübt und reicht so weiter.
 - **Daten:** `DiaryCardPractice` (je Scheibe höchstens ein Ziel, `goalId` null für „bewusst nichts“), ohne
-  Fremdschlüssel auf die Scheibe wie `DiaryEntryCard`; gilt nur, solange die Scheibe zu diesem Eintrag gehört. Lösen
+  Fremdschlüssel auf die Scheibe wie `DiaryEntryCard`; gilt nur, solange die Scheibe zu diesem Eintrag gehört. Wird
+  das Ziel endgültig gelöscht, bleibt die Zeile als „nichts geübt“ (`SET NULL`), wie im Papierkorb. Lösen
   einer Scheibe löscht ihre Zeile, eine andere Disziplin oder Art am Eintrag löscht alle Zeilen und die Vorgabe.
   Gelesen über `entryPractice` (`practice-read.ts`) und `practicedCardIds` (`goals/queries.ts`).
 - **Seite des Ziels:** der Kasten „Beim Üben“ nach „Stand“: „An 9 Scheiben geübt“ und die Zeile des Stands über diese

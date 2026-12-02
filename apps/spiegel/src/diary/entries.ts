@@ -359,6 +359,18 @@ export async function setCardPractice(
     // unter der Sperre: Tag und Disziplin können sich geändert haben
     if (dayOfDate(entry.day) !== day || entry.familyId !== current.familyId)
       return ENTRY_ERRORS.notHere
+    // unter der Sperre: inzwischen gelöst oder an einen anderen Eintrag geknüpft
+    const link = await tx.diaryEntryCard.findUnique({
+      where: { cardId },
+      select: { entryId: true, link: true, entry: { select: { deletedAt: true } } },
+    })
+    if (
+      link &&
+      (link.entryId === entryId
+        ? link.link === "released"
+        : link.link === "linked" && !link.entry.deletedAt)
+    )
+      return ENTRY_ERRORS.notHere
     if (goalId !== null) {
       const goal =
         entry.familyId === null

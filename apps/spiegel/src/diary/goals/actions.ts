@@ -49,22 +49,33 @@ function done(error: string | null): ActionResult {
 }
 
 /**
- * ein neues Ziel; aus dem Blatt einer Scheibe (`practice`) gilt es danach für diese Scheibe. Passt die Scheibe nicht
- * (mehr), bleibt das Ziel angelegt und nichts zugeordnet.
+ * ein neues Ziel; aus dem Blatt einer Scheibe (`practice`) gilt es danach für diese Scheibe. Passt es nicht zu diesem
+ * Abend (andere Disziplin, Zeitraum ohne den Abend, ohne Messung), bleibt das Ziel angelegt, nichts ist zugeordnet, und
+ * `practiced` ist false, damit das Formular es sagt.
  */
 export async function createGoalAction(
   input: unknown,
   practice: { entryId: string; cardId: string } | null = null
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; practiced: boolean }>> {
   const g = await guard()
   if ("error" in g) return g
   const result = await createGoal(db, g.userId, input)
   if ("fieldErrors" in result) return { error: result.fieldErrors }
   if ("error" in result) return result
-  if (practice && isId(practice.entryId) && isId(practice.cardId))
-    await setCardPractice(db, g.userId, practice.entryId, practice.cardId, result.id, g.timeZone)
+  const practiced =
+    practice !== null &&
+    isId(practice.entryId) &&
+    isId(practice.cardId) &&
+    (await setCardPractice(
+      db,
+      g.userId,
+      practice.entryId,
+      practice.cardId,
+      result.id,
+      g.timeZone
+    )) === null
   revalidatePath("/", "layout")
-  return { success: true, data: { id: result.id } }
+  return { success: true, data: { id: result.id, practiced } }
 }
 
 export async function updateGoalAction(goalId: string, input: unknown): Promise<ActionResult> {

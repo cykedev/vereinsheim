@@ -33,6 +33,23 @@ describe("thresholdSuggestions", () => {
     expect(s).toEqual({ n: 10, unit: "series", usual: 10.3, quarter: 9.1, tenth: 8.5 })
   })
 
+  it("Streuung: Vorschläge nur in den Grenzen, die das Speichern annimmt (1 bis 50 mm)", () => {
+    const tight = Array.from({ length: 10 }, () => sigmaCard(0.4))
+    expect(
+      thresholdSuggestions({ measure: "spread", scoring: "rings", shots: 10 }, tight)
+    ).toMatchObject({
+      usual: 1,
+      quarter: 1,
+      tenth: 1,
+    })
+    const wide = Array.from({ length: 10 }, () => sigmaCard(80))
+    expect(
+      thresholdSuggestions({ measure: "spread", scoring: "rings", shots: 10 }, wide)
+    ).toMatchObject({
+      usual: 50,
+    })
+  })
+
   it("unter zehn Werten kein Vorschlag; andere Schusszahl, ohne Lage, Einschießen und „zählt nicht“ zählen nicht", () => {
     const cards = [
       ...Array.from({ length: 9 }, (_, i) => sigmaCard(8 + i)),

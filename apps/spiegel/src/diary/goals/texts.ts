@@ -121,6 +121,8 @@ export const GOAL_FORM_TEXTS = {
   create: "Ziel anlegen",
   save: "Speichern",
   created: "Ziel angelegt.",
+  createdNotPracticed:
+    "Ziel angelegt. Es passt nicht zu diesem Abend, deshalb ist die Scheibe nicht darauf geübt.",
   saved: "Ziel gespeichert.",
 } as const
 

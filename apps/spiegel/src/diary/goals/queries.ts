@@ -289,10 +289,14 @@ export async function goalView(
           },
         })
       : null,
-    practiced: rule
-      ? { cards: practicedCards.length, stand: measureGoal(rule, practicedCards) }
-      : null,
+    practiced: rule ? practicedStand(rule, practicedCards) : null,
   }
+}
+
+/** „Beim Üben“: die Messung über die geübten Scheiben; gezählt wie dort (Art, ohne Einschießen und „zählt nicht“) */
+function practicedStand(rule: GoalRule, cards: readonly GoalCard[]) {
+  const stand = measureGoal(rule, cards)
+  return { cards: stand.cards, stand }
 }
 
 /** ein Ziel zum Ändern, wie das Formular es braucht; null, wenn es fehlt */

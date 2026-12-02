@@ -45,8 +45,8 @@ export function PracticeChip({
   const choose = (next: string | null) => {
     setOpen(false)
     if (next === (chosen?.id ?? null)) return
+    setError(null)
     startTransition(async () => {
-      setError(null)
       const result = await saveCardPractice(entryId, cardId, next)
       if ("error" in result) {
         setError(getErrorMessage(result) ?? ERRORS.failed)

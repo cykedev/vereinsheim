@@ -331,7 +331,15 @@ export function GoalForm({
         if (getFieldError(answer, "threshold") || getFieldError(answer, "shots")) setDetails(true)
         return
       }
-      toast.success(goalId ? T.saved : T.created)
+      const data =
+        "success" in answer ? (answer.data as { practiced?: boolean } | undefined) : undefined
+      toast.success(
+        goalId
+          ? T.saved
+          : entry?.cardId && data?.practiced === false
+            ? T.createdNotPracticed
+            : T.created
+      )
       if (!goalId && entry) {
         router.replace(`/diary/${entry.id}`)
         return

@@ -3,8 +3,8 @@
 
 import { formatValue, percentText } from "@vereinsheim/shot-ui/format"
 
-import type { GoalRule, GoalScoring, GoalStand, GoalUnit } from "./measure"
-import { unitOf } from "./measure"
+import type { GoalRule, GoalScoring, GoalStand } from "./measure"
+import { unitOf, type GoalUnit } from "./unit"
 
 /** eine Ringzahl in der Wertung des Ziels („355“, „365,5“) */
 export const thresholdText = (threshold: number, scoring: GoalScoring) =>

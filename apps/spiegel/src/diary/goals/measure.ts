@@ -7,6 +7,8 @@ import { projectedShotsAtLeast } from "@vereinsheim/shot-core/projection"
 
 import type { GoalCard } from "@/lib/results-read"
 
+import { unitOf, type GoalUnit } from "./unit"
+
 export type GoalMeasure = "card" | "series" | "average" | "shot" | "spread"
 export type GoalScoring = "rings" | "decimal"
 export type GoalCards = "all" | "training" | "competition"
@@ -40,8 +42,7 @@ export interface GoalPoint {
   n?: number
 }
 
-/** was gezählt wird: Scheiben (`card`, `average`), Serien (`series`, `spread`) oder Schüsse (`shot`) */
-export type GoalUnit = "card" | "series" | "shot"
+export type { GoalUnit }
 
 export interface GoalStand {
   unit: GoalUnit
@@ -77,9 +78,6 @@ export const rounded = (value: number, scoring: GoalScoring) =>
 const SIGMA_FACTOR = 10 ** metricByKey("group.sigma")!.decimals
 export const roundedSigma = (mm: number) =>
   Math.round(Number((mm * SIGMA_FACTOR).toPrecision(12))) / SIGMA_FACTOR
-
-export const unitOf = (measure: GoalMeasure): GoalUnit =>
-  measure === "shot" ? "shot" : measure === "series" || measure === "spread" ? "series" : "card"
 
 const inKind = (card: GoalCard, cards: GoalCards) => cards === "all" || card.kind === cards
 
