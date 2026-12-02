@@ -57,8 +57,13 @@ relates_to: ["[[spiegel-data-model]]", "[[spiegel-ingest-pipeline]]", "[[spiegel
   und `seed:own`. Fehlte ein Schuss, rücken Beginn und Ende um die Verschiebung gegen die ganze Eingabe
   (`shiftedSpan`, der Ausgleich der Uhr des Adapters bleibt), danach rechnet `recomputeDisciplineCard` die Merkmale.
   Gesetzt nur über `writeShotExclusion` (Action `setExcludedShots`) unter der Sperre von `writeRevision`: eine neue
-  Revision mit den übrigen Schüssen (Grund `excluded`, keine Korrektur, also nicht `korrigiert`); die herausgenommenen
-  liest das Blatt aus der früheren Revision über den Index `[cardId, fingerprint]`. Die Rohdaten bleiben ([[adr-031]]).
+  Revision mit den übrigen Schüssen (Grund `excluded`, keine Korrektur, also nicht `korrigiert`), mit Beginn, Ende und
+  `standScoring` der übrigen. Die herausgenommenen kommen aus dem Rohstand der aktuellen Revision, gedeutet mit dem
+  Adapter (`excludedFromRaw` in `src/lib/excluded-shots/raw.ts`): Ein wieder aufgenommener Schuss trägt so die Nummer,
+  die Meyton ihm nach einer Löschung gibt (SF-22), einen gelöschten gibt es nicht mehr. Kam inzwischen ein neuerer Stand,
+  lehnt `writeShotExclusion` ab. Nur ohne deutbaren Rohstand gilt die jüngste gespeicherte Zeile (Index
+  `[cardId, fingerprint]`). Wählbar sind die Schüsse, die die Seite zeigt (`asOnPrintout`); eine herausgenommene Probe
+  neben Wertung bleibt draußen. Die Rohdaten bleiben ([[adr-031]]).
 - **Ignoriert:** `VISIBLE_CARD` enthält `SHOWN_DISCIPLINE` (Disziplin nicht ignoriert); `PENDING_CARD` nicht, damit die Bestätigung der ersten Scheibe auch ignorierte freigibt. Die Zahlen des Admins je Konto und in der Nutzung zählen mit `COUNTED_CARD` ohne Bedingung an die Disziplin (sonst verriete das Umschalten, wer sie geschossen hat). Die Lagen (`marksOfCards`) filtern ohne Relation zur Disziplin: Mit ihr brauchte die Liste „Alles“ 110 statt 69 ms.
 - **Besitz wartet** (`Card.ownerPending`): bis der Schütze die erste Scheibe einer Zustimmung bestätigt hat, zeigen die Übersichten sie nicht ([[spiegel-assignment]]). Jede Ansicht filtert über `VISIBLE_CARD` (`src/lib/db/visible.ts`), „Offen“ über `PENDING_CARD`.
 - **Entfernen** (`purgeCards` in `src/lib/db/purge.ts`): Grabstein, Scheibe (Kaskade), die Stände derselben Quelle und ScheibenID, deren **Beginn aus den Trefferzeiten** bei dem der Scheibe liegt (`startHintMs`, 7 Tage), nicht die Beobachtung (die Brücke liest auch Wochen später nach), und keiner, auf den die Revision einer anderen Scheibe zeigt; dann Rohzeilen ohne verbliebenen Stand. Bleibt ein anderer Block desselben Zyklus, gehen nur die Stände dieses Blocks (`RawSnapshot.block`, dazu ungedeutete zwischen dem Block davor und seinem letzten Stand); die Löschsperre entsteht, außer ein späterer Block bleibt. Unter dem Advisory-Lock der Ablage, Scheiben in fester Folge.
