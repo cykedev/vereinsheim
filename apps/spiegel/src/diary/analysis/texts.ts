@@ -221,6 +221,22 @@ export const ANALYSIS_HELP = {
     minimum:
       "Ein Urteil gibt es ab 5 Serien auf jeder Seite. Erwartet und geschossen sowie vorher und nachher zeigen nur Zahlen.",
   },
+  goalReach: {
+    title: "Ab wann nicht mehr zu schaffen",
+    what: "Hier siehst du, ab welchem Schuss eine Scheibe das Ziel nicht mehr erreichen konnte. Ab diesem Schuss hätten auch lauter Zehnen nicht mehr gereicht.",
+    read: "Die große Zahl ist der mittlere dieser Schüsse über deine verfehlten Scheiben. Das Tempo ist das Ziel geteilt durch die Schüsse, für 350 auf 40 Schuss also 8,75 je Schuss. Unter jeder Scheibe steht, wann du am weitesten dahinter lagst. So siehst du, ob ein schwacher Start oder ein schwaches Ende kostet.",
+    caution:
+      "Dafür braucht Spiegel die Schüsse in ihrer Reihenfolge. Eingetragene Scheiben ohne einzelne Schüsse zählen hier nicht.",
+  },
+  goalJudgement: {
+    title: "Wie ein Urteil entsteht",
+    what: "Hier siehst du, ob du dem Ziel näher kommst und ob es beim Üben besser läuft als sonst.",
+    read: "Bei „Kommst du näher?“ vergleicht Spiegel die Scheiben deiner letzten drei Abende mit allen davor. Bei „Beim Üben“ vergleicht Spiegel die geübten Scheiben mit den übrigen. Gezählt wird je Scheibe, auch wenn das Ziel Serien oder Schüsse misst.",
+    caution:
+      "„Klar“ steht nur da, wenn der Unterschied kaum Zufall sein kann. Sonst steht „Kein klarer Unterschied“, auch wenn die Zahlen etwas auseinanderliegen.",
+    minimum:
+      "Ein Urteil gibt es ab 5 Abenden für „Kommst du näher?“ und ab 5 Scheiben auf jeder Seite für „Beim Üben“.",
+  },
 } as const satisfies Record<string, HelpText>
 
 export type AnalysisHelpId = keyof typeof ANALYSIS_HELP

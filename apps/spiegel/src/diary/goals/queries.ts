@@ -15,7 +15,10 @@ import {
 
 import { cardsOfEntries, diaryList, type EntrySummary, type Family } from "../queries"
 import { dayOfDate } from "../validation"
+import { goalDetail, type GoalDetail } from "./detail"
+import { closer, practiceComparison, type Closer, type PracticeComparison } from "./judgement"
 import { measureGoal, type GoalRule, type GoalStand } from "./measure"
+import { cardReadings, type CardReading } from "./reading"
 import { practiceOf } from "./practice"
 import { goalPhase, type GoalPhase } from "./season"
 import { SUGGEST_DAYS, thresholdSuggestions, type Suggestions } from "./suggest"
@@ -182,8 +185,14 @@ export interface GoalView extends GoalSummary {
   entryList: EntrySummary[]
   /** der Fortschritt mit Zeitraum, Disziplin und Art des Ziels; null ohne Disziplin */
   progressHref: string | null
-  /** dieselbe Messung über die Scheiben, die mit diesem Ziel geübt sind; null ohne Messung */
-  practiced: { cards: number; stand: GoalStand } | null
+  /** „Woran es hängt“; null ohne Messung */
+  detail: GoalDetail | null
+  /** „Kommst du näher?“; null ohne Messung */
+  closer: Closer | null
+  /** „Beim Üben“: die geübten Scheiben gegen die übrigen; null ohne Messung */
+  practice: PracticeComparison | null
+  /** die gezählten Scheiben mit dem, was sie beigetragen haben, die neueste zuerst */
+  recentCards: CardReading[]
 }
 
 /**
@@ -263,6 +272,8 @@ export async function goalView(
   const entryList = entries.filter((entry) => inPeriod(entry, row))
   const familyCards = rule ? (cards.get(row.familyId!) ?? []) : []
   const practicedCards = familyCards.filter((card) => practicedIds.has(card.id))
+  const stand = rule ? measureGoal(rule, familyCards) : null
+  const recentCards = rule && stand ? cardReadings(rule, stand, familyCards, practicedIds) : []
   return {
     id: row.id,
     title: row.title,
@@ -273,7 +284,7 @@ export async function goalView(
     phase: goalPhase({ from, to }, today),
     outcome: row.outcome,
     rule,
-    stand: rule ? measureGoal(rule, familyCards) : null,
+    stand,
     entries: entryList.length,
     note: row.note,
     entryList,
@@ -289,14 +300,11 @@ export async function goalView(
           },
         })
       : null,
-    practiced: rule ? practicedStand(rule, practicedCards) : null,
+    detail: rule && stand ? goalDetail(rule, stand, familyCards, recentCards, today) : null,
+    closer: rule && stand ? closer(rule, stand) : null,
+    practice: rule && stand ? practiceComparison(rule, stand, practicedCards) : null,
+    recentCards,
   }
-}
-
-/** „Beim Üben“: die Messung über die geübten Scheiben; gezählt wie dort (Art, ohne Einschießen und „zählt nicht“) */
-function practicedStand(rule: GoalRule, cards: readonly GoalCard[]) {
-  const stand = measureGoal(rule, cards)
-  return { cards: stand.cards, stand }
 }
 
 /** ein Ziel zum Ändern, wie das Formular es braucht; null, wenn es fehlt */

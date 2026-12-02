@@ -2,7 +2,9 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
+import type { PracticeComparison } from "../goals/judgement"
 import type { GoalPoint, GoalRule, GoalStand } from "../goals/measure"
+import type { CardReading } from "../goals/reading"
 import type { FamilyDefaults, GoalSummary, GoalView } from "../goals/queries"
 
 vi.mock("next/navigation", () => ({
@@ -59,19 +61,59 @@ const summary = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
   entries: 0,
   ...extra,
 })
+const practice = (extra: Partial<PracticeComparison> = {}): PracticeComparison => ({
+  state: "none",
+  practiced: { cards: 0, counted: 0, hits: 0, mean: null },
+  other: { cards: 3, counted: 3, hits: 2, mean: 356 },
+  notCounting: { excluded: 0, warmup: 0, other: 0 },
+  ...extra,
+})
+const reading = (
+  day: string,
+  extra: Partial<Extract<CardReading, { measure: "card" }>> = {}
+): CardReading => ({
+  cardId: day,
+  day,
+  startedAtMs: Date.parse(`${day}T18:00:00Z`),
+  practiced: false,
+  measure: "card",
+  total: 350,
+  margin: -5,
+  fallAt: 37,
+  behind: { at: 19, tenths: 82 },
+  order: true,
+  ...extra,
+})
 const view = (extra: Partial<GoalView> = {}): GoalView => ({
   ...summary(),
   note: null,
   entryList: [],
   progressHref: "/progress?family=lp",
-  practiced: { cards: 0, stand: stand({ counted: 0, hits: 0, points: [], best: null }) },
+  detail: {
+    measure: "card",
+    fall: { shot: 37, basis: 3 },
+    tempo: {
+      soll: 88.75,
+      positions: [1, 2, 3, 4].map((series) => ({ series, value: 88, counted: 3 })),
+      standout: null,
+    },
+  },
+  closer: { state: "tooFew", evenings: 3 },
+  practice: practice(),
+  recentCards: [
+    reading("2026-10-21", { total: 356, margin: 1, fallAt: null, behind: null }),
+    reading("2026-10-20", { total: 362, margin: 7, fallAt: null, behind: null, practiced: true }),
+    reading("2026-10-01", { total: 350, margin: -5 }),
+  ],
   ...extra,
 })
 const page = (goal: GoalView) =>
   renderToStaticMarkup(createElement(GoalScreen, { goal, marks: {}, timeZone: ZONE }))
 /** die Kästen der Seite in ihrer Folge */
 const boxes = (html: string) =>
-  [...html.matchAll(/data-goal-(stand|note|entries|actions)/g)].map((m) => m[1])
+  [...html.matchAll(/data-goal-(stand|detail|practice|cards|note|entries|actions)(?=[\s>=])/g)].map(
+    (m) => m[1]
+  )
 
 describe("Kopf des Tagebuchs", () => {
   it("vier Reiter, der Knopf folgt dem Reiter", () => {
@@ -119,13 +161,6 @@ describe("Liste der Ziele", () => {
 })
 
 describe("Seite eines Ziels", () => {
-  it("feste Folge der Kästen für jedes Ziel", () => {
-    const order = ["stand", "note", "entries", "actions"]
-    expect(boxes(page(view()))).toEqual(order)
-    expect(boxes(page(view({ kind: "process", rule: null, stand: null })))).toEqual(order)
-    expect(boxes(page(view({ family: null, rule: null, stand: null })))).toEqual(order)
-  })
-
   it("mit Messung: große Zahl, Kacheln, Verlauf, Link in den Fortschritt, keine Grundlage, wenn alles zählt", () => {
     const html = page(view())
     expect(html).toMatch(/data-goal-big[^>]*>.*>2<.*von 3 Scheiben ab 355 Ringen/)
@@ -193,17 +228,124 @@ describe("Seite eines Ziels", () => {
     expect(html).toContain(">Anteil<")
   })
 
-  it("Beim Üben: nach dem Stand, die Zahl der geübten Scheiben und ihr Stand; noch keine ein Satz; ohne Messung kein Kasten", () => {
-    const none = page(view())
-    expect(none.indexOf("data-goal-practice")).toBeGreaterThan(none.indexOf("data-goal-stand"))
-    expect(none.indexOf("data-goal-practice")).toBeLessThan(none.indexOf("data-goal-note"))
-    expect(none).toContain("Noch an keiner Scheibe geübt.")
-    const some = page(view({ practiced: { cards: 2, stand: stand({ counted: 2, hits: 1 }) } }))
-    expect(some).toContain("An 2 Scheiben geübt")
-    expect(some).toContain("1 von 2 Scheiben ab 355")
-    expect(page(view({ kind: "process", rule: null, stand: null, practiced: null }))).not.toContain(
-      "data-goal-practice"
+  it("feste Folge der Kästen; ohne Messung keiner der Auswertung", () => {
+    expect(boxes(page(view()))).toEqual([
+      "stand",
+      "detail",
+      "practice",
+      "cards",
+      "note",
+      "entries",
+      "actions",
+    ])
+    const process = page(
+      view({
+        kind: "process",
+        rule: null,
+        stand: null,
+        detail: null,
+        closer: null,
+        practice: null,
+        recentCards: [],
+      })
     )
+    expect(boxes(process)).toEqual(["stand", "note", "entries", "actions"])
+    const noFamily = page(
+      view({
+        family: null,
+        rule: null,
+        stand: null,
+        detail: null,
+        closer: null,
+        practice: null,
+        recentCards: [],
+      })
+    )
+    expect(boxes(noFamily)).toEqual(["stand", "note", "entries", "actions"])
+  })
+
+  it("Woran es hängt: große Zahl, Zeile je Serie gegen das Tempo, Grundlage", () => {
+    const html = page(view())
+    expect(html).toMatch(
+      /data-goal-detail-big[^>]*>.*>Schuss 37<.*ab da meist nicht mehr zu schaffen</
+    )
+    expect([...html.matchAll(/data-goal-detail-row/g)]).toHaveLength(4)
+    expect(html).toContain("Jede Serie gegen 88,8, das Tempo für 355")
+    expect(html).toContain("„Schuss 37“ aus 3 verfehlten Scheiben mit Reihenfolge der Schüsse")
+  })
+
+  it("Kommst du näher? unter dem Verlauf, unter fünf Abenden der Satz, sonst Zahlen und Urteil", () => {
+    const few = page(view())
+    expect(few.indexOf("data-goal-closer")).toBeGreaterThan(few.indexOf("data-goal-big"))
+    expect(few).toContain("Ab fünf Abenden steht hier, ob du näher kommst. Bisher 3 Abende.")
+    const side = { cards: 3, counted: 3, hits: 1, mean: 352 }
+    const known = page(
+      view({ closer: { state: "closer", last: side, before: { ...side, mean: 346 } } })
+    )
+    expect(known).toContain("Die letzten drei Abende im Schnitt 352, davor 346.")
+    expect(known).toContain("Du kommst näher.")
+  })
+
+  it("Beim Üben: noch nichts geübt ein Satz, sonst Kacheln, Urteil und was nicht zählt", () => {
+    expect(page(view())).toContain("Noch an keiner Scheibe geübt.")
+    const some = page(
+      view({
+        practice: practice({
+          state: "tooFew",
+          practiced: { cards: 1, counted: 1, hits: 1, mean: 362 },
+          other: { cards: 2, counted: 2, hits: 1, mean: 353 },
+          notCounting: { excluded: 3, warmup: 0, other: 0 },
+        }),
+      })
+    )
+    expect(some).toContain(">1 von 1<")
+    expect(some).toContain("Noch kein Urteil.")
+    expect(some).toContain("3 geübte Scheiben zählen nicht: 3 als „zählt nicht“ markiert.")
+  })
+
+  it("Die letzten Scheiben: ohne Reihenfolge der Satz, Serien als Chips, nach fünf der Knopf", () => {
+    const noOrder = page(
+      view({ recentCards: [reading("2026-10-21", { fallAt: null, behind: null, order: false })] })
+    )
+    expect(noOrder).toContain("Reihenfolge der Schüsse fehlt, deshalb kein „ab Schuss“")
+    const series: CardReading = {
+      cardId: "s1",
+      day: "2026-10-21",
+      startedAtMs: 0,
+      practiced: false,
+      measure: "series",
+      values: [
+        { series: 1, value: 89, hit: true },
+        { series: 2, value: 86, hit: false },
+      ],
+      hits: 1,
+      counted: 2,
+    }
+    const chips = page(
+      view({
+        rule: { ...rule, measure: "series", threshold: 88, shots: 10 },
+        detail: null,
+        recentCards: Array.from({ length: 6 }, (_, i) => ({ ...series, cardId: `s${i}` })),
+      })
+    )
+    expect(chips).toMatch(/bg-success-wash[^"]*"[^>]*>89</)
+    expect(chips).toMatch(/bg-surface-2[^"]*"[^>]*>86</)
+    expect([...chips.matchAll(/data-goal-card=/g)]).toHaveLength(5)
+    expect(chips).toContain("Alle 6 Scheiben")
+  })
+
+  it("Die letzten Scheiben: neueste zuerst, Abstand, ab Schuss, Tempo und geübt", () => {
+    const html = page(view())
+    expect([...html.matchAll(/data-goal-card="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "2026-10-21",
+      "2026-10-20",
+      "2026-10-01",
+    ])
+    expect(html).toContain("erreicht, 7 drüber")
+    expect(html).toContain("ab Schuss 37 nicht mehr zu schaffen")
+    expect(html).toContain("bei Schuss 19 schon 8 hinter dem Tempo")
+    expect(html.match(/>geübt</g)).toHaveLength(1)
+    expect(html).not.toContain("Alle 3 Scheiben")
   })
 
   it("Grundlage, wenn Scheiben nicht zählen", () => {

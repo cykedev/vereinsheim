@@ -151,7 +151,6 @@ export const PRACTICE_TEXTS = {
   noGoal: "An diesem Abend läuft kein gemessenes Ziel in dieser Disziplin.",
   chipLabel: (card: string) => `Geübt auf ${card} ändern`,
   box: "Beim Üben",
-  cards: (n: number) => `An ${n} ${n === 1 ? "Scheibe" : "Scheiben"} geübt`,
   noneYet:
     "Noch an keiner Scheibe geübt. Im Eintrag tippst du an einer Scheibe auf „nichts geübt“ und wählst dieses Ziel.",
 } as const

@@ -20,21 +20,19 @@ import { goalDiscard } from "../consequences"
 import { saveGoalNote, saveGoalOutcome } from "../goals/actions"
 import { goalHeadMeta, goalPhaseText } from "../goals/labels"
 import type { GoalView } from "../goals/queries"
-import {
-  basisLine,
-  bigNumber,
-  chartScale,
-  nothingCounted,
-  standLine,
-  standTiles,
-} from "../goals/stand-text"
-import { GOAL_TEXTS, PRACTICE_TEXTS } from "../goals/texts"
+import { basisLine, bigNumber, chartScale, nothingCounted, standTiles } from "../goals/stand-text"
+import { closerView, DETAIL_TEXTS } from "../goals/detail-text"
+import { GOAL_TEXTS } from "../goals/texts"
 import type { EntrySummary } from "../queries"
 import { dayLabel, entryLine, entryTitle } from "../summaries"
 
 import { DeleteGoal } from "./DeleteGoal"
+import { DiaryHelp } from "./DiaryHelp"
 import { EntryText } from "./EntryText"
+import { GoalCards } from "./GoalCards"
 import { GoalChart } from "./GoalChart"
+import { GoalDetail } from "./GoalDetail"
+import { GoalPractice } from "./GoalPractice"
 import { GoalState } from "./GoalList"
 import { OutcomeChoice } from "./OutcomeChoice"
 import { PlusRow } from "./FormParts"
@@ -46,8 +44,9 @@ const LINK =
 const FIRST_ENTRIES = 5
 
 /**
- * Die Seite eines Ziels, für jedes Ziel gleich gebaut: Stand, mit Messung „Beim Üben“, Notiz, „Hat es geklappt?“,
- * Einträge im Zeitraum, „Dieses Ziel“. Nur der Inhalt von „Stand“ hängt davon ab, ob Spiegel misst. Spiegel zeigt Zahlen, die Antwort gibt der
+ * Die Seite eines Ziels, für jedes Ziel gleich gebaut: Stand mit „Kommst du näher?“, mit Messung „Woran es hängt“,
+ * „Beim Üben“ und „Die letzten Scheiben“, dann Notiz, „Hat es geklappt?“, Einträge im Zeitraum, „Dieses Ziel“. Der
+ * Inhalt hängt von der Art der Messung ab, die Folge der Kästen nicht. Spiegel zeigt Zahlen, die Antwort gibt der
  * Schütze.
  */
 export function GoalScreen({
@@ -93,28 +92,14 @@ export function GoalScreen({
 
         <GoalStand goal={goal} edit={edit} timeZone={timeZone} />
 
-        {goal.rule && goal.practiced && (
-          <section
-            data-goal-practice
-            aria-labelledby="goal-practice-title"
-            className={`${BOX} grid gap-1`}
-          >
-            <h2 id="goal-practice-title" className="text-[15px] font-semibold">
-              {PRACTICE_TEXTS.box}
-            </h2>
-            {goal.practiced.cards ? (
-              <>
-                <p className="text-sm font-semibold tabular-nums">
-                  {PRACTICE_TEXTS.cards(goal.practiced.cards)}
-                </p>
-                <p className="text-sm text-foreground-2 tabular-nums">
-                  {standLine(goal.rule, goal.practiced.stand)}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-foreground-2">{PRACTICE_TEXTS.noneYet}</p>
-            )}
-          </section>
+        {goal.rule && goal.detail && (
+          <GoalDetail rule={goal.rule} detail={goal.detail} timeZone={timeZone} />
+        )}
+
+        {goal.rule && goal.practice && <GoalPractice rule={goal.rule} practice={goal.practice} />}
+
+        {goal.rule && (
+          <GoalCards rule={goal.rule} readings={goal.recentCards} timeZone={timeZone} />
         )}
 
         <div data-goal-note className={`${BOX} grid gap-1`}>
@@ -277,6 +262,9 @@ function GoalStand({ goal, edit, timeZone }: { goal: GoalView; edit: string; tim
           ) : (
             <p className="text-sm text-foreground-2">{nothingCounted(rule, stand)}</p>
           )}
+          {goal.closer && goal.phase.phase !== "upcoming" && big && (
+            <CloserLine rule={rule} closer={goal.closer} />
+          )}
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             {basis && <span className="text-[12px] text-muted-foreground">{basis}</span>}
             {goal.progressHref && (
@@ -288,6 +276,29 @@ function GoalStand({ goal, edit, timeZone }: { goal: GoalView; edit: string; tim
         </div>
       )}
     </section>
+  )
+}
+
+/** „Kommst du näher?“ unter dem Verlauf: die Zahlen beider Seiten und das Urteil */
+function CloserLine({
+  rule,
+  closer,
+}: {
+  rule: NonNullable<GoalView["rule"]>
+  closer: NonNullable<GoalView["closer"]>
+}) {
+  const view = closerView(rule, closer)
+  return (
+    <div data-goal-closer className="grid gap-0.5 border-t border-border pt-2.5 text-sm">
+      <div className="flex items-center gap-1.5">
+        <span className="font-semibold">{DETAIL_TEXTS.closerTitle}</span>
+        <DiaryHelp id="goalJudgement" />
+      </div>
+      {view.numbers && <p className="text-foreground-2 tabular-nums">{view.numbers}</p>}
+      <p className={closer.state === "tooFew" ? "text-foreground-2" : "font-semibold"}>
+        {view.verdict}
+      </p>
+    </div>
   )
 }
 

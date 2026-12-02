@@ -128,13 +128,27 @@ describe("geübt je Scheibe", () => {
 
   it("die Seite des Ziels misst die geübten Scheiben", async () => {
     const view = await goalView(db, site.ownerId, goalId, ZONE, NOW)
-    expect(view?.practiced).toMatchObject({ cards: 1, stand: { counted: 1, hits: 0 } })
+    // 350 ist unter 355; mit einer geübten und zwei übrigen Scheiben gibt es noch kein Urteil
+    expect(view?.practice).toMatchObject({
+      state: "tooFew",
+      practiced: { cards: 1, counted: 1, hits: 0 },
+      other: { cards: 2, counted: 2, hits: 2 },
+    })
     expect(view?.stand).toMatchObject({ counted: 3, hits: 2 })
-    // eine geübte Scheibe, die nicht zählt, zählt auch in „An n Scheiben geübt“ nicht
+    expect(view?.recentCards.map((r) => [r.cardId, r.practiced])).toEqual([
+      [cardIds[2], false],
+      [cardIds[1], false],
+      [cardIds[0], true],
+    ])
+    // eine geübte Scheibe, die nicht zählt, zählt beim Üben nicht und steht unter „zählt nicht“
     await db.card.update({ where: { id: cardIds[0] }, data: { excludedAt: new Date() } })
     const excluded = await goalView(db, site.ownerId, goalId, ZONE, NOW)
     await db.card.update({ where: { id: cardIds[0] }, data: { excludedAt: null } })
-    expect(excluded?.practiced).toMatchObject({ cards: 0, stand: { counted: 0 } })
+    expect(excluded?.practice).toMatchObject({
+      state: "none",
+      practiced: { cards: 0 },
+      notCounting: { excluded: 1, warmup: 0, other: 0 },
+    })
   })
 
   it("fremdes Ziel, Ziel einer anderen Disziplin oder außerhalb des Zeitraums und fremde Scheibe gehen nicht", async () => {
