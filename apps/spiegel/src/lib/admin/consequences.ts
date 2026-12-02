@@ -8,6 +8,8 @@
 import { forbiddenWords } from "@vereinsheim/lib/wording"
 import type { Decision } from "@vereinsheim/ui/design2/decision-dialog"
 
+import { schuesse, timeSpan } from "../excluded-shots/texts"
+
 /**
  * Was in keinem sichtbaren Text stehen darf: die Grundregel (`@vereinsheim/lib/wording`: Semikolon, drei Punkte) und
  * die alten Wörter des Codes, auch „Rangliste“ (in der Oberfläche „Liste“). Die Tests der Dialoge, Erklärungen,
@@ -437,6 +439,112 @@ export function cardInclude({ evening }: { evening: string }): Decision {
     undo: "Hier auf der Seite der Scheibe jederzeit „Nicht mitzählen“.",
     confirmLabel: "Wieder mitzählen",
     destructive: false,
+  }
+}
+
+/** ein Schuss im Satz der Rückfrage: Nummer wie auf der Seite, Uhrzeit wie „20:58“ */
+export interface ShotRef {
+  number: number
+  time: string | null
+}
+
+/** „Schuss 41“, „Schuss 41 und 42“, „Schuss 3, 41 und 42“, dazu die Zeit („beide von 20:58 Uhr“) */
+function shotsPhrase(shots: readonly ShotRef[]): string {
+  const sorted = [...shots].sort((a, b) => a.number - b.number)
+  const numbers = sorted.map((shot) => String(shot.number))
+  const list =
+    numbers.length === 1
+      ? numbers[0]
+      : `${numbers.slice(0, -1).join(", ")} und ${numbers[numbers.length - 1]}`
+  const span = timeSpan(sorted.map((shot) => shot.time))
+  if (!span) return `Schuss ${list}`
+  const same = sorted.every((shot) => shot.time === sorted[0].time)
+  const lead = sorted.length === 1 || !same ? "" : sorted.length === 2 ? "beide " : "alle "
+  return `Schuss ${list}${sorted.length === 1 ? " " : ", "}${lead}${span}`
+}
+
+/**
+ * Schüsse einer gemessenen Scheibe herausnehmen oder wieder aufnehmen (SF-12): `shown` zeigt die Scheibe gerade, `all`
+ * hat sie samt den bisher herausgenommenen. `out` nimmt der Schütze neu heraus, `back` wieder auf.
+ */
+export function cardShotsOut({
+  evening,
+  shown,
+  all,
+  out,
+  back,
+}: {
+  evening: string
+  shown: number
+  all: number
+  out: readonly ShotRef[]
+  back: readonly ShotRef[]
+}): Decision {
+  const after = shown - out.length + back.length
+  const has =
+    shown === all
+      ? `Die Scheibe vom ${spoken(evening)} hat ${schuesse(shown)}.`
+      : `Die Scheibe vom ${spoken(evening)} zeigt ${shown} von ${all} Schüssen.`
+  const takes = out.length ? `Du nimmst ${out.length} heraus: ${shotsPhrase(out)}.` : null
+  const returns = back.length ? `Du nimmst ${back.length} wieder auf: ${shotsPhrase(back)}.` : null
+  const about = [has, takes, returns].filter(Boolean).join(" ")
+  const check =
+    "Nimm nur Schüsse heraus, die nicht von dir sind. Etwa wenn nach dir jemand auf deinem Stand geschossen hat."
+
+  if (back.length === 0) {
+    const one = out.length === 1
+    const them = one ? "dieser Schuss" : `die ${out.length}`
+    return {
+      title: `${schuesse(out.length)} herausnehmen?`,
+      about,
+      check,
+      happens: [
+        `Die Scheibe zeigt ${schuesse(after)}. Ergebnis, Serien und alle Zahlen rechnet Spiegel ohne ${one ? "diesen Schuss" : `die ${out.length}`} neu.`,
+        `Im Fortschritt, bei Rekorden und Zielen ${one ? "zählt" : "zählen"} ${them} nicht.`,
+        `Kommt die Scheibe noch einmal von der Anlage, ${one ? "bleibt" : "bleiben"} ${them} draußen.`,
+      ],
+      notHappening: [
+        `Gelöscht wird nichts. Spiegel merkt sich nur, dass ${them} nicht ${one ? "dazugehört" : "dazugehören"}.`,
+        `${one ? "Der Schuss landet" : `Die ${out.length} Schüsse landen`} bei niemandem sonst.`,
+      ],
+      undo: "In „Diese Scheibe“ bei „Schüsse“ nimmst du sie wieder auf.",
+      confirmLabel: "Herausnehmen",
+      destructive: true,
+    }
+  }
+  if (out.length === 0) {
+    const still = all - after
+    return {
+      title: `${schuesse(back.length)} wieder aufnehmen?`,
+      about,
+      happens: [
+        `Die Scheibe zeigt dann wieder ${schuesse(after)}. Ergebnis, Serien und alle Zahlen rechnet Spiegel mit ${back.length === 1 ? "ihm" : "ihnen"} neu.`,
+        `Im Fortschritt, bei Rekorden und Zielen ${back.length === 1 ? "zählt er" : "zählen sie"} wieder.`,
+      ],
+      notHappening: [
+        still > 0
+          ? `${still === 1 ? "Der andere herausgenommene Schuss bleibt" : `Die anderen ${still} herausgenommenen Schüsse bleiben`} draußen.`
+          : "An der Meyton-Anlage ändert sich nichts.",
+      ],
+      undo: "In „Diese Scheibe“ bei „Schüsse“ nimmst du sie wieder heraus.",
+      confirmLabel: "Wieder aufnehmen",
+      destructive: false,
+    }
+  }
+  return {
+    title: "Herausgenommene Schüsse ändern?",
+    about,
+    check,
+    happens: [
+      `Die Scheibe zeigt dann ${schuesse(after)}. Ergebnis, Serien und alle Zahlen rechnet Spiegel neu.`,
+      "Kommt die Scheibe noch einmal von der Anlage, bleiben die herausgenommenen draußen.",
+    ],
+    notHappening: [
+      "Gelöscht wird nichts. Spiegel merkt sich nur, welche Schüsse nicht dazugehören.",
+    ],
+    undo: "In „Diese Scheibe“ bei „Schüsse“ jederzeit wieder ändern.",
+    confirmLabel: "Ändern",
+    destructive: true,
   }
 }
 

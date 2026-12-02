@@ -14,6 +14,7 @@ import {
   cardInclude,
   cardShare,
   cardShareStop,
+  cardShotsOut,
   consentConfirm,
   consentReject,
   consentRemove,
@@ -507,6 +508,114 @@ describe("Zählt nicht", () => {
   })
 })
 
+describe("Schüsse herausnehmen", () => {
+  const evening = "Di 1.12.2026 · 20:04"
+  const foreign = [
+    { number: 42, time: "20:58" },
+    { number: 41, time: "20:58" },
+  ]
+
+  it("zwei fremde am Ende: Wortlaut des Konzepts", () => {
+    const d = cardShotsOut({ evening, shown: 42, all: 42, out: foreign, back: [] })
+    wellFormed(d)
+    expect(d).toEqual({
+      title: "2 Schüsse herausnehmen?",
+      about:
+        "Die Scheibe vom Di 1.12.2026 um 20:04 hat 42 Schüsse. Du nimmst 2 heraus: Schuss 41 und 42, beide von 20:58 Uhr.",
+      check:
+        "Nimm nur Schüsse heraus, die nicht von dir sind. Etwa wenn nach dir jemand auf deinem Stand geschossen hat.",
+      happens: [
+        "Die Scheibe zeigt 40 Schüsse. Ergebnis, Serien und alle Zahlen rechnet Spiegel ohne die 2 neu.",
+        "Im Fortschritt, bei Rekorden und Zielen zählen die 2 nicht.",
+        "Kommt die Scheibe noch einmal von der Anlage, bleiben die 2 draußen.",
+      ],
+      notHappening: [
+        "Gelöscht wird nichts. Spiegel merkt sich nur, dass die 2 nicht dazugehören.",
+        "Die 2 Schüsse landen bei niemandem sonst.",
+      ],
+      undo: "In „Diese Scheibe“ bei „Schüsse“ nimmst du sie wieder auf.",
+      confirmLabel: "Herausnehmen",
+      destructive: true,
+    })
+  })
+
+  it("ein Schuss, mehrere Zeiten", () => {
+    const one = cardShotsOut({
+      evening,
+      shown: 40,
+      all: 42,
+      out: [{ number: 7, time: "20:12" }],
+      back: [],
+    })
+    expect(one.title).toBe("1 Schuss herausnehmen?")
+    expect(one.about).toBe(
+      "Die Scheibe vom Di 1.12.2026 um 20:04 zeigt 40 von 42 Schüssen. Du nimmst 1 heraus: Schuss 7 von 20:12 Uhr."
+    )
+    expect(one.happens[0]).toBe(
+      "Die Scheibe zeigt 39 Schüsse. Ergebnis, Serien und alle Zahlen rechnet Spiegel ohne diesen Schuss neu."
+    )
+    expect(one.notHappening).toContain("Der Schuss landet bei niemandem sonst.")
+
+    const spread = cardShotsOut({
+      evening,
+      shown: 42,
+      all: 42,
+      out: [{ number: 3, time: "20:12" }, ...foreign],
+      back: [],
+    })
+    expect(spread.about).toContain(
+      "Du nimmst 3 heraus: Schuss 3, 41 und 42, von 20:12 bis 20:58 Uhr."
+    )
+    const timeless = cardShotsOut({
+      evening,
+      shown: 42,
+      all: 42,
+      out: [{ number: 41, time: null }],
+      back: [],
+    })
+    expect(timeless.about).toContain("Du nimmst 1 heraus: Schuss 41.")
+  })
+
+  it("wieder aufnehmen: zeigt wieder alle, nichts bleibt draußen", () => {
+    const d = cardShotsOut({ evening, shown: 40, all: 42, out: [], back: foreign })
+    wellFormed(d)
+    expect(d).toEqual({
+      title: "2 Schüsse wieder aufnehmen?",
+      about:
+        "Die Scheibe vom Di 1.12.2026 um 20:04 zeigt 40 von 42 Schüssen. Du nimmst 2 wieder auf: Schuss 41 und 42, beide von 20:58 Uhr.",
+      happens: [
+        "Die Scheibe zeigt dann wieder 42 Schüsse. Ergebnis, Serien und alle Zahlen rechnet Spiegel mit ihnen neu.",
+        "Im Fortschritt, bei Rekorden und Zielen zählen sie wieder.",
+      ],
+      notHappening: ["An der Meyton-Anlage ändert sich nichts."],
+      undo: "In „Diese Scheibe“ bei „Schüsse“ nimmst du sie wieder heraus.",
+      confirmLabel: "Wieder aufnehmen",
+      destructive: false,
+    })
+    const part = cardShotsOut({ evening, shown: 40, all: 42, out: [], back: foreign.slice(0, 1) })
+    expect(part.notHappening).toEqual(["Der andere herausgenommene Schuss bleibt draußen."])
+  })
+
+  it("heraus und zurück zugleich", () => {
+    const d = cardShotsOut({
+      evening,
+      shown: 41,
+      all: 42,
+      out: [{ number: 39, time: "20:42" }],
+      back: [{ number: 41, time: "20:58" }],
+    })
+    wellFormed(d)
+    expect(d.title).toBe("Herausgenommene Schüsse ändern?")
+    expect(d.about).toBe(
+      "Die Scheibe vom Di 1.12.2026 um 20:04 zeigt 41 von 42 Schüssen. Du nimmst 1 heraus: Schuss 39 von 20:42 Uhr. Du nimmst 1 wieder auf: Schuss 41 von 20:58 Uhr."
+    )
+    expect(d.happens[0]).toBe(
+      "Die Scheibe zeigt dann 41 Schüsse. Ergebnis, Serien und alle Zahlen rechnet Spiegel neu."
+    )
+    expect(d.confirmLabel).toBe("Ändern")
+  })
+})
+
 describe("Disziplin einer Scheibe", () => {
   const evening = "Di 13.10.2026 · 19:12"
 
@@ -720,6 +829,36 @@ describe("Schreibregeln", () => {
     ["teilen beenden", cardShareStop({ evening })],
     ["nicht mitzählen", cardExclude({ evening })],
     ["wieder mitzählen", cardInclude({ evening })],
+    [
+      "Schüsse herausnehmen",
+      cardShotsOut({
+        evening,
+        shown: 42,
+        all: 42,
+        out: [{ number: 41, time: "20:58" }],
+        back: [],
+      }),
+    ],
+    [
+      "Schüsse wieder aufnehmen",
+      cardShotsOut({
+        evening,
+        shown: 40,
+        all: 42,
+        out: [],
+        back: [{ number: 41, time: "20:58" }],
+      }),
+    ],
+    [
+      "Schüsse ändern",
+      cardShotsOut({
+        evening,
+        shown: 41,
+        all: 42,
+        out: [{ number: 39, time: "20:42" }],
+        back: [{ number: 41, time: "20:58" }],
+      }),
+    ],
     ["nicht mehr holen", cardFetchStop({ id: "ff914420", when: "Di 21.10.2026", card: true })],
     [
       "nicht mehr holen, älterer Auftrag",
