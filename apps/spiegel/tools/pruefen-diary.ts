@@ -485,6 +485,7 @@ async function run(page: Page, { base, check, record }: Context) {
 
   await goals(page, { base, check, record })
   await exercises(page, { base, check, record }, entryPath)
+  await targetExercise(page, { base, check, record }, base, entryPath)
   await routines(page, { base, check, record })
   await analysis(page, { base, check, record })
 
@@ -977,4 +978,38 @@ async function exercises(page: Page, { base, check, record }: Context, entryPath
     (await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)) &&
       (await page.waitFor(`txt($("[data-undo-bar]")).includes("Übung gelöscht")`, 10_000))
   )
+}
+
+/**
+ * Soll-Schnitt aus dem Eintrag heraus: „+ Neue Übung“ im Kasten „Übung“, Art Soll-Schnitt mit Ergebnis 1 (jede gemessene
+ * Scheibe mit der üblichen Schusszahl erreicht es), zurück im Eintrag gewählt, je Scheibe „erreicht“ oder der Grund
+ * „andere Schusszahl“; danach gelöscht
+ */
+async function targetExercise(page: Page, { check }: Context, base: string, entryPath: string) {
+  await page.goto(`${base}${entryPath}`)
+  await page.click(`$("[data-entry-exercise-new]")`)
+  await page.waitFor(`location.pathname === "/diary/exercises/new"`, 10_000)
+  await page.click(`button("Soll-Schnitt")`)
+  check(
+    "Übungen: Soll-Schnitt mit Schüssen der Scheibe aus der Disziplin vorbelegt",
+    await page.waitFor(`/^\\d+$/.test($("[data-exercise-card-shots]")?.value ?? "")`, 5_000)
+  )
+  await typeInto(page, "[data-exercise-threshold]", "1")
+  await typeInto(page, "[data-exercise-name]", "Soll zum Prüfen")
+  await page.click(`$("[data-exercise-save]")`)
+  const back = await page.waitFor(`location.pathname === "${entryPath}"`, 10_000)
+  const measured = await page.waitFor(
+    String.raw`/Scheibe ≥ 1 \(\d+ Schuss\)/.test(txt($("[data-entry-exercise-measure]"))) && /erreicht|andere Schusszahl/.test(txt($("[data-entry-exercise-measure]")))`,
+    10_000
+  )
+  check(
+    "Übungen: aus dem Eintrag angelegt, zurück im Eintrag gewählt und gemessen (erreicht oder andere Schusszahl)",
+    back && measured,
+    await page.ev<string>(`txt($("[data-entry-exercise]")).slice(0, 200)`)
+  )
+  await page.click(`link("Alle Abende dieser Übung ›")`)
+  await page.waitFor(String.raw`/^\/diary\/exercises\/[^/]+$/.test(location.pathname)`, 10_000)
+  await page.click(`button("Übung löschen")`)
+  await confirm(page, "Löschen")
+  await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
 }
