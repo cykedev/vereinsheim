@@ -325,6 +325,9 @@ BEST_OF_SINGLE ist ein alternatives Gruppenphase-Format für LEAGUE-Wettbewerbe.
 - Pro Begegnung: Duelle werden einzeln eingetragen (Duell 1, 2, 3 … N)
 - Jedes Duell hat je eine Serie pro Schütze mit `duelNumber` = 1..N, `isTiebreak = false`
 - UI-Komponente: `BestOfEntryDialog.tsx` — Dialog zur Duell-Erfassung: zeigt alle Duelle, aktuellen Spielstand, Stechschuss-Prompt
+- Je Duell stehen Ringe, Teiler und Ringteiler beider Seiten (`RecordedDuelsList`). Ringe und das Eingabefeld folgen
+  der Wertungsart der Disziplin des Wettbewerbs, im gemischten Wettbewerb der der Anmeldung, wie beim Speichern
+  (`getMatchupsForCompetition`). In einer Auflage-Liga stehen deshalb Zehntel, und der Ringteiler rechnet mit 109.
 - Bei Gleichstand nach N Duellen: Stechschuss-Eingabe — einzelner Dezimalwert (in `rings`), `isTiebreak = true`, `duelNumber` = N+1 aufwärts
 - Höherer Schusswert beim Stechschuss gewinnt, unabhängig vom scoringMode
 - Korrekturen: Löschen des letzten Duells via `deleteLatestBestOfDuel`; Wiedererfassung überschreibt via Upsert

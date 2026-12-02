@@ -16,6 +16,26 @@ interface Props {
   groupTiebreaker2: ScoringMode | null
 }
 
+/**
+ * Ringe, Teiler und Ringteiler einer Seite. Am Telefon reicht die Breite nicht für eine Zeile: Umgebrochen wird nur
+ * zwischen den Werten, der Punkt bleibt am Ende der Zeile, damit beide Seiten gleich umbrechen.
+ */
+function DuelValues({
+  series,
+  scoringType,
+}: {
+  series: MatchResultSummary
+  scoringType: ScoringType
+}) {
+  return (
+    <>
+      <span className="whitespace-nowrap">{formatRings(series.rings, scoringType)} R ·</span>{" "}
+      <span className="whitespace-nowrap">{formatDecimal1(series.teiler)} T ·</span>{" "}
+      <span className="whitespace-nowrap">RT {formatDecimal1(series.ringteiler)}</span>
+    </>
+  )
+}
+
 // Liste der bereits erfassten regulären Duelle und Stechschüsse.
 export function RecordedDuelsList({
   homeId,
@@ -56,19 +76,17 @@ export function RecordedDuelsList({
             {homeS && awayS ? (
               <>
                 <span
-                  className={`min-w-0 flex-1 overflow-hidden text-right tabular-nums ${outcome === "A" ? "font-semibold text-success" : ""}`}
+                  className={`min-w-0 flex-1 text-right tabular-nums ${outcome === "A" ? "font-semibold text-success" : ""}`}
                 >
-                  {formatRings(homeS.rings, scoringType)}&nbsp;R&nbsp;·&nbsp;
-                  {formatDecimal1(homeS.teiler)}&nbsp;T
+                  <DuelValues series={homeS} scoringType={scoringType} />
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {outcome === "A" ? "▸" : outcome === "B" ? "◂" : "="}
                 </span>
                 <span
-                  className={`min-w-0 flex-1 overflow-hidden tabular-nums ${outcome === "B" ? "font-semibold text-success" : ""}`}
+                  className={`min-w-0 flex-1 tabular-nums ${outcome === "B" ? "font-semibold text-success" : ""}`}
                 >
-                  {formatRings(awayS.rings, scoringType)}&nbsp;R&nbsp;·&nbsp;
-                  {formatDecimal1(awayS.teiler)}&nbsp;T
+                  <DuelValues series={awayS} scoringType={scoringType} />
                 </span>
               </>
             ) : (
