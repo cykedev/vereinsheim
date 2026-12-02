@@ -425,6 +425,39 @@ export async function goalSuggestions(
   return thresholdSuggestions(rule, cards)
 }
 
+/** so lange nach dem Ende fragt Start „Hat es geklappt?“; ältere Ziele, auch übernommene, fragen nicht ewig */
+export const ASK_DAYS = 30
+/** so viele laufende Ziele stehen auf Start, die übrigen hinter „Alle Ziele“ */
+export const START_GOALS = 3
+
+export interface StartGoalBox {
+  /** das zuletzt geendete Ziel ohne Antwort, höchstens `ASK_DAYS` her */
+  ask: GoalSummary | null
+  /** die ersten `START_GOALS` laufenden in der Folge der Liste */
+  running: GoalSummary[]
+  /** laufende darüber hinaus */
+  more: number
+}
+
+/** der Kasten „Deine Ziele“ auf Start; null, wenn es nichts zu fragen und kein laufendes Ziel gibt */
+export async function startGoalBox(
+  db: Db,
+  userId: string,
+  timeZone: string,
+  nowMs = Date.now()
+): Promise<StartGoalBox | null> {
+  const { running, past } = await goalList(db, userId, timeZone, nowMs)
+  const since = todayIn(timeZone, nowMs - ASK_DAYS * DAY_MS)
+  // `past` steht schon nach Ende, das jüngste zuerst
+  const ask = past.find((goal) => goal.outcome === null && goal.to! >= since) ?? null
+  if (!ask && !running.length) return null
+  return {
+    ask,
+    running: running.slice(0, START_GOALS),
+    more: Math.max(0, running.length - START_GOALS),
+  }
+}
+
 /**
  * Je Familie ein laufendes Ziel mit Messung und sein Stand (die Zeile auf Start): eines mit Ende vor einem offenen,
  * sonst das zuletzt angelegte. Schlüssel ist die Kennung der Familie in der Adresse
