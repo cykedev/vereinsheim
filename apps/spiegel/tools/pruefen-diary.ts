@@ -639,12 +639,21 @@ async function goals(page: Page, { base, check, record }: Context) {
       (await page.waitFor(`/Serien? ab 1 Ringen/.test(txt($("[data-goal-big]")))`, 10_000))
   )
 
-  // Start: die Zeile zum Ziel
+  // Start: der Kasten „Deine Ziele“ mit dem Ziel als Link; unter den Abenden keine Zeile zum Ziel mehr
   await page.goto(`${base}/`)
-  const line = await page.ev<string>(
-    `($$("a").find((a) => txt(a).startsWith("Ziel ab 1 · ")) ?? null)?.getAttribute("href") ?? ""`
+  const onStart = await page.ev<{ href: string; text: string; old: boolean }>(`(() => {
+    const row = $$("[data-start-goals] a[data-start-goal]").find(
+      (a) => a.getAttribute("href") === ${JSON.stringify(goalPath)})
+    return { href: row?.getAttribute("href") ?? "", text: row ? txt(row) : "",
+      old: $$("a").some((a) => /^Ziel (ab|Schnitt|jeder|Streuung) /.test(txt(a))) }
+  })()`)
+  check(
+    "Ziele: auf Start im Kasten „Deine Ziele“, der Link führt zum Ziel und nennt Serien; keine Zeile am Abend",
+    onStart.href === goalPath && /Serien?/.test(onStart.text) && !onStart.old,
+    onStart
   )
-  check("Ziele: auf Start die Zeile zum Ziel, sie führt zum Ziel", line === goalPath, line)
+  record(await noSideScroll(page, { minFieldPx: 16, base, paths: ["/"], widths: [390, 360] }))
+  await page.viewport(390, 844)
 
   // Telefon, schmal: kein seitliches Scrollen
   record(
