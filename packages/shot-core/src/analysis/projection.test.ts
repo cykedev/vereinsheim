@@ -313,8 +313,8 @@ describe("Projektion je Scheibe (ADR-031)", () => {
     // Wird dieser Test rot, rechnet die Projektion anders als die gespeicherten: PROJECTION_VERSION (oder die
     // `version` der geänderten Kennzahl) erhöhen, damit `refreshProjections` sie neu rechnet, dann beide Werte setzen.
     expect({ version: projectionVersion(), output }).toEqual({
-      version: "p9-2c317885",
-      output: "108424-c75cfb8a",
+      version: "p10-2c317885",
+      output: "119459-ae4fecc4",
     })
   })
 
@@ -474,6 +474,42 @@ describe("Werte der Schüsse in der Projektion", () => {
       expect(list.map(([t]) => t)).toEqual([...list.map(([t]) => t)].sort((a, b) => a - b))
     }
     expect(values.rings.every(([t]) => t % 10 === 0)).toBe(true)
+  })
+
+  it("die Folge in Abgabefolge, unabhängig von der Folge der Eingabe, ohne Probe neben Wertung", () => {
+    const base = card("folge", 1, [94, 87, 101, 99], {
+      shot: (i) => ({ seq: [3, 1, 4, 2][i] }),
+    })
+    // eine Probe vor der Wertung fällt weg wie am Ausdruck
+    const withProbe: PeriodCard = {
+      ...base,
+      shots: [
+        ...base.shots,
+        { ...base.shots[0], seq: 0, kind: "probe", decimalTenths: 50, ring: 5 },
+      ],
+    }
+    expect(cardProjection(withProbe).shotValues?.sequence).toEqual({
+      rings: [80, 90, 90, 100],
+      decimal: [87, 99, 94, 101],
+    })
+  })
+
+  it("fehlt einem Schuss der Wert einer Wertung, ist nur deren Folge null", () => {
+    const gap = card("lücke", 1, [94, 87, 101], {
+      shot: (i) => (i === 1 ? { decimalTenths: null } : {}),
+    })
+    expect(cardProjection(gap).shotValues?.sequence).toEqual({
+      rings: [90, 80, 100],
+      decimal: null,
+    })
+  })
+
+  it("nur Probe zählt wie Wertung, auch in der Folge", () => {
+    const probe = card("probe", 1, [94, 87], { probe: true })
+    expect(cardProjection(probe).shotValues?.sequence).toEqual({
+      rings: [90, 80],
+      decimal: [94, 87],
+    })
   })
 
   it("aus Summen ohne Werte der Schüsse", () => {

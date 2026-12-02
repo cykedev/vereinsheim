@@ -213,6 +213,8 @@ export interface GoalCard {
   series: ProjectedSeries[] | null
   /** die Werte der Wertungsschüsse; null aus Summen und solange die Projektion älter als Version 9 ist */
   shotValues: ProjectedShotValues | null
+  /** die Werte der Wertungsschüsse in Abgabefolge je Wertung; null aus Summen und solange die Projektion älter als 10 ist */
+  sequence: NonNullable<ProjectedShotValues["sequence"]> | null
 }
 
 /**
@@ -252,6 +254,7 @@ export async function resultGoalCards(
     decimal: card.projection.values["result.decimal"]?.value ?? null,
     series: series[card.id] ?? null,
     shotValues: shotValues[card.id] ?? null,
+    sequence: shotValues[card.id]?.sequence ?? null,
   }))
 }
 

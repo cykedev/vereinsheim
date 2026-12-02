@@ -47,9 +47,9 @@ import {
  * Schusswerte (`sd`) der Kennzahlen, die sich über Schüsse mitteln. 6: Angaben ohne Einzelschüsse (Summen, Trefferlage
  * als Summe), die Grundlage (`detail`), nur Probe erst mit einem Schuss. 7: die Serien in beiden Wertungen (`series`).
  * 8: der Ringverlust nach Lage und Streuung (`ringLoss`). 9: σ je Serie (`sigmaMm`) und die Werte der Schüsse
- * (`shotValues`).
+ * (`shotValues`). 10: die Werte der Schüsse in Abgabefolge (`shotValues.sequence`).
  */
-const PROJECTION_VERSION = 9
+const PROJECTION_VERSION = 10
 
 const CARD_METRICS = METRICS.filter((metric) => metric.scopes.includes("card"))
 const RESULT_RINGS = metricByKey("result.rings") as MetricDefinition
@@ -290,6 +290,11 @@ function projectedSeries(card: PeriodCard): ProjectedSeries[] {
 export interface ProjectedShotValues {
   rings: [tenths: number, count: number][]
   decimal: [tenths: number, count: number][]
+  /**
+   * die Werte aller Wertungsschüsse wie am Ausdruck in Abgabefolge, in Zehnteln; je Wertung null, wenn einem Schuss der
+   * Wert fehlt (sonst stimmte die Nummer der Schüsse danach nicht). Fehlt vor Version 10
+   */
+  sequence?: { rings: number[] | null; decimal: number[] | null }
 }
 
 const MATCH_KINDS = ["match"] as const
@@ -306,7 +311,19 @@ function projectedShotValues(card: PeriodCard): ProjectedShotValues | undefined 
     }
     return [...tally].sort((a, b) => a[0] - b[0])
   }
-  return { rings: count("rings"), decimal: count("decimal") }
+  const matches = inShotOrder(shown).filter((shot) => shot.kind === "match")
+  const sequence = (scoring: Scoring): number[] | null => {
+    const need = valueNeed(scoring)
+    const missing = matches.some((shot) =>
+      need === "ring" ? !Number.isFinite(shot.ring) : !Number.isFinite(shot.decimalTenths)
+    )
+    return missing ? null : matches.map((shot) => valueTenths(shot, scoring))
+  }
+  return {
+    rings: count("rings"),
+    decimal: count("decimal"),
+    sequence: { rings: sequence("rings"), decimal: sequence("decimal") },
+  }
 }
 
 /** wie viele Wertungsschüsse in der Wertung mindestens `tenths` haben, aus der Projektion (gleich `shareAtLeast`) */

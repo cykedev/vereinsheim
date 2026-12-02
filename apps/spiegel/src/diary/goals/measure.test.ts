@@ -18,6 +18,7 @@ const card = (day: number, rings: number | null, extra: Partial<GoalCard> = {}):
   decimal: rings === null ? null : rings + 9.5,
   series: [],
   shotValues: null,
+  sequence: null,
   ...extra,
 })
 

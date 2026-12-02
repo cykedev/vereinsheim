@@ -17,6 +17,7 @@ const card = (extra: Partial<GoalCard> = {}): GoalCard => ({
   decimal: 375.4,
   series: [],
   shotValues: null,
+  sequence: null,
   ...extra,
 })
 

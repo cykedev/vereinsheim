@@ -242,13 +242,19 @@ describe("resultGoalCards", () => {
     expect(withShots.series?.map((s) => s.rings)).toEqual([90, 100])
     // ohne Lage keine Streuung je Serie, ohne Zehntel keine Werte in Zehnteln
     expect(withShots.series?.map((s) => s.sigmaMm)).toEqual([null, null])
-    expect(withShots.shotValues).toEqual({
+    expect(withShots.shotValues).toMatchObject({
       rings: [
         [90, 10],
         [100, 10],
       ],
       decimal: [],
     })
+    // die Folge in Abgabefolge: zehn Neuner, dann zehn Zehner; ohne Zehntel keine Folge in Zehnteln
+    expect(withShots.sequence).toEqual({
+      rings: [...Array(10).fill(90), ...Array(10).fill(100)],
+      decimal: null,
+    })
+    expect(fromSums.sequence).toBeNull()
     expect(cards.find((c) => c.id === probe)).toMatchObject({
       kind: "competition",
       rings: 270,
