@@ -176,7 +176,7 @@ describe("Streuung je Serie", () => {
 
   it("unter jeder Serie σ der Serie in mm mit einer Stelle, unter dem Ergebnis und vor der Zahl der Schüsse", () => {
     const html = render()
-    const expected = seriesSigma(CARD).map((s) => `Streuung ${formatValue(s.sigmaMm!, 1)} mm`)
+    const expected = seriesSigma(CARD).map((s) => `Streuung ${formatValue(s.sigmaMm!, 1)}\u00a0mm`)
     expect(expected).toHaveLength(2)
     expect(spreads(html)).toEqual(expected)
     expect(html).toMatch(/70,0[\s\S]*?data-spread[\s\S]*?7 von 10 Schuss/)
@@ -185,7 +185,7 @@ describe("Streuung je Serie", () => {
   it("eine Serie unter drei Schuss mit Lage: „–“ mit Grund, damit die Zeilen aller Kacheln auf einer Linie stehen", () => {
     const html = strip(CARD.filter((s) => s.series === 1 || (s.xUm as number) > -600))
     expect(spreads(html)).toEqual([
-      expect.stringMatching(/^Streuung \d+,\d mm$/),
+      expect.stringMatching(/^Streuung \d+,\d\u00a0mm$/),
       `Streuung – ${SPREAD_REASON}`,
     ])
     expect(html).toContain(`title="${SPREAD_REASON}"`)

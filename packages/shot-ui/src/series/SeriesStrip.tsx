@@ -206,8 +206,9 @@ export function SeriesStrip({
                 </b>
                 {block.spread && (
                   <small data-spread="true" className="text-xs">
+                    {/* Zahl und Einheit bleiben zusammen: in schmalen Kacheln bricht nur „Streuung“ um */}
                     {"value" in block.spread ? (
-                      `Streuung ${block.spread.value} mm`
+                      `Streuung ${block.spread.value}\u00a0mm`
                     ) : (
                       <>
                         Streuung <Dash reason={block.spread.reason} />
