@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { MATCH } from "../__fixtures__/cards"
 import { r50 } from "../geometry"
-import type { MetricShot } from "../metrics"
+import { computeMetric, FLAG_SUSPICIOUS, metricByKey, type MetricShot } from "../metrics"
 import {
   cardTrend,
   fatigue,
@@ -10,7 +10,7 @@ import {
   movingAverage,
   mpiPath,
   seriesCurve,
-  seriesSpread,
+  seriesSigma,
 } from "./course"
 
 const shot = (i: number, decimalTenths: number, xUm = 0, yUm = 0, series = 1): MetricShot => ({
@@ -79,11 +79,32 @@ describe("Serienkurve, Streuung und Schwerpunkt je Serie (I1, I5, I6)", () => {
     ])
   })
 
-  it("R50 je Serie", () => {
-    const spread = seriesSpread(TIRED)
+  it("Streuung σ je Serie (I5): die Kennzahl P5 über die Schüsse jeder Serie", () => {
+    const spread = seriesSigma(TIRED)
     expect(spread.map((s) => s.series)).toEqual([1, 2])
-    expect(spread[0].r50Um).toBe(500)
-    expect(spread[1].r50Um).toBe(1500)
+    expect(spread.map((s) => s.n)).toEqual([10, 10])
+    // zehn Punkte im Abstand 0,5 mm um die Mitte: √(10 · 0,5² / 18) / c4(19) ≈ 0,378 mm
+    expect(spread[0].sigmaMm).not.toBeNull()
+    expect(spread[0].sigmaMm!).toBeCloseTo(0.378, 3)
+    // dreimal so weit, dreimal so groß (bis auf die Rundung der Diagonalen auf ganze µm)
+    expect(spread[1].sigmaMm! / spread[0].sigmaMm!).toBeCloseTo(3, 2)
+    const sigma = metricByKey("group.sigma")!
+    expect(spread[1].sigmaMm).toBe(computeMetric(sigma, TIRED.slice(10)))
+  })
+
+  it("Streuung je Serie: unter drei Schuss mit Lage kein Wert, ein verdächtiger Platzhalter zählt nicht", () => {
+    const short = [...TIRED.slice(0, 10), ...TIRED.slice(10, 12)]
+    expect(seriesSigma(short).map((s) => [s.series, s.n, s.sigmaMm === null])).toEqual([
+      [1, 10, false],
+      [2, 2, true],
+    ])
+    const suspicious = TIRED.map((s, i) =>
+      i === 0 ? { ...s, xUm: 50_000, yUm: 50_000, flags: [FLAG_SUSPICIOUS] } : s
+    )
+    expect(seriesSigma(suspicious)[0].n).toBe(9)
+    expect(seriesSigma(suspicious)[0].sigmaMm!).toBeLessThan(1)
+    const noPosition = TIRED.map((s) => ({ ...s, xUm: null, yUm: null }))
+    expect(seriesSigma(noPosition).map((s) => s.sigmaMm)).toEqual([null, null])
   })
 
   it("Schwerpunkt je Serie und Abstand zum Scheiben-Schwerpunkt", () => {

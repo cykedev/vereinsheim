@@ -15,7 +15,7 @@ import {
   pauseRecovery,
   rhythmProfile,
   seriesCurve,
-  seriesSpread,
+  seriesSigma,
   tempoSpread,
 } from "@vereinsheim/shot-core/analysis"
 import {
@@ -107,7 +107,7 @@ export function timeCards({
   const recovery = pauseRecovery(base, scoring, card)
   const tired = fatigue(base, scoring)
   const series = seriesCurve(base, scoring)
-  const spreads = seriesSpread(base)
+  const spreads = seriesSigma(base)
   const path = mpiPath(base)
   const digits = scoring === "rings" ? 0 : 1
 
@@ -357,7 +357,7 @@ export function timeCards({
                         Ergebnis
                       </th>
                       <th scope="col" className="px-2 py-1.5 text-right font-medium">
-                        R50 mm
+                        Streuung mm
                       </th>
                       <th scope="col" className="px-2 py-1.5 text-right font-medium">
                         Versatz mm
@@ -366,7 +366,7 @@ export function timeCards({
                   </thead>
                   <tbody>
                     {series.map((p) => {
-                      const r50 = spreads.find((q) => q.series === p.series)?.r50Um ?? null
+                      const sigma = spreads.find((q) => q.series === p.series)?.sigmaMm ?? null
                       const offset = path.find((q) => q.series === p.series)?.offsetUm
                       return (
                         <tr
@@ -382,7 +382,7 @@ export function timeCards({
                             {p.total === null ? "–" : formatValue(p.total, digits)}
                           </td>
                           <td className="px-2 py-1.5 text-right">
-                            {r50 === null ? "–" : formatValue(r50 / 1000, 2)}
+                            {sigma === null ? "–" : formatValue(sigma, 1)}
                           </td>
                           <td className="px-2 py-1.5 text-right">
                             {offset === undefined ? "–" : formatValue(offset / 1000, 2)}
@@ -394,8 +394,8 @@ export function timeCards({
                 </table>
               </div>
               <Note>
-                Versatz: Abstand des Serien-Schwerpunkts zum Schwerpunkt der Scheibe. R50 ab fünf
-                Schuss je Serie.
+                Versatz: Abstand des Serien-Schwerpunkts zum Schwerpunkt der Scheibe. Streuung ab
+                drei Schuss je Serie mit Lage.
               </Note>
             </>
           ) : (

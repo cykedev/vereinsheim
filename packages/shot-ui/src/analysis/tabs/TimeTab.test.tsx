@@ -6,7 +6,7 @@ import {
   pauseRecovery,
   rhythmProfile,
   seriesCurve,
-  seriesSpread,
+  seriesSigma,
   tempoSpread,
 } from "@vereinsheim/shot-core/analysis"
 import { computeMetric, inScoring, metricByKey } from "@vereinsheim/shot-core/metrics"
@@ -215,9 +215,9 @@ describe("Reiter Zeit und Verlauf, Karten", () => {
     )
   })
 
-  it("Serien im Vergleich: eine Zeile je Serie mit Ergebnis, R50 und Versatz", () => {
+  it("Serien im Vergleich: eine Zeile je Serie mit Ergebnis, Streuung und Versatz", () => {
     const series = seriesCurve(BASE, "decimal")
-    const spreads = seriesSpread(BASE)
+    const spreads = seriesSigma(BASE)
     const path = mpiPath(BASE)
     const card = cardHtml(html, "serien-im-vergleich")
     const rows = [...card.matchAll(/<tr data-series-row="(\d+)"[^>]*>(.*?)<\/tr>/g)]
@@ -226,12 +226,12 @@ describe("Reiter Zeit und Verlauf, Karten", () => {
       const cells = [...rows[i][2].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) =>
         m[1].replace(/<[^>]+>/g, "")
       )
-      const r50 = spreads.find((q) => q.series === p.series)!.r50Um
+      const sigma = spreads.find((q) => q.series === p.series)!.sigmaMm
       const offset = path.find((q) => q.series === p.series)!.offsetUm
       expect(cells).toEqual([
         `S${p.series} (${p.shots})`,
         formatValue(p.total!, 1),
-        r50 === null ? "–" : formatValue(r50 / 1000, 2),
+        sigma === null ? "–" : formatValue(sigma, 1),
         formatValue(offset / 1000, 2),
       ])
     }

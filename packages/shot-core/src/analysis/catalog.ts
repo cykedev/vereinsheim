@@ -29,7 +29,7 @@ export const ANALYSIS_CATALOG: Readonly<Record<string, readonly string[]>> = Obj
   fatigue: ["I2"],
   cardTrend: ["I3"],
   movingAverage: ["I4"],
-  seriesSpread: ["I5"],
+  seriesSigma: ["I5"],
   mpiPath: ["I6"],
   longestRun: ["I10"],
   // Datenlage (keine Auswertung der Probe S1–S4: eine Scheibe ist wie am Ausdruck)

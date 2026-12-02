@@ -1,4 +1,4 @@
-// Verlauf in der Einheit: Serienkurve, Ermüdung, Trend in der Scheibe, gleitender Schnitt, Streuung
+// Verlauf in der Einheit: Serienkurve, Ermüdung, Trend in der Scheibe, gleitender Schnitt, Streuung (σ)
 // und Schwerpunkt je Serie, längste Folge über einer Schwelle (Katalog I1–I6, I10). Grundlage sind
 // die Wertungsschüsse in Abgabefolge, Werte in der gewählten Wertung. Einzelne Scheiben sind
 // verrauscht: Ermüdung und Trend heißen nur „klar“, wenn ein Test es zeigt, und auch dann gilt es für
@@ -7,9 +7,13 @@
 
 import { centroid, r50, type Point } from "../geometry"
 import {
+  computeMetric,
+  eligibleShots,
   inShotOrder,
+  metricByKey,
   selectShots,
   shotNumbers,
+  type MetricDefinition,
   type MetricShot,
   type Scoring,
   type ShotKind,
@@ -170,9 +174,9 @@ export function movingAverage(
   })
 }
 
-const bySeriesPositioned = (shots: readonly MetricShot[], excludeMisses: boolean) => {
+const bySeriesPositioned = (shots: readonly MetricShot[]) => {
   const groups = new Map<number, Point[]>()
-  for (const shot of selectShots(shots, { kinds: MATCH, need: "position", excludeMisses })) {
+  for (const shot of selectShots(shots, { kinds: MATCH, need: "position", excludeMisses: false })) {
     if (shot.series === null) continue
     const list = groups.get(shot.series) ?? []
     list.push(point(shot))
@@ -181,22 +185,35 @@ const bySeriesPositioned = (shots: readonly MetricShot[], excludeMisses: boolean
   return [...groups].sort((a, b) => a[0] - b[0])
 }
 
-/** R50 je Serie (I5), ohne Fehlschüsse; unter fünf Schuss kein Wert */
-export function seriesSpread(
+const SIGMA = metricByKey("group.sigma") as MetricDefinition
+
+/**
+ * Streuung σ je Serie (I5): die Kennzahl P5 über die Wertungsschüsse jeder Serie, dasselbe Maß wie „Streuung“ auf der
+ * Scheibe, im Fortschritt und in den Übungen. `n` zählt die Schüsse, über die σ rechnet (mit Lage, ohne verdächtige
+ * Platzhalter); unter drei kein Wert.
+ */
+export function seriesSigma(
   shots: readonly MetricShot[]
-): { series: number; n: number; r50Um: number | null }[] {
-  return bySeriesPositioned(shots, true).map(([series, points]) => ({
-    series,
-    n: points.length,
-    r50Um: points.length >= 5 ? r50(points) : null,
-  }))
+): { series: number; n: number; sigmaMm: number | null }[] {
+  const groups = new Map<number, MetricShot[]>()
+  for (const shot of shots) {
+    if (shot.kind !== "match" || shot.series === null) continue
+    groups.set(shot.series, [...(groups.get(shot.series) ?? []), shot])
+  }
+  return [...groups]
+    .sort((a, b) => a[0] - b[0])
+    .map(([series, list]) => ({
+      series,
+      n: eligibleShots(SIGMA, list).length,
+      sigmaMm: computeMetric(SIGMA, list),
+    }))
 }
 
 /** Schwerpunkt je Serie und sein Abstand zum Schwerpunkt der Scheibe (I6) */
 export function mpiPath(
   shots: readonly MetricShot[]
 ): { series: number; n: number; center: Point; offsetUm: number }[] {
-  const groups = bySeriesPositioned(shots, false)
+  const groups = bySeriesPositioned(shots)
   const all = groups.flatMap(([, points]) => points)
   const card = centroid(all)
   if (!card) return []

@@ -431,13 +431,13 @@ beide und macht das Gate rot, wenn nur eine Seite geändert ist.
   %, genau), wenn das Mittel dieselbe Richtung zeigt`
 
 **Serien im Vergleich (I1, I5, I6)**
-- *Was:* Je Serie das Ergebnis, die Streuung (R50) und wie weit ihr Schwerpunkt vom Schwerpunkt der
-  ganzen Scheibe liegt.
+- *Was:* Je Serie das Ergebnis, die Streuung (σ, dasselbe Maß wie „Streuung“ auf der Scheibe) und
+  wie weit ihr Schwerpunkt vom Schwerpunkt der ganzen Scheibe liegt.
 - *So liest du es:* Wandert der Schwerpunkt der Serien deutlich in eine Richtung, ändert sich etwas
   im Anschlag.
 - *Vorsicht:* Auch ohne jede Veränderung liegt der Schwerpunkt einer Zehnerserie im Mittel etwa ein
-  Drittel σ neben dem der Scheibe, und R50 einer Serie schwankt stark.
-- *Mindestzahl:* R50 ab 5 Schuss in der Serie, der Versatz ab 2.
+  Drittel σ neben dem der Scheibe, und die Streuung einer einzelnen Serie schwankt stark.
+- *Mindestzahl:* Streuung ab 3 Schuss mit Lage in der Serie, der Versatz ab 2.
 - *Formel:* `Versatz = |Schwerpunkt der Serie − Schwerpunkt der Scheibe|`
 
 ## Datenlage

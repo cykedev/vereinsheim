@@ -299,11 +299,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     catalog: ["I1", "I5", "I6"],
     metrics: [],
     short: "Ergebnis, Streuung und Lage jeder Serie nebeneinander.",
-    what: "Je Serie das Ergebnis, die Streuung (R50) und wie weit ihr Schwerpunkt vom Schwerpunkt der ganzen Scheibe liegt.",
+    what: "Je Serie das Ergebnis, die Streuung (σ, dasselbe Maß wie „Streuung“ auf der Scheibe) und wie weit ihr Schwerpunkt vom Schwerpunkt der ganzen Scheibe liegt.",
     read: "Wandert der Schwerpunkt der Serien deutlich in eine Richtung, ändert sich etwas im Anschlag.",
     caution:
-      "Auch ohne jede Veränderung liegt der Schwerpunkt einer Zehnerserie im Mittel etwa ein Drittel σ neben dem der Scheibe, und R50 einer Serie schwankt stark.",
-    minimum: "R50 ab 5 Schuss in der Serie, der Versatz ab 2.",
+      "Auch ohne jede Veränderung liegt der Schwerpunkt einer Zehnerserie im Mittel etwa ein Drittel σ neben dem der Scheibe, und die Streuung einer einzelnen Serie schwankt stark.",
+    minimum: "Streuung ab 3 Schuss mit Lage in der Serie, der Versatz ab 2.",
     formula: "Versatz = |Schwerpunkt der Serie − Schwerpunkt der Scheibe|",
   },
   // ---------- Datenlage
