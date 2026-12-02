@@ -165,10 +165,32 @@ describe("Seite eines Ziels", () => {
     const html = page(view())
     expect(html).toMatch(/data-goal-big[^>]*>.*>2<.*von 3 Scheiben ab 355 Ringen/)
     expect(html).toContain("data-goal-chart")
-    expect(html).toContain("zuletzt")
+    expect(html).toContain("data-goal-trend")
+    // „zuletzt“ umfasst alle drei Scheiben und wiederholte die große Zahl
+    expect(html).not.toContain("zuletzt")
+    // Maßstab rechts: höchster und tiefster Wert; der letzte Abend mit seinem Wert; die Achse in Tagen
+    expect(html).toMatch(/<text[^>]*data-goal-scale[^>]*>362<\/text>/)
+    expect(html).toMatch(/<text[^>]*data-goal-scale[^>]*>350<\/text>/)
+    expect(html).toMatch(/<text[^>]*data-value[^>]*>356<\/text>/)
+    expect(html).toContain(">01.10.</text>")
     expect(html).toContain('href="/progress?family=lp"')
     expect(html).not.toContain("zählen nicht")
     expect(html).toContain("läuft · noch 10 Monate")
+  })
+
+  it("ein Abend: statt Punkten ohne Verlauf ein Satz", () => {
+    const html = page(
+      view({
+        stand: stand({
+          counted: 2,
+          hits: 1,
+          recent: { counted: 2, hits: 1 },
+          points: [point("2026-10-20", 362), point("2026-10-20", 350)],
+        }),
+      })
+    )
+    expect(html).not.toContain("data-goal-chart=")
+    expect(html).toContain("Der Verlauf beginnt mit dem zweiten Abend.")
   })
 
   it("Streuung je Serie: Linie bei „10,0 mm“, Werte in mm, Gold bis zur Linie; offen „läuft · offen“", () => {

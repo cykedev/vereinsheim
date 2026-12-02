@@ -77,6 +77,31 @@ describe("closer", () => {
     expect(closer(r, measureGoal(r, wider)).state).toBe("further")
   })
 
+  it("steht der Anteil daneben und zeigt er in die andere Richtung, gibt es kein Urteil", () => {
+    // Serien ab 88: zuletzt im Mittel 89, aber nur jede vierte erreicht 88; davor im Mittel 88, jede erreicht 88
+    const four = (rings: number[]) =>
+      rings.map((r, i) => ({ series: i + 1, shots: 10, rings: r, decimal: null, sigmaMm: 10 }))
+    const before = [1, 2].flatMap((d) =>
+      [1, 2, 3].map(() => card(d, 352, { series: four([88, 88, 88, 88]) }))
+    )
+    const last = [3, 4, 5].flatMap((d) =>
+      [1, 2].map(() => card(d, 356, { series: four([87, 87, 87, 95]) }))
+    )
+    const r = rule({ measure: "series", threshold: 88, shots: 10 })
+    const c = closer(r, measureGoal(r, [...before, ...last]))
+    expect(c).toMatchObject({
+      state: "same",
+      last: { cards: 6, counted: 24, hits: 6 },
+      before: { cards: 6, counted: 24, hits: 24 },
+    })
+    // dieselben Werte ohne Widerspruch: zuletzt jede Serie 89, davor 88, das Urteil steht
+    const better = [3, 4, 5].flatMap((d) =>
+      [1, 2].map(() => card(d, 356, { series: four([89, 89, 89, 89]) }))
+    )
+    const r89 = rule({ measure: "series", threshold: 89, shots: 10 })
+    expect(closer(r89, measureGoal(r89, [...before, ...better])).state).toBe("closer")
+  })
+
   it("ohne klaren Unterschied: kein Urteil, die Zahlen stehen trotzdem da", () => {
     const cards = [1, 2, 3, 4, 5, 6, 7, 8].map((d) => card(d, 345 + (d % 2) * 2))
     expect(closer(rule(), measureGoal(rule(), cards))).toMatchObject({

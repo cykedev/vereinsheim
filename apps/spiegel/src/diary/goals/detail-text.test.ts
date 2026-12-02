@@ -77,7 +77,9 @@ describe("detailView", () => {
       day
     )
     expect(view.big).toEqual({ value: "3 Ringe", caption: "fehlen einer Serie unter 88 meist" })
-    expect(view.rows.map((r) => r.text)).toEqual(["17 von 24", "19 von 23"])
+    expect(view.rowsTitle).toBe("Wie oft jede Serie 88 schafft")
+    expect(view.rows.map((r) => r.text)).toEqual(["7 ab 88 · 17 darunter", "4 ab 88 · 19 darunter"])
+    expect(view.rows[0].bar).toEqual({ type: "split", value: 7 / 24 })
     expect(view.after).toBe("Serie 3 bleibt klar öfter darunter als die übrigen.")
   })
 
@@ -128,7 +130,12 @@ describe("detailView", () => {
     const r = rule({ measure: "average", to: "2027-03-31" })
     const view = detailView(
       r,
-      { measure: "average", mean: 346, needed: { value: 353.05, remaining: 21 } },
+      {
+        measure: "average",
+        mean: 346,
+        needed: { value: 353.05, remaining: 21, reachable: true },
+        ended: false,
+      },
       day
     )
     expect(view.big).toEqual({
@@ -140,8 +147,54 @@ describe("detailView", () => {
       "Erreichen sie im Schnitt 353,1, steht der Schnitt bei 350.",
     ])
     expect(
-      detailView({ ...r, to: null }, { measure: "average", mean: 346, needed: null }, day).lines
-    ).toEqual(["Jede Scheibe über 346,0 hebt den Schnitt."])
+      detailView(
+        { ...r, to: null },
+        { measure: "average", mean: 346, needed: null, ended: false },
+        day
+      ).lines
+    ).toEqual(["Jede Scheibe über 346 hebt den Schnitt."])
+    const unreachable = detailView(
+      r,
+      {
+        measure: "average",
+        mean: 330,
+        needed: { value: 412, remaining: 3, reachable: false },
+        ended: false,
+      },
+      day
+    )
+    expect(unreachable.big).toEqual({
+      value: "412,0",
+      caption: "bräuchten die übrigen Scheiben im Schnitt",
+    })
+    expect(unreachable.lines[1]).toBe(
+      "So viel bringt keine Scheibe. Bei deinem Tempo erreicht der Schnitt 350 nicht mehr."
+    )
+    expect(
+      detailView(r, { measure: "average", mean: 346, needed: null, ended: true }, day).lines
+    ).toEqual(["Der Zeitraum ist vorbei. Neue Scheiben ändern diesen Schnitt nicht mehr."])
+  })
+
+  it("unter fünf Scheiben nur der Satz, ab wann die Seite etwas sagt", () => {
+    expect(detailView(rule(), { measure: "tooFew", cards: 1 }, day)).toMatchObject({
+      big: null,
+      lines: ["Ab fünf Scheiben steht hier, woran es hängt. Bisher 1."],
+      rows: [],
+    })
+  })
+
+  it("hinter dem Tempo in Zehnteln: unter 0,05 kein „0,0 hinter dem Tempo“", () => {
+    const decimal = rule({ scoring: "decimal", threshold: 365.5 })
+    const r1 = readingView(decimal, {
+      ...base,
+      measure: "card",
+      total: 366,
+      margin: 0.5,
+      fallAt: null,
+      behind: { at: 12, tenths: 0.375 },
+      order: true,
+    })
+    expect(r1.extra).toBeNull()
   })
 
   it("keine Semikolons und keine drei Punkte", () => {

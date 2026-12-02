@@ -243,14 +243,18 @@ function GoalStand({ goal, edit, timeZone }: { goal: GoalView; edit: string; tim
                   </span>
                 </p>
                 {tiles && (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div
+                    className={`grid gap-2 ${tiles.recent === null ? "grid-cols-2" : "grid-cols-3"}`}
+                  >
                     {[
-                      [tiles.recent, GOAL_TEXTS.recent],
+                      ...(tiles.recent === null ? [] : [[tiles.recent, GOAL_TEXTS.recent]]),
                       [tiles.best.value, GOAL_TEXTS.best(tiles.best.day)],
                       [tiles.mean, GOAL_TEXTS.mean],
                     ].map(([value, label]) => (
                       <div key={label} className="grid rounded-xl bg-surface-2 px-2.5 py-2">
-                        <span className="font-display text-lg font-bold tabular-nums">{value}</span>
+                        <span className="font-display text-[clamp(0.95rem,4.2vw,1.125rem)] font-bold whitespace-nowrap tabular-nums">
+                          {value}
+                        </span>
                         <span className="text-[12px] text-muted-foreground">{label}</span>
                       </div>
                     ))}

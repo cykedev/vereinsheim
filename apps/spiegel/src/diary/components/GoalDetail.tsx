@@ -6,13 +6,23 @@ import { dayLabel } from "../summaries"
 import { DiaryHelp } from "./DiaryHelp"
 import { BOX } from "./styles"
 
-/** ein Balken: gegen eine Mittellinie (Tempo) oder von links mit einer Linie bei der Messlatte */
+/**
+ * ein Balken: gegen eine Mittellinie (Tempo), von links mit einer Linie bei der Messlatte oder geteilt in erreicht (Gold)
+ * und darunter (leise)
+ */
 function Bar({ row }: { row: DetailRow }) {
   const color = row.ok ? "bg-success" : "bg-quiet"
   const { bar } = row
   return (
     <span aria-hidden className="relative h-2.5 rounded-full bg-surface-2">
-      {bar.type === "diverge" ? (
+      {bar.type === "split" ? (
+        <span className="absolute inset-0 flex gap-0.5 overflow-hidden rounded-full">
+          {bar.value > 0 && (
+            <span className="bg-gold" style={{ width: `${Math.min(1, bar.value) * 100}%` }} />
+          )}
+          {bar.value < 1 && <span className="flex-1 bg-quiet" />}
+        </span>
+      ) : bar.type === "diverge" ? (
         <>
           <span className="absolute -inset-y-1 left-1/2 w-0.5 bg-line-strong" />
           <span
@@ -81,13 +91,13 @@ export function GoalDetail({
         <p className="mt-1 text-[13px] font-semibold text-foreground-2">{view.rowsTitle}</p>
       )}
       {view.rows.length > 0 && (
-        <ul className="grid gap-1.5">
+        <ul className="grid grid-cols-[3.4rem_minmax(0,1fr)_auto] gap-x-2 gap-y-1.5">
           {/* mehrere Scheiben eines Abends tragen dasselbe Datum */}
           {view.rows.map((row, i) => (
             <li
               key={`${i}-${row.label}`}
               data-goal-detail-row
-              className="grid grid-cols-[3.4rem_minmax(0,1fr)_auto] items-center gap-2 text-[13px]"
+              className="col-span-3 grid grid-cols-subgrid items-center text-[13px]"
             >
               <span className="font-semibold text-muted-foreground tabular-nums">{row.label}</span>
               <Bar row={row} />

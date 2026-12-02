@@ -185,19 +185,30 @@ und der Schussfolge der Projektion 10 (`GoalCard.sequence`, [[spiegel-db-schema]
 Die Regeln sind rein: `reading.ts` (je Scheibe), `detail.ts` („Woran es hängt“), `judgement.ts` (Urteile), die Texte in
 `detail-text.ts`, die Kästen `GoalDetail`, `GoalPractice`, `GoalCards` und die Zeile `CloserLine` in `GoalScreen`.
 
-- **Woran es hängt** (`data-goal-detail`), eine große Zahl je Art, darunter eine Zeile je Serie oder Scheibe mit Balken:
+- **Stand mit Verlauf** (`GoalChart`): ein Punkt je gezählter Scheibe oder Serie, eine Linie verbindet den Schnitt je
+  Abend. Zahlen nur, wo sie helfen: rechts an der Achse der höchste und der tiefste Wert als Maßstab und die Zahl der
+  Ziellinie, am letzten Abend sein Wert (die Zahl der Linie weicht auf die andere Seite aus; ein Wert des Maßstabs, der
+  sie berührt, entfällt). Liegt alles in 45 Tagen, stehen an der Achse Tage statt Monate. Ein Verlauf braucht zwei Abende,
+  davor „Der Verlauf beginnt mit dem zweiten Abend.“ Die Kachel „zuletzt“ entfällt, wenn sie alles Gezählte umfasst
+  (sie wiederholte die große Zahl).
+- **Woran es hängt** (`data-goal-detail`), eine große Zahl je Art, darunter eine Zeile je Serie oder Scheibe mit Balken.
+  Erst ab fünf gezählten Scheiben (`MIN_CARDS`), sonst „Ab fünf Scheiben steht hier, woran es hängt. Bisher 1.“ Aus
+  einer Scheibe las die Seite sonst Sätze, die nichts sagen:
   - Scheibe: der Median von „ab Schuss k nicht mehr zu schaffen“ über die verfehlten Scheiben mit Reihenfolge (W5),
     darunter jede Serie gegen das Tempo (Ziel × Serienschüsse ÷ Schüsse), Hilfe `goalReach`.
-  - Serie: wie viel einer verfehlten Serie meist fehlt, je Serienposition „17 von 24“ darunter.
+  - Serie: wie viel einer verfehlten Serie meist fehlt (eine halbe Ringzahl als „2 bis 3 Ringe“), je Serienposition
+    „Wie oft jede Serie 87 schafft“ mit beiden Seiten, „9 ab 87 · 14 darunter“, der Balken geteilt in Gold und leise.
   - Jeder Schuss: die längste Folge ab der Messlatte mit Tag (I10), wie viele Schüsse auf einer Scheibe meist darunter
     liegen, die letzten fünf Scheiben.
   - Streuung je Serie: die übliche Streuung (Median σ), wie viel kleiner sie für das Ziel werden muss, je
     Serienposition der Median.
   - Schnitt: mit Ende, was die übrigen Scheiben im Schnitt bringen müssen (ihre Zahl geschätzt aus dem eigenen Tempo
-    seit Beginn); offen, „Jede Scheibe über 346,0 hebt den Schnitt.“
+    seit Beginn); liegt das über dem Höchstwert der Schusszahl, „So viel bringt keine Scheibe.“; nach dem Ende „Der
+    Zeitraum ist vorbei.“; offen, „Jede Scheibe über 346 hebt den Schnitt.“
   - Eine Serienposition nennt die Seite nur, wenn sie klar heraussticht: Mann-Whitney gegen die übrigen Positionen (bei
     „Serie“ `compareShares`), p < 0,05 ÷ Zahl der Positionen, je Seite mindestens fünf Werte, nur über Scheiben mit dem
-    häufigsten Serienmuster. Sonst „Keine Serie fällt klar heraus.“
+    häufigsten Serienmuster. Die schlechteste wählt der gezeigte Wert (Mittel, Median), die Ränge müssen in dieselbe
+    Richtung zeigen (ein Ausreißer drückt sonst das Mittel). Sonst „Keine Serie fällt klar heraus.“
 - **Kommst du näher?** (`data-goal-closer`, im Stand unter dem Verlauf, W8): ab fünf Abenden die letzten drei gegen alle
   davor, sonst „Ab fünf Abenden steht hier, ob du näher kommst. Bisher 3 Abende.“
 - **Beim Üben** (`data-goal-practice`, W7): zwei Kacheln „beim Üben“ und „sonst“ („x von n“ mit Anteil, ohne Treffer auf
@@ -212,7 +223,9 @@ Die Regeln sind rein: `reading.ts` (je Scheibe), `detail.ts` („Woran es hängt
   oder „senkt den Schnitt“. Geübte Scheiben tragen „geübt“.
 - **Einheit der Tests ist die Scheibe**, auch bei Serien und Schüssen: Serien einer Scheibe hängen zusammen, ein Test
   über sie wäre zu schnell „klar“. Wert einer Scheibe: Ergebnis, Mittel ihrer Serien, Median ihrer σ, Anteil
-  (`cardValue`). „Klar“ nur, wenn Ränge und Mittel dieselbe Richtung zeigen ([[spiegel-statistics]] W7, W8).
+  (`cardValue`). „Klar“ nur, wenn Ränge und Mittel dieselbe Richtung zeigen ([[spiegel-statistics]] W7, W8). Zeigt die
+  Seite neben dem Urteil einen Anteil, muss auch er in diese Richtung zeigen, sonst „Kein klarer Unterschied.“
+  (`shownVerdict`).
 
 ## Auswertung: Einflüsse und Selbstbild
 

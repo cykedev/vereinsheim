@@ -1031,9 +1031,10 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
       await page.ev<string>(`txt($("[data-goal-practice]"))`)
     )
     check(
-      "Geübt: „Woran es hängt“ nennt die übliche Streuung groß",
+      // ab fünf gezählten Scheiben die übliche Streuung groß, darunter der Satz, ab wann
+      "Geübt: „Woran es hängt“ nennt die übliche Streuung groß oder sagt, ab wann",
       await page.ev<boolean>(
-        `/streut eine Serie bei dir üblich/.test(txt($("[data-goal-detail-big]")))`
+        `/streut eine Serie bei dir üblich/.test(txt($("[data-goal-detail-big]"))) || /Ab fünf Scheiben steht hier, woran es hängt\\. Bisher [1-4]\\./.test(txt($("[data-goal-detail]")))`
       ),
       await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )

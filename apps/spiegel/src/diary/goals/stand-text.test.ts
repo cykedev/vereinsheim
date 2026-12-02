@@ -119,8 +119,14 @@ describe("Sätze zum Stand", () => {
   })
 
   it("Kacheln: zuletzt, das Beste mit Tag, der Schnitt der gezählten", () => {
-    expect(standTiles(rule(), stand(), (d) => `Tag ${d}`)).toEqual({
+    expect(standTiles(rule(), stand({ counted: 8, hits: 5 }), (d) => `Tag ${d}`)).toEqual({
       recent: "2 von 3",
+      best: { value: "362", day: "Tag 2026-10-20" },
+      mean: "356,0",
+    })
+    // „zuletzt“ umfasst alles Gezählte: keine Kachel, die die große Zahl wiederholt
+    expect(standTiles(rule(), stand(), (d) => `Tag ${d}`)).toEqual({
+      recent: null,
       best: { value: "362", day: "Tag 2026-10-20" },
       mean: "356,0",
     })

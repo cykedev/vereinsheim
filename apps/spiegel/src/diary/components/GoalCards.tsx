@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { DETAIL_TEXTS, readingView } from "../goals/detail-text"
 import type { GoalRule } from "../goals/measure"
@@ -26,6 +26,11 @@ export function GoalCards({
   timeZone: string
 }) {
   const [all, setAll] = useState(false)
+  const list = useRef<HTMLUListElement>(null)
+  // der Knopf verschwindet beim Tippen: der Fokus geht auf die erste Scheibe, die dazukam
+  useEffect(() => {
+    if (all) list.current?.querySelectorAll<HTMLElement>("[data-goal-card]")[FIRST_CARDS]?.focus()
+  }, [all])
   if (!readings.length) return null
   const shown = all ? readings : readings.slice(0, FIRST_CARDS)
   return (
@@ -33,14 +38,15 @@ export function GoalCards({
       <h2 id="goal-cards-title" className="text-[15px] font-semibold">
         {DETAIL_TEXTS.cardsTitle}
       </h2>
-      <ul className="grid divide-y divide-border">
+      <ul ref={list} className="grid divide-y divide-border">
         {shown.map((reading) => {
           const view = readingView(rule, reading)
           return (
             <li
               key={reading.cardId}
               data-goal-card={reading.cardId}
-              className="grid grid-cols-[3.4rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 py-2 text-[13.5px] first:pt-0.5"
+              tabIndex={-1}
+              className="grid grid-cols-[3.4rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 py-2 text-[13.5px] first:pt-0.5 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="text-muted-foreground tabular-nums">
                 {dayLabel(reading.day, timeZone)}
@@ -64,6 +70,7 @@ export function GoalCards({
                         }`}
                       >
                         {chip.text}
+                        {chip.hit && <span className="sr-only"> erreicht</span>}
                       </span>
                     ))}
                   </span>

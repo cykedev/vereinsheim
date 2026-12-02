@@ -159,3 +159,9 @@ export const PRACTICE_TEXTS = {
 export const PRACTICE_ERRORS = {
   goal: "Dieses Ziel passt nicht zu diesem Abend. Lade die Seite neu.",
 } as const
+
+/** der Verlauf auf der Seite eines Ziels */
+export const GOAL_CHART_TEXTS = {
+  oneEvening: "Der Verlauf beginnt mit dem zweiten Abend.",
+  trend: "Die Linie verbindet den Schnitt je Abend.",
+} as const

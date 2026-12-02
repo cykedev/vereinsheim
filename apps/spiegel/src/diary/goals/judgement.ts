@@ -6,11 +6,11 @@ import { mannWhitney, median } from "@vereinsheim/shot-core/stats"
 
 import type { GoalCard } from "@/lib/results-read"
 
-import { ALPHA } from "./detail"
+import { ALPHA, MIN_CARDS } from "./detail"
 import type { GoalPoint, GoalRule, GoalStand } from "./measure"
 import { pointsByCard } from "./reading"
 
-export const MIN_CARDS = 5
+export { MIN_CARDS }
 export const MIN_EVENINGS = 5
 export const LAST_EVENINGS = 3
 
@@ -64,6 +64,35 @@ function verdict(
   return diff < 0 === lowerIsBetter(rule) ? "better" : "worse"
 }
 
+/**
+ * ob neben einem Urteil das Mittel der Scheiben steht oder der Anteil an der Messlatte: beim Schnitt und wenn keine
+ * Seite einen Treffer hat immer das Mittel, bei „Kommst du näher?“ auch für Scheibe
+ */
+export function showsMean(rule: GoalRule, a: Side, b: Side, box: "closer" | "practice"): boolean {
+  return (
+    rule.measure === "average" ||
+    (box === "closer" && rule.measure === "card") ||
+    (a.hits === 0 && b.hits === 0)
+  )
+}
+
+/**
+ * das Urteil, wenn die Zahl daneben es trägt: Steht der Anteil daneben, muss er in dieselbe Richtung zeigen wie das
+ * Urteil über die Werte der Scheiben, sonst stünde „besser“ neben einem kleineren Anteil
+ */
+function shownVerdict(
+  rule: GoalRule,
+  result: "better" | "worse" | "same",
+  a: Side,
+  b: Side,
+  box: "closer" | "practice"
+): "better" | "worse" | "same" {
+  if (result === "same" || showsMean(rule, a, b, box)) return result
+  const share = (s: Side) => (s.counted ? s.hits / s.counted : 0)
+  const diff = share(a) - share(b)
+  return (result === "better" ? diff > 0 : diff < 0) ? result : "same"
+}
+
 export type Closer =
   | { state: "tooFew"; evenings: number }
   | { state: "closer" | "further" | "same"; last: Side; before: Side }
@@ -76,15 +105,23 @@ export function closer(rule: GoalRule, stand: GoalStand): Closer {
   const lastDays = new Set(days.slice(-LAST_EVENINGS))
   const last = groups.filter((g) => lastDays.has(g[0].day))
   const before = groups.filter((g) => !lastDays.has(g[0].day))
-  const result = verdict(
+  const lastSide = side(rule, last)
+  const beforeSide = side(rule, before)
+  const result = shownVerdict(
     rule,
-    last.map((g) => cardValue(rule, g)),
-    before.map((g) => cardValue(rule, g))
+    verdict(
+      rule,
+      last.map((g) => cardValue(rule, g)),
+      before.map((g) => cardValue(rule, g))
+    ),
+    lastSide,
+    beforeSide,
+    "closer"
   )
   return {
     state: result === "better" ? "closer" : result === "worse" ? "further" : "same",
-    last: side(rule, last),
-    before: side(rule, before),
+    last: lastSide,
+    before: beforeSide,
   }
 }
 
@@ -118,14 +155,22 @@ export function practiceComparison(
     else if (card.warmup) notCounting.warmup++
     else notCounting.other++
   }
+  const practicedSide = side(rule, practiced)
+  const otherSide = side(rule, other)
   const state: PracticeComparison["state"] = !practiced.length
     ? "none"
     : practiced.length < MIN_CARDS || other.length < MIN_CARDS
       ? "tooFew"
-      : verdict(
+      : shownVerdict(
           rule,
-          practiced.map((g) => cardValue(rule, g)),
-          other.map((g) => cardValue(rule, g))
+          verdict(
+            rule,
+            practiced.map((g) => cardValue(rule, g)),
+            other.map((g) => cardValue(rule, g))
+          ),
+          practicedSide,
+          otherSide,
+          "practice"
         )
-  return { state, practiced: side(rule, practiced), other: side(rule, other), notCounting }
+  return { state, practiced: practicedSide, other: otherSide, notCounting }
 }

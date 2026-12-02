@@ -108,7 +108,7 @@ export function standTiles(
   rule: GoalRule,
   stand: GoalStand,
   dayText: (day: string) => string
-): { recent: string; best: { value: string; day: string }; mean: string } | null {
+): { recent: string | null; best: { value: string; day: string }; mean: string } | null {
   if (!stand.counted || !stand.best) return null
   const shown = (value: number) =>
     rule.measure === "shot"
@@ -123,7 +123,11 @@ export function standTiles(
         ? mmText(meanOf(stand) as number)
         : meanText(meanOf(stand) as number)
   return {
-    recent: `${stand.recent.hits} von ${stand.recent.counted}`,
+    // umfasst „zuletzt“ alles Gezählte, sagte die Kachel dasselbe wie die große Zahl
+    recent:
+      stand.recent.counted < stand.counted
+        ? `${stand.recent.hits} von ${stand.recent.counted}`
+        : null,
     best: { value: shown(stand.best.value), day: dayText(stand.best.day) },
     mean,
   }

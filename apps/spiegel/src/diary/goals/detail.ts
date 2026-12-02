@@ -7,9 +7,11 @@ import { compareShares, mannWhitney, median } from "@vereinsheim/shot-core/stats
 import type { GoalCard } from "@/lib/results-read"
 
 import type { GoalRule, GoalStand } from "./measure"
-import { pointsByCard, type CardReading } from "./reading"
+import { MAX_TENTHS, pointsByCard, type CardReading } from "./reading"
 
 export const ALPHA = 0.05
+/** so viele gezählte Scheiben braucht ein Urteil und „Woran es hängt“; darunter sagt die Seite, ab wann */
+export const MIN_CARDS = 5
 /** so viele Werte braucht jede Seite, bevor eine Serie als herausstechend gilt */
 export const MIN_VALUES = 5
 /** die Scheiben unter „Schüsse unter der Messlatte je Scheibe“ */
@@ -23,6 +25,8 @@ export interface SeriesPosition {
 }
 
 export type GoalDetail =
+  /** weniger als `MIN_CARDS` gezählte Scheiben: aus so wenigen liest die Seite noch nichts heraus */
+  | { measure: "tooFew"; cards: number }
   | {
       measure: "card"
       /** Median von „ab Schuss k nicht mehr zu schaffen“ über die verfehlten Scheiben mit Folge */
@@ -54,26 +58,51 @@ export type GoalDetail =
   | {
       measure: "average"
       mean: number | null
-      /** was die übrigen Scheiben bis zum Ende im Schnitt bringen müssen; null ohne Ende oder ohne übrige Scheibe */
-      needed: { value: number; remaining: number } | null
+      /**
+       * was die übrigen Scheiben bis zum Ende im Schnitt bringen müssen, und ob eine Scheibe so viel bringen kann; null
+       * ohne Ende, nach dem Ende oder ohne übrige Scheibe
+       */
+      needed: { value: number; remaining: number; reachable: boolean } | null
+      /** der Zeitraum ist vorbei: neue Scheiben ändern den Schnitt nicht mehr */
+      ended: boolean
     }
 
+const meanOf = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length
+
 /**
- * die Position, die klar schlechter ist als die übrigen zusammen: die schlechteste nach dem Mittel, Mann-Whitney ihrer
- * Werte gegen die der anderen, p unter `ALPHA` ÷ Zahl der Positionen; je Seite `MIN_VALUES`
+ * die Position, die klar schlechter ist als die übrigen zusammen: die schlechteste nach dem gezeigten Wert (`center`),
+ * Mann-Whitney ihrer Werte gegen die der anderen, p unter `ALPHA` ÷ Zahl der Positionen, je Seite `MIN_VALUES`, und
+ * die Ränge in derselben Richtung (ein einzelner Ausreißer kann das Mittel drücken, während die Ränge höher liegen)
  */
-function worstByRank(byPosition: Map<number, number[]>, lowerIsWorse: boolean): number | null {
+function worstByRank(
+  byPosition: Map<number, number[]>,
+  lowerIsWorse: boolean,
+  center: (list: readonly number[]) => number
+): number | null {
   if (byPosition.size < 2) return null
-  const mean = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length
   const sorted = [...byPosition].sort((a, b) =>
-    lowerIsWorse ? mean(a[1]) - mean(b[1]) : mean(b[1]) - mean(a[1])
+    lowerIsWorse ? center(a[1]) - center(b[1]) : center(b[1]) - center(a[1])
   )
   const [worst, values] = sorted[0]
   const rest = sorted.slice(1).flatMap(([, list]) => list)
   if (values.length < MIN_VALUES || rest.length < MIN_VALUES) return null
-  // die schlechteste nach dem Mittel liegt auch im Mittel unter den übrigen zusammen: Richtung und Test passen
   const test = mannWhitney(values, rest)
-  return test && test.p < ALPHA / byPosition.size ? worst : null
+  if (!test || test.p >= ALPHA / byPosition.size) return null
+  // `u` zählt die Paare, in denen die Position über den übrigen liegt
+  const half = (values.length * rest.length) / 2
+  return (lowerIsWorse ? test.u < half : test.u > half) ? worst : null
+}
+
+/** die Kennungen der gezählten Scheiben mit der häufigsten Form der Serien */
+function usualCards(stand: GoalStand, cards: readonly GoalCard[]): Set<string> {
+  const counted = new Set(stand.points.map((p) => p.cardId))
+  const used = cards.filter((card) => counted.has(card.id))
+  const pattern = usualPattern(used)
+  return new Set(
+    used
+      .filter((card) => pattern !== null && card.series?.map((s) => s.shots).join(",") === pattern)
+      .map((card) => card.id)
+  )
 }
 
 const group = (entries: readonly [number, number][]) => {
@@ -116,6 +145,8 @@ export function goalDetail(
   readings: readonly CardReading[],
   today: string
 ): GoalDetail {
+  const countedCards = new Set(stand.points.map((p) => p.cardId)).size
+  if (countedCards < MIN_CARDS) return { measure: "tooFew", cards: countedCards }
   if (rule.measure === "card") {
     const falls = readings.flatMap((r) =>
       r.measure === "card" && r.fallAt !== null ? [r.fallAt] : []
@@ -142,10 +173,10 @@ export function goalDetail(
           soll: (rule.threshold * seriesShots) / rule.shots,
           positions: [...values].map(([series, list]) => ({
             series,
-            value: list.reduce((a, b) => a + b, 0) / list.length,
+            value: meanOf(list),
             counted: list.length,
           })),
-          standout: worstByRank(values, true),
+          standout: worstByRank(values, true, meanOf),
         }
     }
     return {
@@ -159,8 +190,9 @@ export function goalDetail(
 
   if (rule.measure === "series") {
     const missed = stand.points.filter((p) => p.hit === false)
+    const usual = usualCards(stand, cards)
     const byPosition = new Map<number, { counted: number; misses: number }>()
-    for (const p of stand.points) {
+    for (const p of stand.points.filter((p) => usual.has(p.cardId))) {
       const entry = byPosition.get(p.series as number) ?? { counted: 0, misses: 0 }
       entry.counted++
       if (p.hit === false) entry.misses++
@@ -214,16 +246,22 @@ export function goalDetail(
   }
 
   if (rule.measure === "spread") {
-    const values = group(stand.points.map((p) => [p.series as number, p.value] as [number, number]))
+    const usual = usualCards(stand, cards)
+    const values = group(
+      stand.points
+        .filter((p) => usual.has(p.cardId))
+        .map((p) => [p.series as number, p.value] as [number, number])
+    )
+    const medianOf = (list: readonly number[]) => median(list) as number
     return {
       measure: "spread",
-      median: stand.points.length ? (median(stand.points.map((p) => p.value)) as number) : null,
+      median: stand.points.length ? medianOf(stand.points.map((p) => p.value)) : null,
       positions: [...values].map(([series, list]) => ({
         series,
-        value: median(list) as number,
+        value: medianOf(list),
         counted: list.length,
       })),
-      standout: worstByRank(values, false),
+      standout: worstByRank(values, false, medianOf),
     }
   }
 
@@ -236,8 +274,15 @@ export function goalDetail(
     const remaining = Math.round((counted / weeksSoFar) * weeksLeft)
     if (remaining >= 1) {
       const sum = stand.points.reduce((s, p) => s + p.value, 0)
-      needed = { value: (rule.threshold * (counted + remaining) - sum) / remaining, remaining }
+      const value = (rule.threshold * (counted + remaining) - sum) / remaining
+      const max = rule.shots ? (rule.shots * MAX_TENTHS[rule.scoring]) / 10 : null
+      needed = { value, remaining, reachable: max === null || value <= max }
     }
   }
-  return { measure: "average", mean: stand.mean, needed }
+  return {
+    measure: "average",
+    mean: stand.mean,
+    needed,
+    ended: rule.to !== null && rule.to < today,
+  }
 }

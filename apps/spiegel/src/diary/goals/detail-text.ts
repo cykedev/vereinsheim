@@ -1,4 +1,4 @@
-// Die Sätze der neuen Kästen auf der Seite eines Ziels: „Woran es hängt“, „Kommst du näher?“, „Beim Üben“ und die
+// Die Sätze der Kästen auf der Seite eines Ziels: „Woran es hängt“, „Kommst du näher?“, „Beim Üben“ und die
 // Zeile je Scheibe unter „Die letzten Scheiben“. Reine Funktionen über `goalDetail`, `closer`, `practiceComparison`
 // und `cardReadings` ([[spiegel-diary]] „Die Seite eines Ziels“).
 
@@ -9,11 +9,12 @@ import {
   LAST_EVENINGS,
   MIN_CARDS,
   MIN_EVENINGS,
+  showsMean,
   type Closer,
   type PracticeComparison,
   type Side,
 } from "./judgement"
-import type { GoalRule, GoalScoring } from "./measure"
+import { rounded, type GoalRule, type GoalScoring } from "./measure"
 import type { CardReading } from "./reading"
 import { ruleThresholdText } from "./stand-text"
 import { PRACTICE_TEXTS } from "./texts"
@@ -37,7 +38,11 @@ export interface DetailRow {
   label: string
   text: string
   ok: boolean
-  bar: { type: "diverge"; value: number } | { type: "fill"; value: number; mark: number | null }
+  bar:
+    | { type: "diverge"; value: number }
+    | { type: "fill"; value: number; mark: number | null }
+    /** geteilt: der Anteil, der die Messlatte erreicht, links in Gold, der Rest leise */
+    | { type: "split"; value: number }
 }
 
 export interface DetailView {
@@ -50,6 +55,10 @@ export interface DetailView {
 }
 
 const NO_STANDOUT = "Keine Serie fällt klar heraus."
+
+/** der Satz, solange zu wenige Scheiben zählen */
+export const tooFewDetail = (cards: number) =>
+  `Ab ${countWord(MIN_CARDS)} Scheiben steht hier, woran es hängt. Bisher ${cards}.`
 
 /** der Kasten „Woran es hängt“ in Sätzen und Zeilen */
 export function detailView(
@@ -66,6 +75,7 @@ export function detailView(
     note: null,
   }
   const threshold = ruleThresholdText(rule)
+  if (detail.measure === "tooFew") return { ...empty, lines: [tooFewDetail(detail.cards)] }
   if (detail.measure === "card") {
     const view = { ...empty }
     if (detail.fall) {
@@ -110,19 +120,23 @@ export function detailView(
     if (detail.shortfall) {
       const v = detail.shortfall.value
       view.big = {
-        value: ringsText(v, rule.scoring === "decimal" || !Number.isInteger(v) ? 1 : 0),
+        // ganze Ringe: der Median zweier Mitten liegt auf einer Hälfte, gezeigt als „2 bis 3 Ringe“
+        value:
+          rule.scoring === "rings" && !Number.isInteger(v)
+            ? `${Math.floor(v)} bis ${ringsText(Math.ceil(v), 0)}`
+            : ringsText(v, rule.scoring === "decimal" ? 1 : 0),
         caption: `fehlen einer Serie unter ${threshold} meist`,
       }
     } else if (detail.positions.length) {
       view.lines = [`Bisher hat jede Serie ${threshold} erreicht.`]
     }
     if (detail.positions.length) {
-      view.rowsTitle = `Wie oft jede Serie unter ${threshold} bleibt`
+      view.rowsTitle = `Wie oft jede Serie ${threshold} schafft`
       view.rows = detail.positions.map((p) => ({
         label: `S${p.series}`,
-        text: `${p.value} von ${p.counted}`,
+        text: `${p.counted - p.value} ab ${threshold} · ${p.value} darunter`,
         ok: p.value === 0,
-        bar: { type: "fill", value: p.counted ? p.value / p.counted : 0, mark: null },
+        bar: { type: "split", value: p.counted ? (p.counted - p.value) / p.counted : 0 },
       }))
       view.after =
         detail.standout !== null
@@ -137,7 +151,7 @@ export function detailView(
     if (detail.longest) {
       view.big = {
         value: String(detail.longest.run),
-        caption: `Schüsse am Stück ab ${threshold}, deine längste Folge`,
+        caption: `${plural(detail.longest.run, "Schuss", "Schüsse")} am Stück ab ${threshold}, deine längste Folge`,
       }
       const on = dayText(detail.longest.day)
       view.lines.push(`Geschafft am ${on}${on.endsWith(".") ? "" : "."}`)
@@ -147,7 +161,9 @@ export function detailView(
     if (detail.misses !== null)
       view.lines.push(
         // der Median zweier Mitten liegt auf einer Hälfte, und einen halben Schuss gibt es nicht
-        `Auf einer Scheibe sind meist ${Number.isInteger(detail.misses) ? detail.misses : `${Math.floor(detail.misses)} bis ${Math.ceil(detail.misses)}`} Schüsse unter ${threshold}.`
+        Number.isInteger(detail.misses)
+          ? `Auf einer Scheibe ${plural(detail.misses, "ist", "sind")} meist ${detail.misses} ${plural(detail.misses, "Schuss", "Schüsse")} unter ${threshold}.`
+          : `Auf einer Scheibe sind meist ${Math.floor(detail.misses)} bis ${Math.ceil(detail.misses)} Schüsse unter ${threshold}.`
       )
     if (detail.recent.length) {
       const max = Math.max(1, ...detail.recent.map((r) => r.misses))
@@ -196,19 +212,30 @@ export function detailView(
   const view = { ...empty }
   if (detail.needed && rule.to) {
     const value = formatValue(detail.needed.value, 1)
-    view.big = { value, caption: "brauchen die übrigen Scheiben im Schnitt" }
-    view.lines = [
-      `Bis ${dayText(rule.to)} kommen bei deinem Tempo etwa ${detail.needed.remaining} ${cardsWord(detail.needed.remaining)} dazu.`,
-      `Erreichen sie im Schnitt ${value}, steht der Schnitt bei ${threshold}.`,
-    ]
+    const coming = `Bis ${dayText(rule.to)} kommen bei deinem Tempo etwa ${detail.needed.remaining} ${cardsWord(detail.needed.remaining)} dazu.`
+    if (detail.needed.reachable) {
+      view.big = { value, caption: "brauchen die übrigen Scheiben im Schnitt" }
+      view.lines = [
+        coming,
+        `Erreichen sie im Schnitt ${value}, steht der Schnitt bei ${threshold}.`,
+      ]
+    } else {
+      view.big = { value, caption: "bräuchten die übrigen Scheiben im Schnitt" }
+      view.lines = [
+        coming,
+        `So viel bringt keine Scheibe. Bei deinem Tempo erreicht der Schnitt ${threshold} nicht mehr.`,
+      ]
+    }
+  } else if (detail.ended) {
+    view.lines = ["Der Zeitraum ist vorbei. Neue Scheiben ändern diesen Schnitt nicht mehr."]
   } else if (detail.mean !== null) {
-    view.lines = [`Jede Scheibe über ${formatValue(detail.mean, 1)} hebt den Schnitt.`]
+    // gerundet wie der Vergleich je Scheibe („hebt“, „hält“, „senkt“ unter „Die letzten Scheiben“)
+    view.lines = [
+      `Jede Scheibe über ${valueText(rounded(detail.mean, rule.scoring), rule.scoring)} hebt den Schnitt.`,
+    ]
   }
   return view
 }
-
-/** wie ein Vergleich eine Seite in Zahlen nennt: der Schnitt bei Scheibe und Schnitt, sonst der Anteil */
-const byMean = (rule: GoalRule) => rule.measure === "card" || rule.measure === "average"
 
 const shareOf = (side: Side) => percentText(side.counted ? side.hits / side.counted : 0)
 
@@ -235,7 +262,7 @@ export function closerView(
       verdict: `Ab ${countWord(MIN_EVENINGS)} Abenden steht hier, ob du näher kommst. Bisher ${value.evenings} ${plural(value.evenings, "Abend", "Abende")}.`,
     }
   const last = countWord(LAST_EVENINGS)
-  const numbers = byMean(rule)
+  const numbers = showsMean(rule, value.last, value.before, "closer")
     ? `Die letzten ${last} Abende im Schnitt ${meanOf(rule, value.last)}, davor ${meanOf(rule, value.before)}.`
     : `Die letzten ${last} Abende ${shareOf(value.last)} der ${unitPlural(rule)}, davor ${shareOf(value.before)}.`
   const verdict =
@@ -280,8 +307,7 @@ export function practiceView(
       reason: total ? PRACTICE_TEXTS.noneCounting : PRACTICE_TEXTS.noneYet,
       notCounting,
     }
-  const mean =
-    rule.measure === "average" || (practice.practiced.hits === 0 && practice.other.hits === 0)
+  const mean = showsMean(rule, practice.practiced, practice.other, "practice")
   const tile = (label: string, side: Side): PracticeTile =>
     !side.cards
       ? { label, value: "–", sub: "noch keine Scheibe ohne Üben" }
@@ -304,7 +330,7 @@ export function practiceView(
       verdict: "Noch kein Urteil.",
       reason: few
         ? `Ab ${countWord(MIN_CARDS)} geübten Scheiben sagt die Seite, ob es einen Unterschied gibt. Bisher ${practice.practiced.cards}.`
-        : `Ab ${countWord(MIN_CARDS)} Scheiben ohne Üben sagt die Seite, ob es einen Unterschied gibt.`,
+        : `Ab ${countWord(MIN_CARDS)} Scheiben ohne Üben sagt die Seite, ob es einen Unterschied gibt. Bisher ${practice.other.cards}.`,
       notCounting,
     }
   }
@@ -330,6 +356,11 @@ export function readingView(rule: GoalRule, reading: CardReading): ReadingView {
     const parts: ReadingView["parts"] = []
     let extra: string | null = null
     const tempo = (tenths: number) => valueText(tenths / 10, rule.scoring)
+    // gezeigt nur, wenn der Rückstand in der Wertung der Anzeige mehr als 0 ist (Zehntel: „0,0“)
+    const behind =
+      reading.behind && rounded(reading.behind.tenths / 10, rule.scoring) > 0
+        ? reading.behind
+        : null
     if (reading.margin >= 0) {
       parts.push({
         text:
@@ -338,15 +369,15 @@ export function readingView(rule: GoalRule, reading: CardReading): ReadingView {
             : `erreicht, ${valueText(reading.margin, rule.scoring)} drüber`,
         hit: true,
       })
-      if (reading.behind && tempo(reading.behind.tenths) !== "0")
-        extra = `bei Schuss ${reading.behind.at} am knappsten, ${tempo(reading.behind.tenths)} hinter dem Tempo`
+      if (behind)
+        extra = `bei Schuss ${behind.at} am knappsten, ${tempo(behind.tenths)} hinter dem Tempo`
     } else {
       parts.push({ text: `${valueText(-reading.margin, rule.scoring)} darunter`, hit: false })
       if (reading.fallAt !== null)
         parts.push({ text: `ab Schuss ${reading.fallAt} nicht mehr zu schaffen`, hit: false })
       if (!reading.order) extra = "Reihenfolge der Schüsse fehlt, deshalb kein „ab Schuss“"
-      else if (reading.behind && tempo(reading.behind.tenths) !== "0")
-        extra = `bei Schuss ${reading.behind.at} schon ${tempo(reading.behind.tenths)} hinter dem Tempo`
+      else if (behind)
+        extra = `bei Schuss ${behind.at} schon ${tempo(behind.tenths)} hinter dem Tempo`
     }
     return { value: valueText(reading.total, rule.scoring), parts, extra, chips: null }
   }
