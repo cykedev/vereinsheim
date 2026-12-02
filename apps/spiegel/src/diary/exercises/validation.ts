@@ -15,6 +15,8 @@ export const DEFAULT_SERIES_SHOTS = 10
 /** die Streuung rechnet erst ab drei Schuss (Katalog P5) */
 export const GROUP_SERIES_MIN = 3
 export const CARD_SHOTS_MAX = 200
+/** Schüsse der Scheibe, wenn eine gespeicherte Übung keine trägt */
+export const DEFAULT_CARD_SHOTS = 40
 /** Grenzen der Streuung in mm */
 export const SPREAD_MIN = 0.1
 export const SPREAD_MAX = 50
@@ -147,7 +149,7 @@ export function storedExercise(row: {
   threshold: { toString(): string } | number
   scoring: GoalScoring
   seriesShots: number | null
-  cardShots?: number | null
+  cardShots: number | null
   note: string | null
 }): ExerciseData {
   const usesSeries = row.kind === "series" || row.kind === "group"
@@ -158,7 +160,7 @@ export function storedExercise(row: {
     threshold: Number(row.threshold.toString()),
     scoring: row.scoring,
     seriesShots: usesSeries ? (row.seriesShots ?? DEFAULT_SERIES_SHOTS) : null,
-    cardShots: row.kind === "target" ? (row.cardShots ?? null) : null,
+    cardShots: row.kind === "target" ? (row.cardShots ?? DEFAULT_CARD_SHOTS) : null,
     note: row.note,
   }
 }

@@ -284,7 +284,7 @@ describe("measureEvening: Soll-Schnitt", () => {
       [target("a", [9, 9, 9, 10, 10], 1_000), card("b", { printedShots: 4 })],
       AT
     )
-    expect(evening.cards.map((c) => c.reason)).toEqual(["otherShots", "noShots"])
+    expect(evening.cards.map((c) => c.reason)).toEqual(["otherShots", "noTotal"])
     expect(evening).toMatchObject({ n: 0, rate: null, gap: null })
   })
 })
@@ -328,5 +328,77 @@ describe("measureEvening: Enge Gruppe", () => {
     const noPlace = square(5_000, 1, 0).map((s) => ({ ...s, xUm: null, yUm: null }))
     const evening = measureEvening(GROUP(6), [card("a", { shots: noPlace })], AT)
     expect(evening.cards[0]).toMatchObject({ n: 0, reason: "noPosition" })
+  })
+})
+
+describe("outOfReachAt: Abgabefolge, Probe und Schusszahl", () => {
+  it("folgt der Abgabefolge, nicht der Folge der Liste", () => {
+    // in Abgabefolge 8, 8, 9, 10 (außer Reichweite ab Schuss 2), in der Liste vertauscht
+    const shuffled = [
+      { ...shot(9, 90, 2) },
+      { ...shot(8, 80, 0) },
+      { ...shot(10, 100, 3) },
+      { ...shot(8, 80, 1) },
+    ]
+    expect(outOfReachAt(shuffled, "rings", 370, 4)).toBe(2)
+  })
+
+  it("lässt Probe aus", () => {
+    const withProbe = [
+      { ...shot(5, 50, 0), kind: "probe" as const },
+      ...[9, 9, 9, 10].map((r, i) => shot(r, r * 10, i + 1)),
+    ]
+    expect(outOfReachAt(withProbe, "rings", 370, 4)).toBeNull()
+  })
+
+  it("mehr Wertungsschüsse als geplant: kein Schuss", () => {
+    const five = [5, 5, 5, 5, 5].map((r, i) => shot(r, r * 10, i))
+    expect(outOfReachAt(five, "rings", 370, 4)).toBe(1)
+    // erreichbar bis Schuss 4, dann ein fünfter Schuss über die Planung hinaus
+    const over = [9, 9, 9, 9, 10].map((r, i) => shot(r, r * 10, i))
+    expect(outOfReachAt(over, "rings", 360, 4)).toBeNull()
+  })
+})
+
+describe("measureEvening: Soll-Schnitt in Zehnteln", () => {
+  const TARGET_40: ExerciseRule = {
+    kind: "target",
+    threshold: 40,
+    scoring: "decimal",
+    seriesShots: null,
+    cardShots: 4,
+  }
+  const tenthsShots = [90, 90, 100, 118].map((d, i) => shot(Math.floor(d / 10), d, i))
+  it("das Ergebnis aus den Zehnteln, an der Grenze erreicht", () => {
+    const missed = measureEvening(
+      TARGET_40,
+      [
+        card("a", {
+          shots: tenthsShots,
+          printedShots: 4,
+          totals: { rings: 38, decimalTenths: 398 },
+        }),
+      ],
+      AT
+    )
+    // 39,8 < 40,0; nach Schuss 2: 18,0 + 2 × 10,9 = 39,8 < 40,0
+    expect(missed.cards[0]).toMatchObject({ count: 0, n: 1, total: 39.8, outOfReach: 2 })
+    const reached = measureEvening(
+      TARGET_40,
+      [
+        card("a", {
+          shots: tenthsShots,
+          printedShots: 4,
+          totals: { rings: 38, decimalTenths: 400 },
+        }),
+      ],
+      AT
+    )
+    expect(reached.cards[0]).toMatchObject({ count: 1, n: 1, total: 40, outOfReach: null })
+  })
+
+  it("ohne Ergebnis ein eigener Grund", () => {
+    const evening = measureEvening(TARGET_40, [card("a", { printedShots: 4 })], AT)
+    expect(evening.cards[0]).toMatchObject({ n: 0, reason: "noTotal" })
   })
 })

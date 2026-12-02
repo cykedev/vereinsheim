@@ -485,7 +485,8 @@ async function run(page: Page, { base, check, record }: Context) {
 
   await goals(page, { base, check, record })
   await exercises(page, { base, check, record }, entryPath)
-  await targetExercise(page, { base, check, record }, base, entryPath)
+  await targetExercise(page, { base, check, record }, entryPath)
+  await groupExercise(page, { base, check, record })
   await routines(page, { base, check, record })
   await analysis(page, { base, check, record })
 
@@ -985,7 +986,7 @@ async function exercises(page: Page, { base, check, record }: Context, entryPath
  * Scheibe mit der üblichen Schusszahl erreicht es), zurück im Eintrag gewählt, je Scheibe „erreicht“ oder der Grund
  * „andere Schusszahl“; danach gelöscht
  */
-async function targetExercise(page: Page, { check }: Context, base: string, entryPath: string) {
+async function targetExercise(page: Page, { base, check }: Context, entryPath: string) {
   await page.goto(`${base}${entryPath}`)
   await page.click(`$("[data-entry-exercise-new]")`)
   await page.waitFor(`location.pathname === "/diary/exercises/new"`, 10_000)
@@ -1009,6 +1010,33 @@ async function targetExercise(page: Page, { check }: Context, base: string, entr
   )
   await page.click(`link("Alle Abende dieser Übung ›")`)
   await page.waitFor(String.raw`/^\/diary\/exercises\/[^/]+$/.test(location.pathname)`, 10_000)
+  await page.click(`button("Übung löschen")`)
+  await confirm(page, "Löschen")
+  await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)
+}
+
+/** Enge Gruppe: Art wählen, die Wertung verschwindet, Grenze 6 mm, die Regel steht auf der Seite; danach gelöscht */
+async function groupExercise(page: Page, { base, check }: Context) {
+  await page.goto(`${base}/diary/exercises/new`)
+  await page.click(`button("Enge Gruppe")`)
+  check(
+    "Übungen: Enge Gruppe ohne Wertung, mit Schüssen je Serie",
+    await page.waitFor(
+      `!button("Ganze") && !!$("[data-exercise-threshold]") && txt($("[data-exercise-form]")).includes("Streuung höchstens")`,
+      5_000
+    )
+  )
+  await typeInto(page, "[data-exercise-threshold]", "6")
+  await typeInto(page, "[data-exercise-name]", "Eng zum Prüfen")
+  await page.click(`$("[data-exercise-save]")`)
+  check(
+    "Übungen: Enge Gruppe angelegt, die Regel nennt die Streuung je Serie",
+    (await page.waitFor(
+      String.raw`/^\/diary\/exercises\/(?!new$)[^/]+$/.test(location.pathname)`,
+      10_000
+    )) && (await page.waitFor(`txt(document.body).includes("Streuung je Serie ≤ 6,0 mm")`, 10_000)),
+    await page.ev<string>(`location.pathname`)
+  )
   await page.click(`button("Übung löschen")`)
   await confirm(page, "Löschen")
   await page.waitFor(`location.pathname === "/diary/goals"`, 10_000)

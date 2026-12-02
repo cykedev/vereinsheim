@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 
 const { ExerciseList } = await import("./ExerciseList")
 const { EntryExercise } = await import("./EntryExercise")
-const { ExerciseScreen, verdictSentence } = await import("./ExerciseScreen")
+const { ExerciseScreen, eveningReason, verdictSentence } = await import("./ExerciseScreen")
 
 const ZONE = "Europe/Berlin"
 const LP = { id: 1, slug: "lp", name: "Luftpistole" }
@@ -360,5 +360,28 @@ describe("Soll-Schnitt und Enge Gruppe im Eintrag und auf der Seite", () => {
     expect(group).toContain("1 Abend · 12 Serien")
     expect(group).toContain("Streuung je Serie im Schnitt")
     expect(group).toContain("5,9 mm")
+  })
+})
+
+describe("Grund eines Abends ohne Anteil auf der Seite der Übung", () => {
+  const card = (reason: ExerciseEvening["cards"][number]["reason"]) => ({
+    cardId: "c1",
+    startedAtMs: 1,
+    count: 0,
+    n: 0,
+    run: null,
+    total: null,
+    outOfReach: null,
+    spread: null,
+    seriesSpreads: [],
+    reason,
+  })
+  it("derselbe Grund wie im Eintrag", () => {
+    const of = (reason: ExerciseEvening["cards"][number]["reason"]) =>
+      eveningReason(evening({ rate: null, count: 0, n: 0, cards: [card(reason)] }), 10)
+    expect(of("otherShots")).toBe("andere Schusszahl")
+    expect(of("noPosition")).toBe("ohne Lage je Schuss")
+    expect(of("noTotal")).toBe("ohne Ergebnis")
+    expect(of("noSeries")).toBe("keine Serie mit 10 Schuss")
   })
 })

@@ -1,14 +1,16 @@
 // Sichtbare Texte der Übungen an einer Stelle (Textbuch Spiegel, „Tagebuch: Übungen“). Rückfragen stehen in
 // `../consequences.ts`.
 
+import { formatValue } from "@vereinsheim/shot-ui/format"
+
 import type { GoalScoring } from "../goals/measure"
 
 /** eine Schwelle wie im Formular: ganze Ringe ohne Stelle, Zehntel mit Komma */
 export const thresholdText = (value: number, scoring: GoalScoring) =>
   scoring === "rings" ? String(Math.round(value)) : value.toFixed(1).replace(".", ",")
 
-/** eine Streuung in mm mit einer Stelle: „6,0“ */
-export const millimeterText = (value: number) => value.toFixed(1).replace(".", ",")
+/** eine Streuung in mm mit einer Stelle: „6,0“ (gerundet wie `formatValue`, kaufmännisch auf zwölf gültigen Stellen) */
+export const millimeterText = (value: number) => formatValue(value, 1)
 
 /** Abschnitt im Reiter „Ziele“, Seite einer Übung, Wahl im Eintrag */
 export const EXERCISE_TEXTS = {
@@ -99,6 +101,7 @@ export const EXERCISE_TEXTS = {
   noShots: "ohne Einzelschüsse",
   otherShots: "andere Schusszahl",
   noPosition: "ohne Lage je Schuss",
+  noTotal: "ohne Ergebnis",
   /** Gründe neben „–“ für einen ganzen Abend auf der Seite der Übung */
   eveningNoCards: "ohne Scheiben",
   eveningOnlyUncounted: "nur Einschießen und Scheiben, die nicht zählen",

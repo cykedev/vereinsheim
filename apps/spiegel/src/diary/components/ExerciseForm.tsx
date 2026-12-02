@@ -80,7 +80,8 @@ function initialState(
 
 /**
  * „Neue Übung“ und „Übung ändern“: Art, Messlatte (in der Wertung oder bei der Engen Gruppe in mm), die Schüsse je
- * Serie (Serien-Ziel, Enge Gruppe) bzw. der Scheibe (Soll-Schnitt), Disziplin, Name und Notiz. Gesteuert (conventions §9), mit Rückfrage bei Ungespeichertem; Fehler an der klebenden Leiste.
+ * Serie (Serien-Ziel, Enge Gruppe) bzw. der Scheibe (Soll-Schnitt), Disziplin, Name und Notiz. Gesteuert (conventions
+ * §9), mit Rückfrage bei Ungespeichertem; Fehler an der klebenden Leiste.
  */
 export function ExerciseForm({
   exerciseId,

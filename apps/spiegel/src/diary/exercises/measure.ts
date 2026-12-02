@@ -47,7 +47,7 @@ export interface ExerciseCardInput {
   totals: { rings: number | null; decimalTenths: number | null }
 }
 
-export type ExerciseReason = "noShots" | "noSeries" | "otherShots" | "noPosition"
+export type ExerciseReason = "noShots" | "noSeries" | "otherShots" | "noPosition" | "noTotal"
 
 export interface ExerciseCardResult {
   cardId: string
@@ -138,8 +138,11 @@ export function outOfReachAt(
 }
 
 const SIGMA = metricByKey("group.sigma") as MetricDefinition
-/** Streuung auf eine Stelle wie gezeigt, damit 6,04 mm nicht über 6,0 mm liegt */
-const spreadShown = (mm: number) => Math.round(mm * 10) / 10
+/**
+ * Streuung auf eine Stelle wie gezeigt (`millimeterText`: erst zwölf gültige Stellen, dann kaufmännisch), damit 6,04 mm
+ * nicht über 6,0 mm liegt und eine gezeigte 6,0 nie anders zählt als eine Grenze von 6,0
+ */
+const spreadShown = (mm: number) => Math.round(Number((mm * 10).toPrecision(12))) / 10
 
 const empty = { run: null, total: null, outOfReach: null, spread: null, seriesSpreads: [] }
 
@@ -154,7 +157,7 @@ function measureCard(rule: ExerciseRule, card: ExerciseCardInput): ExerciseCardR
         : card.totals.decimalTenths === null
           ? null
           : card.totals.decimalTenths / 10
-    if (raw === null) return { ...base, count: 0, n: 0, reason: "noShots" }
+    if (raw === null) return { ...base, count: 0, n: 0, reason: "noTotal" }
     const total = rounded(raw, rule.scoring)
     const reached = total >= rule.threshold
     return {
@@ -176,7 +179,8 @@ function measureCard(rule: ExerciseRule, card: ExerciseCardInput): ExerciseCardR
   if (rule.kind === "group") {
     const match = card.shots.filter((shot) => shot.kind === "match")
     const placed = match.filter((shot) => shot.xUm !== null && shot.yUm !== null)
-    if (!placed.length) return { ...base, count: 0, n: 0, reason: "noPosition" }
+    // unter drei Schüssen mit Lage rechnet keine Streuung (P5)
+    if (placed.length < 3) return { ...base, count: 0, n: 0, reason: "noPosition" }
     const bySeries = new Map<number, MetricShot[]>()
     for (const shot of match)
       if (shot.series !== null)

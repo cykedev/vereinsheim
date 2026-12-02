@@ -9,6 +9,7 @@ import { Page } from "@vereinsheim/ui/design2/page"
 
 import { ActionRow } from "@/components/card/ActionRow"
 
+import { reasonText } from "../exercises/lines"
 import type { ExerciseEvening } from "../exercises/measure"
 import type { ExerciseView } from "../exercises/queries"
 import { EXERCISE_TEXTS, EXERCISE_VERDICT_TEXTS, millimeterText } from "../exercises/texts"
@@ -25,9 +26,7 @@ export function eveningReason(evening: ExerciseEvening, seriesShots: number): st
     return evening.uncounted > 0
       ? EXERCISE_TEXTS.eveningOnlyUncounted
       : EXERCISE_TEXTS.eveningNoCards
-  return evening.cards[0].reason === "noSeries"
-    ? EXERCISE_TEXTS.noSeries(seriesShots)
-    : EXERCISE_TEXTS.noShots
+  return reasonText(evening.cards[0], seriesShots)
 }
 
 /** die Antwort auf „Gelingt sie öfter?“ in einem Satz */
@@ -164,6 +163,14 @@ export function ExerciseScreen({
                           –{" "}
                           <span className="text-muted-foreground">
                             {eveningReason(evening, exercise.data.seriesShots ?? 10)}
+                          </span>
+                        </>
+                      ) : // beim Soll-Schnitt die Zahl der Scheiben wie im Eintrag, sonst der Anteil
+                      exercise.kind === "target" ? (
+                        <>
+                          {EXERCISE_TEXTS.countOf(evening.count, evening.n)}{" "}
+                          <span className="text-muted-foreground">
+                            {EXERCISE_TEXTS.cardsReached}
                           </span>
                         </>
                       ) : (

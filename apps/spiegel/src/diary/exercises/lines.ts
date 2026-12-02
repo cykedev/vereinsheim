@@ -69,6 +69,8 @@ export function reasonText(card: ExerciseCardResult, seriesShots: number): strin
       return EXERCISE_TEXTS.otherShots
     case "noPosition":
       return EXERCISE_TEXTS.noPosition
+    case "noTotal":
+      return EXERCISE_TEXTS.noTotal
     default:
       return EXERCISE_TEXTS.noShots
   }

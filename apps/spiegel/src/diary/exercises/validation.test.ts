@@ -157,6 +157,7 @@ describe("storedExercise", () => {
       threshold: { toString: () => "9.5" },
       scoring: "decimal" as const,
       seriesShots: 10,
+      cardShots: null,
       note: null,
     }
     expect(storedExercise(row)).toMatchObject({ threshold: 9.5, seriesShots: null })
@@ -167,9 +168,11 @@ describe("storedExercise", () => {
       seriesShots: 5,
       cardShots: null,
     })
-    expect(storedExercise({ ...row, kind: "target", cardShots: 40 })).toMatchObject({
+    expect(storedExercise({ ...row, kind: "target", cardShots: 30 })).toMatchObject({
       seriesShots: null,
-      cardShots: 40,
+      cardShots: 30,
     })
+    // ohne gespeicherte Schusszahl die Vorgabe
+    expect(storedExercise({ ...row, kind: "target" })).toMatchObject({ cardShots: 40 })
   })
 })
