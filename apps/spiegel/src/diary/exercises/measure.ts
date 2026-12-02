@@ -1,10 +1,17 @@
-// Die Messung einer Übung: je Scheibe des Eintrags, wie viele Schüsse oder Serien die Messlatte erreichen, über den
-// Abend zusammen mit Wilson, und das Urteil gegen frühere Abende nur mit Test (W7). Rein, ohne Datenbank; die Schüsse
-// kommen aus `resultCardShots`, die Serien aus der Projektion (`resultGoalCards`). Spiegel misst und sagt nur, was der
-// Test trägt ([[spiegel-diary]]).
+// Die Messung einer Übung: je Scheibe des Eintrags, wie viele Schüsse, Serien oder Scheiben die Messlatte erreichen,
+// über den Abend zusammen mit Wilson, und das Urteil gegen frühere Abende nur mit Test (W7). Dazu beim Soll-Schnitt der
+// Schuss, ab dem das Ergebnis nicht mehr zu erreichen war (W5), bei der Engen Gruppe die Streuung je Serie (P5). Rein,
+// ohne Datenbank; Schüsse und Summen kommen aus `results-read`. Spiegel misst und sagt nur, was der Test trägt
+// ([[spiegel-diary]]).
 
 import { longestRun, shareAtLeast } from "@vereinsheim/shot-core/analysis"
-import type { MetricShot } from "@vereinsheim/shot-core/metrics"
+import {
+  computeMetric,
+  inShotOrder,
+  metricByKey,
+  type MetricDefinition,
+  type MetricShot,
+} from "@vereinsheim/shot-core/metrics"
 import type { ProjectedSeries } from "@vereinsheim/shot-core/projection"
 import { compareShares, wilson } from "@vereinsheim/shot-core/stats"
 
@@ -13,11 +20,13 @@ import type { ExerciseKind } from "./validation"
 
 export interface ExerciseRule {
   kind: ExerciseKind
-  /** in der Wertung: je Schuss (`above`) oder je Serie (`series`) */
+  /** in der Wertung: je Schuss (`above`), je Serie (`series`), Ergebnis der Scheibe (`target`); in mm (`group`) */
   threshold: number
   scoring: GoalScoring
-  /** nur `series`: Schüsse einer Serie, die zählt */
+  /** `series` und `group`: Schüsse einer Serie, die zählt */
   seriesShots: number | null
+  /** `target`: Schüsse der Scheibe, die zählt */
+  cardShots: number | null
 }
 
 /** eine Scheibe des Eintrags, wie die Messung sie braucht */
@@ -28,13 +37,17 @@ export interface ExerciseCardInput {
   warmup: boolean
   /** zählt nicht (vom Schützen gesetzt) */
   excluded: boolean
-  /** Schüsse wie am Ausdruck; nur für `above` nötig */
+  /** Schüsse wie am Ausdruck; für `above`, `target` (Schuss außer Reichweite) und `group` */
   shots: readonly MetricShot[]
   /** Serien der Projektion; nur für `series` nötig, null vor Version 7 */
   series: readonly ProjectedSeries[] | null
+  /** Wertungsschüsse wie am Ausdruck (`printedShots`); für `target` */
+  printedShots: number
+  /** Gesamtergebnis in ganzen Ringen und in Zehnteln (Zehntel × 10); für `target` */
+  totals: { rings: number | null; decimalTenths: number | null }
 }
 
-export type ExerciseReason = "noShots" | "noSeries"
+export type ExerciseReason = "noShots" | "noSeries" | "otherShots" | "noPosition"
 
 export interface ExerciseCardResult {
   cardId: string
@@ -45,6 +58,14 @@ export interface ExerciseCardResult {
   n: number
   /** längste Folge über der Messlatte (I10), nur `above` und mit gezählten Schüssen */
   run: number | null
+  /** Ergebnis der Scheibe in der Wertung, nur `target` */
+  total: number | null
+  /** ab diesem Wertungsschuss war das Ergebnis nicht mehr zu erreichen (W5), nur `target` und verfehlt */
+  outOfReach: number | null
+  /** Streuung der ganzen Scheibe in mm (P5), nur `group` */
+  spread: number | null
+  /** Streuung je gezählter Serie in mm, nur `group` */
+  seriesSpreads: readonly number[]
   /** warum nichts zählt; null, wenn etwas zählt */
   reason: ExerciseReason | null
 }
@@ -64,6 +85,12 @@ export interface ExerciseEvening {
   cards: ExerciseCardResult[]
   /** Scheiben des Eintrags, die nicht zählen (Einschießen, vom Schützen ausgenommen) */
   uncounted: number
+  /** Mittel von Ergebnis minus Ziel über die gezählten Scheiben, nur `target` */
+  gap: number | null
+  /** Mittel der Schüsse „außer Reichweite“ über die verfehlten Scheiben, nur `target` */
+  outOfReach: number | null
+  /** Mittel der Streuung über alle gezählten Serien in mm, nur `group` */
+  spread: number | null
 }
 
 /** mindestens so viele Schüsse bzw. Serien je Seite, damit ein Vergleich urteilt */
@@ -78,12 +105,96 @@ const ALPHA = 0.05
 
 const minOf = (rule: ExerciseRule) => (rule.kind === "above" ? MIN_SHOTS : MIN_SERIES)
 
+/** höchster Wert eines Schusses in Zehnteln: 10,9 bzw. Ring 10 */
+const maxTenths = (scoring: GoalScoring) => (scoring === "rings" ? 100 : 109)
+
+/** Wert eines Schusses in Zehnteln in der Wertung; null ohne Wert */
+const tenthsOf = (shot: MetricShot, scoring: GoalScoring) =>
+  scoring === "rings" ? (shot.ring === null ? null : shot.ring * 10) : shot.decimalTenths
+
+/**
+ * Ab welchem Wertungsschuss (Nummer in Abgabefolge, wie `shotNumbers`) ein Ergebnis nicht mehr zu erreichen war (W5):
+ * nach k Schuss die Summe plus die Restschüsse mal Höchstwert (10,9 bzw. Ring 10) unter dem Ziel. Null, wenn es bis zum
+ * letzten Schuss erreichbar blieb, ohne Wertungsschuss oder wenn einem Schuss der Wert fehlt. Ziel in Zehnteln.
+ */
+export function outOfReachAt(
+  shots: readonly MetricShot[],
+  scoring: GoalScoring,
+  targetTenths: number,
+  plannedShots: number
+): number | null {
+  const match = inShotOrder(shots.filter((shot) => shot.kind === "match"))
+  if (!match.length) return null
+  let sum = 0
+  for (const [i, shot] of match.entries()) {
+    const value = tenthsOf(shot, scoring)
+    if (value === null) return null
+    sum += value
+    const left = plannedShots - (i + 1)
+    if (left < 0) return null
+    if (sum + left * maxTenths(scoring) < targetTenths) return i + 1
+  }
+  return null
+}
+
+const SIGMA = metricByKey("group.sigma") as MetricDefinition
+/** Streuung auf eine Stelle wie gezeigt, damit 6,04 mm nicht über 6,0 mm liegt */
+const spreadShown = (mm: number) => Math.round(mm * 10) / 10
+
+const empty = { run: null, total: null, outOfReach: null, spread: null, seriesSpreads: [] }
+
 function measureCard(rule: ExerciseRule, card: ExerciseCardInput): ExerciseCardResult {
-  const base = { cardId: card.id, startedAtMs: card.startedAtMs }
+  const base = { cardId: card.id, startedAtMs: card.startedAtMs, ...empty }
+  if (rule.kind === "target") {
+    if (card.printedShots !== rule.cardShots)
+      return { ...base, count: 0, n: 0, reason: "otherShots" }
+    const raw =
+      rule.scoring === "rings"
+        ? card.totals.rings
+        : card.totals.decimalTenths === null
+          ? null
+          : card.totals.decimalTenths / 10
+    if (raw === null) return { ...base, count: 0, n: 0, reason: "noShots" }
+    const total = rounded(raw, rule.scoring)
+    const reached = total >= rule.threshold
+    return {
+      ...base,
+      count: reached ? 1 : 0,
+      n: 1,
+      total,
+      outOfReach: reached
+        ? null
+        : outOfReachAt(
+            card.shots,
+            rule.scoring,
+            Math.round(rule.threshold * 10),
+            rule.cardShots ?? 0
+          ),
+      reason: null,
+    }
+  }
+  if (rule.kind === "group") {
+    const match = card.shots.filter((shot) => shot.kind === "match")
+    const placed = match.filter((shot) => shot.xUm !== null && shot.yUm !== null)
+    if (!placed.length) return { ...base, count: 0, n: 0, reason: "noPosition" }
+    const bySeries = new Map<number, MetricShot[]>()
+    for (const shot of match)
+      if (shot.series !== null)
+        bySeries.set(shot.series, [...(bySeries.get(shot.series) ?? []), shot])
+    const spreads = [...bySeries.entries()]
+      .sort(([a], [b]) => a - b)
+      .filter(([, shots]) => shots.length === rule.seriesShots)
+      .map(([, shots]) => computeMetric(SIGMA, shots))
+      .filter((value): value is number => value !== null)
+    const spread = computeMetric(SIGMA, match)
+    if (!spreads.length) return { ...base, count: 0, n: 0, spread, reason: "noSeries" }
+    const count = spreads.filter((mm) => spreadShown(mm) <= rule.threshold).length
+    return { ...base, count, n: spreads.length, spread, seriesSpreads: spreads, reason: null }
+  }
   if (rule.kind === "above") {
     const tenths = Math.round(rule.threshold * 10)
     const share = shareAtLeast(card.shots, rule.scoring, tenths)
-    if (!share) return { ...base, count: 0, n: 0, run: null, reason: "noShots" }
+    if (!share) return { ...base, count: 0, n: 0, reason: "noShots" }
     const run = longestRun(card.shots, rule.scoring, tenths).length
     return { ...base, count: share.count, n: share.n, run, reason: null }
   }
@@ -92,9 +203,9 @@ function measureCard(rule: ExerciseRule, card: ExerciseCardInput): ExerciseCardR
     .filter((series) => series.shots === shots)
     .map((series) => (rule.scoring === "rings" ? series.rings : series.decimal))
     .filter((value): value is number => value !== null)
-  if (!values.length) return { ...base, count: 0, n: 0, run: null, reason: "noSeries" }
+  if (!values.length) return { ...base, count: 0, n: 0, reason: "noSeries" }
   const count = values.filter((value) => rounded(value, rule.scoring) >= rule.threshold).length
-  return { ...base, count, n: values.length, run: null, reason: null }
+  return { ...base, count, n: values.length, reason: null }
 }
 
 /** Die Messung eines Abends (eines Eintrags) über seine Scheiben, ohne Einschießen und ohne die, die nicht zählen */
@@ -114,6 +225,9 @@ export function measureEvening(
   for (const card of results)
     if (card.run !== null && card.n > 0 && (!bestRun || card.run > bestRun.length))
       bestRun = { length: card.run, shots: card.n }
+  const mean = (values: readonly number[]) =>
+    values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null
+  const totals = results.flatMap((card) => (card.total === null ? [] : [card.total]))
   return {
     ...evening,
     count,
@@ -124,6 +238,11 @@ export function measureEvening(
     bestRun,
     cards: results,
     uncounted: cards.length - counted.length,
+    gap: rule.kind === "target" ? mean(totals.map((total) => total - rule.threshold)) : null,
+    outOfReach: mean(
+      results.flatMap((card) => (card.outOfReach === null ? [] : [card.outOfReach]))
+    ),
+    spread: mean(results.flatMap((card) => card.seriesSpreads)),
   }
 }
 
