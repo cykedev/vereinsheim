@@ -141,11 +141,18 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
   `series` null vor Projektion 7 gilt als ohne Serien). Ein Wert in Zehnteln wird vor dem Vergleich auf eine Stelle
   gerundet. Spiegel urteilt nicht, die Zahlen stehen neben „Hat es geklappt?“.
 - Gelesen über `resultGoalCards` und `resultGoalDefaults` (`src/lib/results-read.ts`), Serien aus der Projektion.
-- Start: je Block nach der Zeile des Eintrags die des laufenden Ziels mit Messung (eines mit Ende vor einem offenen,
-  sonst das zuletzt angelegte; so verdrängt ein Ziel aus einer alten Übung das Saisonziel nicht)
-  (`startLines` gibt je Block eine Liste, `StartScreen` zeigt Titel, Zustand, Aktion): „Ziel ab 350 · 6 von 20
-  Scheiben ›“, „Ziel ab 91 · 31 von 56 Serien ›“, beim Schnitt „Ziel Schnitt 350 · bisher 347,2 ›“; zählt noch nichts,
-  „… · noch keine Scheibe zählt ›“ statt „0 von 0“.
+- **Ziele auf Start** (Kasten „Deine Ziele“, `data-start-goals`, am 2. Dezember 2026 mit dem User entschieden): nach
+  den Abenden, vor „Dein Muster“ (Platz `goals` in `StartPage`), über die Nahtstelle `@/parts/start` (`startParts`,
+  ohne Tagebuch kein Kasten). Oben „Hat es geklappt?“ für das zuletzt geendete Ziel ohne Antwort, höchstens 30 Tage
+  her (`ASK_DAYS`; ältere, auch aus Treffsicher übernommene, fragen nicht ewig); der Link springt zu `#goal-outcome`
+  auf der Seite des Ziels. Danach höchstens drei laufende in der Folge der Liste (`START_GOALS`), je als Link: Titel,
+  Disziplin und Restzeit, der Stand wie in der Liste, „zuletzt 5 von 10“ und zehn Punkte für die letzten zehn
+  gezählten Scheiben oder Serien (erreicht in der Farbe der App, sonst leise), erst ab mehr als zehn gezählten; beim
+  Schnitt der Abstand („es fehlen 3,8 bis 350“), bei „Jeder Schuss“ ohne Punkte. „Alle Ziele (n mehr)“ führt in die
+  Liste. Ohne Frage und ohne laufendes Ziel fehlt der Kasten. Keine Prozentzahl: Ein Ziel wie „jede Scheibe ab 355“
+  hat kein „voll“, beim Schnitt sagt „98,9 % von 350“ nichts, und ob es erreicht ist, sagt der Schütze. Texte in
+  `start-text.ts`, Auswahl `startGoalBox` (`queries.ts`). Die Zeile zum Ziel je Block gibt es nicht mehr: Ein Ziel steht
+  auf Start an einer Stelle.
 
 ## Geübt an der Scheibe
 
@@ -326,7 +333,8 @@ angeboten. Eine gelöschte Scheibe steht als „Scheibe gelöscht“. Das Einles
   anlegt und öffnet (`PartLine.run`, eine Server Action; `PartLineAction` zeigt dann einen Knopf). Die geteilte Seite
   zeigt keine.
 - Start, je Block neben „Abend in Scheiben ›“: „Tagebuch · Eintrag öffnen ›“ oder „… anlegen ›“ (`startLines`, anlegen
-  ebenso direkt).
+  ebenso direkt). Nach den Abenden der Kasten „Deine Ziele“ (`startParts` in `src/parts/start.tsx`, ein fertiger
+  Knoten für den Platz `goals`; siehe „Ziele: messen, nicht urteilen“).
 - Profil: Kasten „Tagebuch“ mit Ein- und Ausschalten. Papierkorb: „Einträge im Tagebuch“.
 - Liste der Scheiben: Ist das Tagebuch an, steht über ihr die Reiterzeile des Tagebuchs mit „Scheiben“ gewählt
   (`src/parts/diary-tabs.tsx`, `cardsDiaryTabs`; die Seite reicht sie als `tabs` an `ListScreen`, `ListHeader` setzt sie

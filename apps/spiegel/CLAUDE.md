@@ -478,7 +478,8 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   (`suggest.ts`, über `previewGoalAction`). Die Seite eines Ziels rechnet beim Lesen aus Messung und Schussfolge der
   Projektion 10 (`GoalCard.sequence`): je Scheibe `reading.ts`, „Woran es hängt“ `detail.ts`, Urteile nur mit
   Mann-Whitney über Scheiben in `judgement.ts` („Kommst du näher?“, „Beim Üben“), Texte in `detail-text.ts`
-  ([[spiegel-diary]] „Die Seite eines Ziels“). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
+  ([[spiegel-diary]] „Die Seite eines Ziels“). Auf Start der Kasten „Deine Ziele“ über `@/parts/start`
+  ([[spiegel-diary]] „Ziele: messen, nicht urteilen“). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
   (`DiaryCardPractice`, Regel `practiceOf` in `practice.ts`, Chip und Blatt `PracticeChip`, geschrieben über
   `setCardPractice`), auf der Seite des Ziels der Kasten „Beim Üben“ ([[spiegel-diary]] „Geübt an der Scheibe“); die
   Adressen `/diary/exercises/…` leiten um, `DiaryExercise` ist Altbestand bis zum Löschen nach dem Release. **Abläufe** (`src/diary/routines/`) stehen

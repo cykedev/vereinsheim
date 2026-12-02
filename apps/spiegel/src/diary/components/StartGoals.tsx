@@ -6,9 +6,10 @@ import { GOAL_TEXTS } from "../goals/texts"
 const ROW = "group grid gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
 
 /**
- * Der Kasten „Deine Ziele“ auf Start ([[spiegel-diary]] „Ziele auf Start“): oben die Frage nach einem abgelaufenen
- * Ziel, dann die laufenden Ziele je als Link mit Stand, den letzten zehn und Punkten (erreicht in der Farbe der App,
- * sonst leise). Ohne Hooks: rendert auf dem Server und kommt über `@/parts/start` als fertiger Knoten auf Start.
+ * Der Kasten „Deine Ziele“ auf Start ([[spiegel-diary]] „Ziele: messen, nicht urteilen“): oben die Frage nach einem
+ * abgelaufenen Ziel, dann die laufenden Ziele je als Link mit Stand, den letzten zehn und Punkten (erreicht in der
+ * Farbe der App, sonst leise). Ohne Hooks: rendert auf dem Server und kommt über `@/parts/start` als fertiger Knoten
+ * auf Start.
  */
 export function StartGoals({
   ask,

@@ -1,6 +1,7 @@
 // Die Zeilen im Kasten „Deine Ziele“ auf Start: je Ziel Stand in seinen Worten, die letzten zehn und die Frage nach
 // einem abgelaufenen Ziel. Reine Funktionen über `goalList`. Keine Prozentzahl: Ein Ziel wie „jede Scheibe ab 355“ hat
-// kein „voll“, und ob es erreicht ist, sagt der Schütze selbst ([[spiegel-diary]] „Ziele auf Start“).
+// kein „voll“, und ob es erreicht ist, sagt der Schütze selbst ([[spiegel-diary]] „Ziele: messen, nicht
+// urteilen“).
 
 import { dateText, goalListStand } from "./labels"
 import { RECENT } from "./measure"
