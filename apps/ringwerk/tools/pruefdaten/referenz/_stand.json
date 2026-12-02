@@ -1,7 +1,7 @@
 {
   "checksum": "eceef1dedf9dffcb765f9830f407b7a2f2814c3d13a7d15622d2bf275060b0c0",
-  "build": "3ecdfdefacfb792fe35fe18f1ea5cc1c",
+  "build": "c5b85eae532a863c036e72e3524869a6",
   "database": "ringwerk_pruef",
-  "commit": "48dd7404",
+  "commit": "32dd5117",
   "competitions": 96
 }
