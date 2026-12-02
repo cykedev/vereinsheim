@@ -248,10 +248,21 @@ describe("resultGoalCards", () => {
     expect(fromSums).toMatchObject({ day: "2026-06-02", kind: "training", shots: 20, rings: 189 })
     expect(fromSums.decimal).toBeNull()
     expect(fromSums.series).toEqual([
-      { series: 1, shots: 10, rings: 94, decimal: null },
-      { series: 2, shots: 10, rings: 95, decimal: null },
+      { series: 1, shots: 10, rings: 94, decimal: null, sigmaMm: null },
+      { series: 2, shots: 10, rings: 95, decimal: null, sigmaMm: null },
     ])
-    expect(cards.find((c) => c.id === shots)!.series?.map((s) => s.rings)).toEqual([90, 100])
+    expect(fromSums.shotValues).toBeNull()
+    const withShots = cards.find((c) => c.id === shots)!
+    expect(withShots.series?.map((s) => s.rings)).toEqual([90, 100])
+    // ohne Lage keine Streuung je Serie, ohne Zehntel keine Werte in Zehnteln
+    expect(withShots.series?.map((s) => s.sigmaMm)).toEqual([null, null])
+    expect(withShots.shotValues).toEqual({
+      rings: [
+        [90, 10],
+        [100, 10],
+      ],
+      decimal: [],
+    })
     expect(cards.find((c) => c.id === probe)).toMatchObject({
       kind: "competition",
       rings: 270,

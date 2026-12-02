@@ -5,8 +5,7 @@
 import { createEntryForCard } from "@/diary/actions"
 import { cardPlaceOf, eveningEntries } from "@/diary/queries"
 import { startGoals } from "@/diary/goals/queries"
-import { startState, thresholdText } from "@/diary/goals/stand-text"
-import { GOAL_TEXTS } from "@/diary/goals/texts"
+import { startState, startTitle } from "@/diary/goals/stand-text"
 import { diarySettings } from "@/diary/settings"
 import { dayLabel } from "@/diary/summaries"
 import type { Db } from "@/lib/db"
@@ -94,10 +93,7 @@ export async function startLines(
         ? [
             {
               key: `goal:${goal.id}`,
-              title: GOAL_TEXTS.startTitle(
-                thresholdText(goal.rule.threshold, goal.rule.scoring),
-                goal.rule.measure === "average"
-              ),
+              title: startTitle(goal.rule),
               state: startState(goal.rule, goal.stand),
               href: `/diary/goals/${goal.id}`,
               action: "",

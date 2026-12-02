@@ -40,6 +40,12 @@ describe("goalPhase", () => {
     expect(goalPhase(goal, "2027-09-01")).toEqual({ phase: "past" })
   })
 
+  it("offen: läuft ab dem Beginn ohne Monate", () => {
+    const open = { from: "2026-12-01", to: null }
+    expect(goalPhase(open, "2026-11-30")).toEqual({ phase: "upcoming" })
+    expect(goalPhase(open, "2030-01-01")).toEqual({ phase: "running", months: null })
+  })
+
   it("Monate bis zum Ende aufgerundet", () => {
     expect(goalPhase(goal, "2026-10-28")).toEqual({ phase: "running", months: 11 })
     expect(goalPhase(goal, "2027-07-15")).toEqual({ phase: "running", months: 2 })

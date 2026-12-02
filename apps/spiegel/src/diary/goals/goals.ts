@@ -45,7 +45,7 @@ const columns = (data: GoalData) => ({
   kind: data.kind,
   familyId: data.familyId,
   from: dateOfDay(data.from),
-  to: dateOfDay(data.to),
+  to: data.to === null ? null : dateOfDay(data.to),
   measure: data.measure?.measure ?? null,
   threshold: data.measure?.threshold ?? null,
   scoring: data.measure?.scoring ?? null,

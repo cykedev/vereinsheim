@@ -11,9 +11,10 @@ import { GOAL_TEXTS } from "./texts"
 export const dateText = (day: string, timeZone: string) =>
   formatDateOnly(new Date(zonedDayStartMs(day, timeZone) + 12 * 3_600_000), timeZone)
 
-/** die Unterzeile einer Karte in der Liste: Disziplin und Ende, vorbei der ganze Zeitraum */
+/** die Unterzeile einer Karte in der Liste: Disziplin und Ende, offen der Beginn, vorbei der ganze Zeitraum */
 export function goalListMeta(goal: GoalSummary, timeZone: string): string {
   const family = goal.family?.name ?? GOAL_TEXTS.noFamily
+  if (goal.to === null) return `${family} · ${GOAL_TEXTS.since(dateText(goal.from, timeZone))}`
   if (goal.phase.phase === "past")
     return `${family} · ${dateText(goal.from, timeZone)} – ${dateText(goal.to, timeZone)}`
   return `${family} · ${GOAL_TEXTS.until(dateText(goal.to, timeZone))}`
@@ -37,10 +38,12 @@ export function goalListState(goal: GoalSummary, timeZone: string): string {
   return GOAL_TEXTS.statePast
 }
 
-/** der Zustand im Kopf von „Stand“: läuft · noch n Monate, beginnt am …, vorbei */
+/** der Zustand im Kopf von „Stand“: läuft · noch n Monate (offen: läuft · offen), beginnt am …, vorbei */
 export function goalPhaseText(goal: GoalSummary, timeZone: string): string {
   if (goal.phase.phase === "running")
-    return `${GOAL_TEXTS.stateRunning} · ${GOAL_TEXTS.monthsLeft(goal.phase.months)}`
+    return `${GOAL_TEXTS.stateRunning} · ${
+      goal.phase.months === null ? GOAL_TEXTS.open : GOAL_TEXTS.monthsLeft(goal.phase.months)
+    }`
   if (goal.phase.phase === "upcoming")
     return GOAL_TEXTS.stateUpcoming(dateText(goal.from, timeZone))
   return GOAL_TEXTS.statePast
@@ -52,6 +55,10 @@ export function goalHeadMeta(goal: GoalSummary, timeZone: string): string {
   if (goal.kind === "process") parts.push(GOAL_TEXTS.process)
   else if (goal.rule?.cards === "training") parts.push(GOAL_TEXTS.training)
   else if (goal.rule?.cards === "competition") parts.push(GOAL_TEXTS.competition)
-  parts.push(`${dateText(goal.from, timeZone)} – ${dateText(goal.to, timeZone)}`)
+  parts.push(
+    goal.to === null
+      ? GOAL_TEXTS.sinceOpen(dateText(goal.from, timeZone))
+      : `${dateText(goal.from, timeZone)} – ${dateText(goal.to, timeZone)}`
+  )
   return parts.join(" · ")
 }

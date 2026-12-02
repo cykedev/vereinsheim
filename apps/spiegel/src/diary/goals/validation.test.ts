@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import { GOAL_ERRORS } from "./texts"
-import { parseGoal, parseThreshold, storedMeasure, type GoalInput } from "./validation"
+import {
+  parseGoal,
+  parseShotThreshold,
+  parseSpreadThreshold,
+  parseThreshold,
+  storedMeasure,
+  type GoalInput,
+} from "./validation"
 
 const FAMILIES = new Set([7])
 const input = (extra: Partial<GoalInput> = {}): GoalInput => ({
@@ -114,5 +121,62 @@ describe("storedMeasure", () => {
     expect(storedMeasure({ ...row, threshold: null })).toBeNull()
     expect(storedMeasure({ ...row, scoring: null })).toBeNull()
     expect(storedMeasure({ ...row, shots: null })).toBeNull()
+  })
+})
+
+describe("Messlatte je Schuss und Streuung", () => {
+  it("je Schuss: ganze Ringe 1 bis 10, Zehntel bis 10,9 mit einer Stelle", () => {
+    expect(parseShotThreshold("9", "rings")).toBe(9)
+    expect(parseShotThreshold("11", "rings")).toBeNull()
+    expect(parseShotThreshold("9,5", "rings")).toBeNull()
+    expect(parseShotThreshold("9,5", "decimal")).toBe(9.5)
+    expect(parseShotThreshold("10,9", "decimal")).toBe(10.9)
+    expect(parseShotThreshold("11,0", "decimal")).toBeNull()
+    expect(parseShotThreshold("0", "decimal")).toBeNull()
+  })
+
+  it("Streuung: 1,0 bis 50,0 mm mit einer Stelle", () => {
+    expect(parseSpreadThreshold("10")).toBe(10)
+    expect(parseSpreadThreshold("9,5")).toBe(9.5)
+    expect(parseSpreadThreshold("0,9")).toBeNull()
+    expect(parseSpreadThreshold("50,1")).toBeNull()
+    expect(parseSpreadThreshold("9,55")).toBeNull()
+  })
+
+  it("jeder Schuss ohne Schusszahl, offen ohne Ende", () => {
+    const parsed = parseGoal(
+      input({
+        to: null,
+        measure: { measure: "shot", threshold: "9", scoring: "rings", shots: 40, cards: "all" },
+      }),
+      FAMILIES
+    )
+    expect(parsed).toMatchObject({
+      data: { to: null, measure: { measure: "shot", threshold: 9, shots: null } },
+    })
+  })
+
+  it("Streuung mit Schusszahl je Serie; Fehler in den Wörtern der Messart", () => {
+    const spread = (threshold: string, shots: number | null) =>
+      parseGoal(
+        input({
+          measure: { measure: "spread", threshold, scoring: "decimal", shots, cards: "all" },
+        }),
+        FAMILIES
+      )
+    expect(spread("10,5", 10)).toMatchObject({
+      data: { measure: { measure: "spread", threshold: 10.5, shots: 10 } },
+    })
+    expect(spread("0,5", 10)).toEqual({ fieldErrors: { threshold: [GOAL_ERRORS.spreadThreshold] } })
+    expect(spread("10", null)).toEqual({ fieldErrors: { shots: [GOAL_ERRORS.shots] } })
+  })
+
+  it("gespeichert: jeder Schuss ohne Schusszahl gilt, andere ohne nicht", () => {
+    const row = { threshold: 9, scoring: "rings" as const, shots: null, cards: "all" as const }
+    expect(storedMeasure({ ...row, measure: "shot" })).toMatchObject({
+      measure: "shot",
+      shots: null,
+    })
+    expect(storedMeasure({ ...row, measure: "spread" })).toBeNull()
   })
 })

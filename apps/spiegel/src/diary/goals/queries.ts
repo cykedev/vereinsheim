@@ -17,6 +17,7 @@ import { diaryList, type EntrySummary, type Family } from "../queries"
 import { dayOfDate } from "../validation"
 import { measureGoal, type GoalRule, type GoalStand } from "./measure"
 import { goalPhase, type GoalPhase } from "./season"
+import { SUGGEST_DAYS, thresholdSuggestions, type Suggestions } from "./suggest"
 import { storedMeasure, type GoalData } from "./validation"
 
 const DAY_MS = 86_400_000
@@ -45,8 +46,8 @@ type GoalRow = {
   kind: "result" | "process"
   familyId: number | null
   from: Date
-  to: Date
-  measure: "card" | "series" | "average" | null
+  to: Date | null
+  measure: "card" | "series" | "average" | "shot" | "spread" | null
   threshold: { toString(): string } | null
   scoring: "rings" | "decimal" | null
   shots: number | null
@@ -62,20 +63,24 @@ export const todayIn = (timeZone: string, nowMs = Date.now()) => eveningDay(nowM
 function ruleOf(row: GoalRow): GoalRule | null {
   const measure = storedMeasure(row)
   if (!measure || row.familyId === null || row.kind !== "result") return null
-  return { ...measure, from: dayOfDate(row.from), to: dayOfDate(row.to) }
+  return { ...measure, from: dayOfDate(row.from), to: toDay(row) }
 }
 
-/** die Scheiben je Familie über die Zeiträume der Ziele, eine Abfrage je Familie */
+/** das Ende eines Ziels als ISO-Tag; null: offen */
+const toDay = (row: Pick<GoalRow, "to">) => (row.to === null ? null : dayOfDate(row.to))
+
+/** die Scheiben je Familie über die Zeiträume der Ziele (offen bis heute), eine Abfrage je Familie */
 async function cardsByFamily(
   db: Db,
   userId: string,
   rows: readonly GoalRow[],
-  timeZone: string
+  timeZone: string,
+  today: string
 ): Promise<Map<number, GoalCard[]>> {
   const ranges = new Map<number, { from: string; to: string }>()
   for (const row of rows) {
     if (!ruleOf(row)) continue
-    const range = { from: dayOfDate(row.from), to: dayOfDate(row.to) }
+    const range = { from: dayOfDate(row.from), to: toDay(row) ?? today }
     const known = ranges.get(row.familyId!)
     ranges.set(
       row.familyId!,
@@ -108,7 +113,8 @@ export interface GoalSummary {
   kind: "result" | "process"
   family: Family | null
   from: string
-  to: string
+  /** null: offen */
+  to: string | null
   phase: GoalPhase
   outcome: "yes" | "partly" | "no" | null
   rule: GoalRule | null
@@ -119,7 +125,7 @@ export interface GoalSummary {
 
 const inPeriod = (entry: { day: string; family: Family | null }, goal: GoalRow) =>
   entry.day >= dayOfDate(goal.from) &&
-  entry.day <= dayOfDate(goal.to) &&
+  (goal.to === null || entry.day <= dayOfDate(goal.to)) &&
   (goal.familyId === null || entry.family?.id === goal.familyId)
 
 /** die Ziele, die nicht im Papierkorb liegen, mit Stand */
@@ -136,7 +142,7 @@ export async function goalList(
     diaryList(db, userId, timeZone),
   ])
   const familyOf = new Map(families.map((family) => [family.id, family]))
-  const cards = await cardsByFamily(db, userId, rows, timeZone)
+  const cards = await cardsByFamily(db, userId, rows, timeZone, today)
   const summaries = rows.map((row): GoalSummary => {
     const rule = ruleOf(row)
     return {
@@ -145,8 +151,8 @@ export async function goalList(
       kind: row.kind,
       family: row.familyId === null ? null : (familyOf.get(row.familyId) ?? null),
       from: dayOfDate(row.from),
-      to: dayOfDate(row.to),
-      phase: goalPhase({ from: dayOfDate(row.from), to: dayOfDate(row.to) }, today),
+      to: toDay(row),
+      phase: goalPhase({ from: dayOfDate(row.from), to: toDay(row) }, today),
       outcome: row.outcome,
       rule,
       stand: rule ? measureGoal(rule, cards.get(row.familyId!) ?? []) : null,
@@ -154,15 +160,19 @@ export async function goalList(
     }
   })
   return {
+    // laufende nach Ende, offene danach nach Beginn
     running: summaries
       .filter((goal) => goal.phase.phase === "running")
-      .sort((a, b) => a.to.localeCompare(b.to)),
+      .sort(
+        (a, b) =>
+          (a.to ?? "9999-12-31").localeCompare(b.to ?? "9999-12-31") || a.from.localeCompare(b.from)
+      ),
     upcoming: summaries
       .filter((goal) => goal.phase.phase === "upcoming")
       .sort((a, b) => a.from.localeCompare(b.from)),
     past: summaries
       .filter((goal) => goal.phase.phase === "past")
-      .sort((a, b) => b.to.localeCompare(a.to)),
+      .sort((a, b) => b.to!.localeCompare(a.to!)),
   }
 }
 
@@ -190,13 +200,14 @@ export async function goalView(
   const [families, entries, cards] = await Promise.all([
     resultFamilies(db, userId),
     diaryList(db, userId, timeZone),
-    cardsByFamily(db, userId, [row], timeZone),
+    cardsByFamily(db, userId, [row], timeZone, today),
   ])
   const family =
     row.familyId === null ? null : (families.find((f) => f.id === row.familyId) ?? null)
   const rule = ruleOf(row)
   const from = dayOfDate(row.from)
-  const to = dayOfDate(row.to)
+  const to = toDay(row)
+  const end = to ?? today
   const entryList = entries.filter((entry) => inPeriod(entry, row))
   return {
     id: row.id,
@@ -220,7 +231,7 @@ export async function goalView(
             ...DEFAULT_PROGRESS,
             family: family.slug,
             kind: row.kind === "result" && rule ? rule.cards : "all",
-            choice: { type: "free", from, to: today < to ? (today < from ? from : today) : to },
+            choice: { type: "free", from, to: today < end ? (today < from ? from : today) : end },
           },
         })
       : null,
@@ -244,7 +255,7 @@ export async function goalForEdit(
     kind: row.kind,
     familyId: row.familyId,
     from: dayOfDate(row.from),
-    to: dayOfDate(row.to),
+    to: toDay(row),
     measure: storedMeasure(row),
   }
 }
@@ -302,15 +313,52 @@ export async function goalPreview(
     ownerId: userId,
     familyId,
     fromMs: zonedDayStartMs(rule.from, timeZone) - DAY_MS,
-    toMs: zonedDayStartMs(rule.to, timeZone) + 2 * DAY_MS,
+    toMs: zonedDayStartMs(rule.to ?? todayIn(timeZone), timeZone) + 2 * DAY_MS,
     timeZone,
   })
   return measureGoal(rule, cards)
 }
 
 /**
- * Je Familie das zuletzt angelegte laufende Ziel mit Messung und sein Stand (die Zeile auf Start); Schlüssel ist die
- * Kennung der Familie in der Adresse
+ * Eintrag und Scheibe für „Neues Ziel“ aus dem Blatt einer Scheibe: nur ein eigener Eintrag, der nicht im Papierkorb
+ * liegt, sonst null. Ob die Scheibe zum Eintrag gehört, prüft das Anlegen.
+ */
+export async function goalFormEntry(
+  db: Db,
+  userId: string,
+  entryId: string,
+  cardId: string | null
+): Promise<{ id: string; cardId: string | null; day: string; familyId: number | null } | null> {
+  const row = await db.diaryEntry.findFirst({
+    where: { id: entryId, userId, deletedAt: null },
+    select: { id: true, day: true, familyId: true },
+  })
+  return row ? { id: row.id, cardId, day: dayOfDate(row.day), familyId: row.familyId } : null
+}
+
+/** Vorschläge für die Messlatte über die Scheiben der Familie der letzten 180 Tage bis heute */
+export async function goalSuggestions(
+  db: Db,
+  userId: string,
+  familyId: number,
+  rule: Pick<GoalRule, "measure" | "scoring" | "shots">,
+  timeZone: string,
+  nowMs = Date.now()
+): Promise<Suggestions | null> {
+  const today = todayIn(timeZone, nowMs)
+  const cards = await resultGoalCards(db, {
+    ownerId: userId,
+    familyId,
+    fromMs: zonedDayStartMs(today, timeZone) - SUGGEST_DAYS * DAY_MS,
+    toMs: zonedDayStartMs(today, timeZone) + 2 * DAY_MS,
+    timeZone,
+  })
+  return thresholdSuggestions(rule, cards)
+}
+
+/**
+ * Je Familie ein laufendes Ziel mit Messung und sein Stand (die Zeile auf Start): eines mit Ende vor einem offenen,
+ * sonst das zuletzt angelegte. Schlüssel ist die Kennung der Familie in der Adresse
  */
 export async function startGoals(
   db: Db,
@@ -331,7 +379,7 @@ export async function startGoals(
         measure: { not: null },
         familyId: { not: null },
         from: { lte: today },
-        to: { gte: today },
+        OR: [{ to: null }, { to: { gte: today } }],
       },
       orderBy: { createdAt: "desc" },
       select: GOAL_SELECT,
@@ -340,12 +388,19 @@ export async function startGoals(
   ])
   const slugOf = new Map(families.map((family) => [family.id, family.slug]))
   const latest = new Map<number, GoalRow>()
-  for (const row of rows) {
+  // ein Ziel mit Ende vor einem offenen: So verdrängt ein Ziel aus einer alten Übung das Saisonziel nicht
+  for (const row of [...rows].sort((a, b) => Number(a.to === null) - Number(b.to === null))) {
     const slug = slugOf.get(row.familyId!)
     if (!slug || !familySlugs.includes(slug) || latest.has(row.familyId!) || !ruleOf(row)) continue
     latest.set(row.familyId!, row)
   }
-  const cards = await cardsByFamily(db, userId, [...latest.values()], timeZone)
+  const cards = await cardsByFamily(
+    db,
+    userId,
+    [...latest.values()],
+    timeZone,
+    todayIn(timeZone, nowMs)
+  )
   for (const [familyId, row] of latest) {
     const rule = ruleOf(row)!
     out.set(slugOf.get(familyId)!, {

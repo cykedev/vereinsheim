@@ -78,10 +78,35 @@ describe("Actions der Ziele", () => {
       shots: 40,
       cards: "all" as const,
     }
-    expect(await previewGoalAction(preview)).toEqual({ success: true, data: { text: null } })
+    const nothing = { text: null, suggestions: null }
+    expect(await previewGoalAction(preview)).toEqual({ success: true, data: nothing })
     expect(await previewGoalAction({ ...preview, threshold: "355" })).toEqual({
       success: true,
-      data: { text: "Bisher keine Scheibe in diesem Zeitraum." },
+      data: { text: "Bisher keine Scheibe in diesem Zeitraum.", suggestions: null },
+    })
+    // offen, Streuung in mm, jeder Schuss ohne Schusszahl
+    expect(
+      await previewGoalAction({
+        ...preview,
+        to: null,
+        measure: "spread",
+        threshold: "10,5",
+        shots: 10,
+      })
+    ).toMatchObject({ data: { text: "Bisher keine Scheibe in diesem Zeitraum." } })
+    expect(
+      await previewGoalAction({ ...preview, measure: "shot", threshold: "9", shots: null })
+    ).toMatchObject({ data: { text: "Bisher keine Scheibe in diesem Zeitraum." } })
+    // jeder Schuss über 10, eine Streuung über 50 mm, das Ende vor dem Beginn: kein Satz
+    expect(
+      await previewGoalAction({ ...preview, measure: "shot", threshold: "11", shots: null })
+    ).toEqual({ success: true, data: nothing })
+    expect(
+      await previewGoalAction({ ...preview, measure: "spread", threshold: "51", shots: 10 })
+    ).toEqual({ success: true, data: nothing })
+    expect(await previewGoalAction({ ...preview, threshold: "355", to: "2026-08-01" })).toEqual({
+      success: true,
+      data: nothing,
     })
   })
 })

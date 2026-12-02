@@ -10,6 +10,9 @@ export const GOAL_TEXTS = {
   past: "Vorbei",
   noFamily: "Ohne Disziplin",
   until: (to: string) => `bis ${to}`,
+  since: (from: string) => `seit ${from}`,
+  sinceOpen: (from: string) => `seit ${from}, offen`,
+  open: "offen",
   emptyTitle: "Noch kein Ziel",
   emptyText:
     "Ein Ziel ist ein Satz in deinen Worten für eine Saison. Spiegel kann mitzählen, wie oft du eine Ringzahl erreichst.",
@@ -57,9 +60,6 @@ export const GOAL_TEXTS = {
   deleted: "Ziel gelöscht",
   /** im Papierkorb unter dem Satz */
   trashKind: "Ziel",
-  /** vorn in der Zeile auf Start: „Ziel ab 350“, beim Schnitt „Ziel Schnitt 350“ */
-  startTitle: (threshold: string, average: boolean) =>
-    average ? `Ziel Schnitt ${threshold}` : `Ziel ab ${threshold}`,
 } as const
 
 /** das Formular „Neues Ziel“ und „Ziel ändern“ */
@@ -74,6 +74,9 @@ export const GOAL_FORM_TEXTS = {
   family: "Disziplin",
   period: "Zeitraum",
   free: "Frei",
+  open: "Offen",
+  since: "Seit",
+  openHint: "Ohne Ende, für etwas, das du länger übst.",
   from: "Von",
   to: "Bis",
   range: (from: string, to: string) => `${from} bis ${to}`,
@@ -84,7 +87,21 @@ export const GOAL_FORM_TEXTS = {
   card: "Scheibe",
   series: "Serie",
   average: "Schnitt",
+  shot: "Jeder Schuss",
+  spread: "Streuung je Serie",
   threshold: "Ab wie vielen Ringen?",
+  thresholdShot: "Ab welchem Wert je Schuss?",
+  thresholdSpread: "Streuung höchstens",
+  mm: "mm",
+  perSeries: (shots: number) => `je Serie zu ${shots} Schuss`,
+  spreadHint:
+    "Wie eng deine Treffer um die Mitte ihrer Gruppe liegen, egal wo die Gruppe sitzt. Kleiner heißt enger. Es ist dieselbe Zahl wie die Streuung unter jeder Serie.",
+  suggestFrom: (n: number, unit: "card" | "series" | "shot") =>
+    `Vorschlag aus ${n} ${unit === "shot" ? (n === 1 ? "Schuss" : "Schüssen") : unit === "series" ? (n === 1 ? "Serie" : "Serien") : n === 1 ? "Scheibe" : "Scheiben"} der letzten 180 Tage`,
+  usual: "üblich",
+  quarter: "bestes Viertel",
+  tenth: "bestes Zehntel",
+  tooFew: "Für einen Vorschlag sind es noch zu wenige Scheiben.",
   inRings: "in ganzen Ringen",
   inTenths: "in Zehnteln",
   onShots: (shots: number) => `auf ${shots} Schuss`,
@@ -99,6 +116,7 @@ export const GOAL_FORM_TEXTS = {
   training: "Training",
   competition: "Wettkampf",
   noCardYet: "Bisher keine Scheibe in diesem Zeitraum.",
+  backEntry: "Eintrag",
   cancel: "Abbrechen",
   create: "Ziel anlegen",
   save: "Speichern",
@@ -115,6 +133,8 @@ export const GOAL_ERRORS = {
   ringsThreshold: "Bitte eine Ringzahl wie 355.",
   tenthsThreshold: "Bitte eine Ringzahl wie 365,5.",
   tooHigh: (shots: number) => `So viele Ringe gehen auf ${shots} Schuss nicht.`,
+  shotThreshold: "Bitte einen Wert je Schuss wie 9 oder 9,5.",
+  spreadThreshold: "Bitte eine Streuung in mm wie 10 oder 9,5.",
   shots: "Bitte eine Schusszahl von 1 bis 200.",
   missing: "Dieses Ziel gibt es nicht mehr.",
 } as const

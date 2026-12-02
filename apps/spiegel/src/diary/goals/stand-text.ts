@@ -1,44 +1,78 @@
 // Die Sätze zum Stand eines gemessenen Ziels: Zeile in der Liste, große Zahl, Kacheln, Grundlage, Zeile auf Start.
 // Reine Funktionen über `measureGoal` (Textbuch Spiegel, „Tagebuch (2b)“).
 
-import { formatValue } from "@vereinsheim/shot-ui/format"
+import { formatValue, percentText } from "@vereinsheim/shot-ui/format"
 
-import type { GoalMeasure, GoalRule, GoalScoring, GoalStand } from "./measure"
+import type { GoalRule, GoalScoring, GoalStand, GoalUnit } from "./measure"
+import { unitOf } from "./measure"
 
-/** die Schwelle in der Wertung des Ziels („355“, „365,5“) */
+/** eine Ringzahl in der Wertung des Ziels („355“, „365,5“) */
 export const thresholdText = (threshold: number, scoring: GoalScoring) =>
   formatValue(threshold, scoring === "decimal" ? 1 : 0)
+
+/** die Messlatte eines Ziels in ihrer Einheit: Ringe, je Schuss oder mm („355“, „9,5“, „10,0 mm“) */
+export const ruleThresholdText = (rule: Pick<GoalRule, "measure" | "threshold" | "scoring">) =>
+  rule.measure === "spread"
+    ? `${formatValue(rule.threshold, 1)} mm`
+    : thresholdText(rule.threshold, rule.scoring)
 
 const valueText = (value: number, scoring: GoalScoring) =>
   formatValue(value, scoring === "decimal" ? 1 : 0)
 
 const meanText = (value: number) => formatValue(value, 1)
 
-const unit = (measure: GoalMeasure, n: number) =>
-  measure === "series" ? (n === 1 ? "Serie" : "Serien") : n === 1 ? "Scheibe" : "Scheiben"
+const mmText = (value: number) => `${formatValue(value, 2)} mm`
+
+const unitWord = (unit: GoalUnit, n: number) =>
+  unit === "shot"
+    ? n === 1
+      ? "Schuss"
+      : "Schüssen"
+    : unit === "series"
+      ? n === 1
+        ? "Serie"
+        : "Serien"
+      : n === 1
+        ? "Scheibe"
+        : "Scheiben"
+
+/** „ab 355“, „bis 10,0 mm“: die Streuung soll klein sein, alles andere groß */
+const reach = (rule: GoalRule) =>
+  `${rule.measure === "spread" ? "bis" : "ab"} ${ruleThresholdText(rule)}`
 
 const meanOf = (stand: GoalStand) =>
   stand.points.length ? stand.points.reduce((s, p) => s + p.value, 0) / stand.points.length : null
 
+/** „noch keine Serie zählt“, „noch kein Schuss zählt“ */
+const nothingYet = (unit: GoalUnit) =>
+  unit === "shot" ? "noch kein Schuss zählt" : `noch keine ${unitWord(unit, 1)} zählt`
+
 /** gezählt wird nichts: im Zeitraum keine Scheibe, oder es gibt welche und keine zählt */
 export function nothingCounted(rule: GoalRule, stand: GoalStand): string {
   if (!stand.cards) return "Noch keine Scheibe in diesem Zeitraum."
-  return rule.measure === "series"
+  const unit = unitOf(rule.measure)
+  if (unit === "shot") return "Noch zählt kein Schuss in diesem Zeitraum."
+  return unit === "series"
     ? "Noch zählt keine Serie in diesem Zeitraum."
     : "Noch zählt keine Scheibe in diesem Zeitraum."
 }
 
+const REASONS = [
+  ["noValue", "ohne Ergebnis"],
+  ["otherShots", "mit anderer Schusszahl"],
+  ["noSeries", "ohne Serien"],
+  ["noPosition", "ohne Lage"],
+  ["noShots", "ohne Schusswerte"],
+] as const
+
+/** in der Vorschau zuerst, was man am Formular ändern kann: die Schusszahl */
+const PREVIEW_REASONS = [REASONS[1], REASONS[0], ...REASONS.slice(2)] as const
+
 /** warum Scheiben nicht zählen, als Aufzählung („5 mit anderer Schusszahl, 1 ohne Ergebnis“); leer, wenn alle zählen */
 function reasons(stand: GoalStand): string[] {
-  return (
-    [
-      [stand.left.otherShots, "mit anderer Schusszahl"],
-      [stand.left.noValue, "ohne Ergebnis"],
-      [stand.left.noSeries, "ohne Serien"],
-    ] as const
+  return PREVIEW_REASONS.filter(([key]) => stand.left[key] > 0).map(
+    ([key, why]) => `${stand.left[key]} ${why}`
   )
-    .filter(([n]) => n > 0)
-    .map(([n, why]) => `${n} ${why}`)
 }
 
 /** die Zeile in der Liste und im Formular: „6 von 14 Scheiben ab 355“, „Schnitt 352,9 über 41 Scheiben“ */
@@ -46,9 +80,9 @@ export function standLine(rule: GoalRule, stand: GoalStand): string {
   if (rule.measure === "average")
     return stand.mean === null
       ? nothingCounted(rule, stand)
-      : `Schnitt ${meanText(stand.mean)} über ${stand.counted} ${unit("card", stand.counted)}`
+      : `Schnitt ${meanText(stand.mean)} über ${stand.counted} ${unitWord("card", stand.counted)}`
   if (!stand.counted) return nothingCounted(rule, stand)
-  return `${stand.hits} von ${stand.counted} ${unit(rule.measure, stand.counted)} ab ${thresholdText(rule.threshold, rule.scoring)}`
+  return `${stand.hits} von ${stand.counted} ${unitWord(unitOf(rule.measure), stand.counted)} ${reach(rule)}`
 }
 
 /** die große Zahl und der Satz daneben auf der Seite eines Ziels; null, solange nichts zählt */
@@ -57,15 +91,15 @@ export function bigNumber(
   stand: GoalStand
 ): { value: string; caption: string } | null {
   if (!stand.counted) return null
-  const target = thresholdText(rule.threshold, rule.scoring)
   if (rule.measure === "average")
     return {
       value: meanText(stand.mean as number),
-      caption: `Schnitt über ${stand.counted} ${unit("card", stand.counted)} · Ziel ${target}`,
+      caption: `Schnitt über ${stand.counted} ${unitWord("card", stand.counted)} · Ziel ${ruleThresholdText(rule)}`,
     }
+  const rings = rule.measure === "card" || rule.measure === "series" ? " Ringen" : ""
   return {
     value: String(stand.hits),
-    caption: `von ${stand.counted} ${unit(rule.measure, stand.counted)} ab ${target} Ringen`,
+    caption: `von ${stand.counted} ${unitWord(unitOf(rule.measure), stand.counted)} ${reach(rule)}${rings}`,
   }
 }
 
@@ -76,43 +110,62 @@ export function standTiles(
   dayText: (day: string) => string
 ): { recent: string; best: { value: string; day: string }; mean: string } | null {
   if (!stand.counted || !stand.best) return null
+  const shown = (value: number) =>
+    rule.measure === "shot"
+      ? percentText(value / 100)
+      : rule.measure === "spread"
+        ? mmText(value)
+        : valueText(value, rule.scoring)
+  const mean =
+    rule.measure === "shot"
+      ? percentText((stand.mean as number) / 100)
+      : rule.measure === "spread"
+        ? mmText(meanOf(stand) as number)
+        : meanText(meanOf(stand) as number)
   return {
     recent: `${stand.recent.hits} von ${stand.recent.counted}`,
-    best: { value: valueText(stand.best.value, rule.scoring), day: dayText(stand.best.day) },
-    mean: meanText(meanOf(stand) as number),
+    best: { value: shown(stand.best.value), day: dayText(stand.best.day) },
+    mean,
   }
 }
 
 /** die Grundlage, nur wenn Scheiben im Zeitraum nicht zählen („über 14 Scheiben · 2 ohne Ergebnis zählen nicht“) */
 export function basisLine(stand: GoalStand): string | null {
-  const parts = [
-    [stand.left.noValue, "ohne Ergebnis"],
-    [stand.left.otherShots, "mit anderer Schusszahl"],
-    [stand.left.noSeries, "ohne Serien"],
-  ] as const
-  const missing = parts.filter(([n]) => n > 0)
+  const missing = REASONS.filter(([key]) => stand.left[key] > 0)
   if (!missing.length) return null
   return [
-    `über ${stand.cards} ${unit("card", stand.cards)}`,
-    ...missing.map(([n, why]) => `${n} ${why} ${n === 1 ? "zählt" : "zählen"} nicht`),
+    `über ${stand.cards} ${unitWord("card", stand.cards)}`,
+    ...missing.map(([key, why]) => {
+      const n = stand.left[key]
+      return `${n} ${why} ${n === 1 ? "zählt" : "zählen"} nicht`
+    }),
   ].join(" · ")
 }
 
 /**
  * der Zustand der Zeile auf Start: „6 von 14 Scheiben“, beim Schnitt „bisher 352,9“; zählt nichts, „noch keine Scheibe
- * zählt“ (bei Serie „noch keine Serie zählt“) statt „0 von 0“
+ * zählt“ (bei Serie und Streuung „noch keine Serie zählt“, je Schuss „noch kein Schuss zählt“) statt „0 von 0“
  */
 export function startState(rule: GoalRule, stand: GoalStand): string {
   if (!stand.counted || (rule.measure === "average" && stand.mean === null))
-    return `noch keine ${unit(rule.measure === "series" ? "series" : "card", 1)} zählt`
+    return nothingYet(unitOf(rule.measure))
   if (rule.measure === "average") return `bisher ${meanText(stand.mean!)}`
-  return `${stand.hits} von ${stand.counted} ${unit(rule.measure, stand.counted)}`
+  return `${stand.hits} von ${stand.counted} ${unitWord(unitOf(rule.measure), stand.counted)}`
+}
+
+/** vorn in der Zeile auf Start: „Ziel ab 350“, „Ziel Schnitt 350“, „Ziel jeder Schuss ab 9“, „Ziel Streuung bis 10,0 mm“ */
+export function startTitle(rule: Pick<GoalRule, "measure" | "threshold" | "scoring">): string {
+  const threshold = ruleThresholdText(rule)
+  if (rule.measure === "average") return `Ziel Schnitt ${threshold}`
+  if (rule.measure === "shot") return `Ziel jeder Schuss ab ${threshold}`
+  if (rule.measure === "spread") return `Ziel Streuung bis ${threshold}`
+  return `Ziel ab ${threshold}`
 }
 
 /** der Satz unter dem Formular: was die Messung mit den Scheiben im Zeitraum ergäbe */
 export function previewLine(rule: GoalRule, stand: GoalStand): string {
   if (!stand.cards) return "Bisher keine Scheibe in diesem Zeitraum."
   if (!stand.counted)
-    return `Bisher zählt keine der ${stand.cards} ${unit("card", stand.cards)}: ${reasons(stand).join(", ")}.`
+    return `Bisher zählt keine der ${stand.cards} ${unitWord("card", stand.cards)}: ${reasons(stand).join(", ")}.`
   return `Bisher in diesem Zeitraum: ${standLine(rule, stand)}.`
 }

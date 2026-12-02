@@ -157,8 +157,8 @@ describe("Scheiben in jeder Detailtiefe", () => {
       ],
     })
     const series = [
-      { series: 1, shots: 10, rings: 93, decimal: 97.8 },
-      { series: 2, shots: 10, rings: 95, decimal: null },
+      { series: 1, shots: 10, rings: 93, decimal: 97.8, sigmaMm: null },
+      { series: 2, shots: 10, rings: 95, decimal: null, sigmaMm: null },
     ]
     expect((await cardOf(cardId)).projection?.series).toEqual(series)
     await db.cardProjection.update({

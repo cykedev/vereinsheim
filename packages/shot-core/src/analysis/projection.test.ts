@@ -31,6 +31,7 @@ import {
   pooledRingLoss,
   projectCard,
   projectedRecords,
+  projectedShotsAtLeast,
   projectedUsual,
   projectedValues,
   projectedVolume,
@@ -39,7 +40,8 @@ import {
   type ProjectedCard,
   type ProjectedRingLoss,
 } from "./projection"
-import { seriesCurve } from "./course"
+import { seriesCurve, seriesSigma } from "./course"
+import { shareAtLeast } from "./result"
 import { ringLossSplit } from "./position"
 import { FLAG_COUNTED_AS_MATCH, periodRecords, USUAL_WINDOW_MS } from "./records"
 import { scoreFromCoordinates } from "../scoring"
@@ -311,8 +313,8 @@ describe("Projektion je Scheibe (ADR-031)", () => {
     // Wird dieser Test rot, rechnet die Projektion anders als die gespeicherten: PROJECTION_VERSION (oder die
     // `version` der geänderten Kennzahl) erhöhen, damit `refreshProjections` sie neu rechnet, dann beide Werte setzen.
     expect({ version: projectionVersion(), output }).toEqual({
-      version: "p8-2c317885",
-      output: "99783-64f473a5",
+      version: "p9-2c317885",
+      output: "108424-c75cfb8a",
     })
   })
 
@@ -396,13 +398,25 @@ describe("Serien in der Projektion", () => {
   const fromShots = (shots: readonly MetricShot[]) => {
     const rings = seriesCurve(asOnPrintout(shots), "rings")
     const decimal = seriesCurve(asOnPrintout(shots), "decimal")
+    const sigma = new Map(
+      seriesSigma(asOnPrintout(shots)).map((item) => [item.series, item.sigmaMm])
+    )
     return rings.map((point, i) => ({
       series: point.series,
       shots: point.shots,
       rings: point.total,
       decimal: decimal[i].total,
+      sigmaMm: sigma.get(point.series) ?? null,
     }))
   }
+
+  it("σ je Serie wie unter der Scheibe (P5), roh in mm", () => {
+    const match = special.find((c) => c.id === "match") as PeriodCard
+    const series = cardProjection(match).series ?? []
+    const sigma = seriesSigma(asOnPrintout(match.shots))
+    expect(series.map((s) => s.sigmaMm)).toEqual(sigma.map((s) => s.sigmaMm))
+    expect(series[0].sigmaMm).not.toBeNull()
+  })
 
   it("aus den Schüssen wie unter der Scheibe, in beiden Wertungen", () => {
     const match = special.find((c) => c.id === "match") as PeriodCard
@@ -421,10 +435,10 @@ describe("Serien in der Projektion", () => {
 
   it("ohne Schüsse aus den Serien-Summen, eine fehlende Wertung bleibt null", () => {
     expect(cardProjection(SERIES_TENTHS).series).toEqual([
-      { series: 1, shots: 10, rings: null, decimal: 98.4 },
-      { series: 2, shots: 10, rings: null, decimal: 99.1 },
-      { series: 3, shots: 10, rings: null, decimal: 97.7 },
-      { series: 4, shots: 10, rings: null, decimal: 100.2 },
+      { series: 1, shots: 10, rings: null, decimal: 98.4, sigmaMm: null },
+      { series: 2, shots: 10, rings: null, decimal: 99.1, sigmaMm: null },
+      { series: 3, shots: 10, rings: null, decimal: 97.7, sigmaMm: null },
+      { series: 4, shots: 10, rings: null, decimal: 100.2, sigmaMm: null },
     ])
   })
 
@@ -433,6 +447,38 @@ describe("Serien in der Projektion", () => {
     expect(cardProjection(CASCADE).series?.[0]).toMatchObject({ rings: 94, decimal: null })
     expect(cardProjection(TOTAL_RINGS).series).toEqual([])
     expect(cardProjection(EMPTY).series).toEqual([])
+  })
+})
+
+describe("Werte der Schüsse in der Projektion", () => {
+  it("zählt je Schwelle wie shareAtLeast über die Scheibe wie am Ausdruck, in beiden Wertungen", () => {
+    for (const c of CARDS) {
+      const values = cardProjection(c).shotValues
+      expect(values, c.id).toBeDefined()
+      for (const scoring of ["rings", "decimal"] as const)
+        for (const tenths of [0, 85, 90, 100]) {
+          const live = shareAtLeast(asOnPrintout(c.shots), scoring, tenths)
+          expect(
+            projectedShotsAtLeast(values!, scoring, tenths),
+            `${c.id} ${scoring} ${tenths}`
+          ).toEqual(live ? { n: live.n, count: live.count } : { n: 0, count: 0 })
+        }
+    }
+  })
+
+  it("dünn besetzt und aufsteigend, ganze Ringe in Zehnteln", () => {
+    const match = special.find((c) => c.id === "match") as PeriodCard
+    const values = cardProjection(match).shotValues!
+    for (const list of [values.rings, values.decimal]) {
+      expect(list.every(([, count]) => count > 0)).toBe(true)
+      expect(list.map(([t]) => t)).toEqual([...list.map(([t]) => t)].sort((a, b) => a - b))
+    }
+    expect(values.rings.every(([t]) => t % 10 === 0)).toBe(true)
+  })
+
+  it("aus Summen ohne Werte der Schüsse", () => {
+    expect(cardProjection(SERIES_TENTHS).shotValues).toBeUndefined()
+    expect(cardProjection(TOTAL_RINGS).shotValues).toBeUndefined()
   })
 })
 

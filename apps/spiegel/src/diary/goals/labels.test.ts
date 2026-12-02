@@ -28,6 +28,13 @@ describe("Wörter eines Ziels", () => {
     expect(goalListMeta(goal({ family: null }), ZONE)).toBe("Ohne Disziplin · bis 31.08.2027")
   })
 
+  it("offen: seit dem Beginn, im Kopf mit „offen“, Zustand ohne Monate", () => {
+    const open = goal({ from: "2026-12-01", to: null, phase: { phase: "running", months: null } })
+    expect(goalListMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026")
+    expect(goalHeadMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026, offen")
+    expect(goalPhaseText(open, ZONE)).toBe("läuft · offen")
+  })
+
   it("Stand ohne Messung", () => {
     expect(goalListStand(goal())).toBe("Ergebnisziel ohne Messung")
     expect(goalListStand(goal({ kind: "process" }))).toBe("Prozessziel · 3 Einträge im Zeitraum")

@@ -20,9 +20,13 @@ import {
   setGoalOutcome,
   updateGoal,
 } from "./goals"
-import { goalPreview } from "./queries"
+import type { GoalCards, GoalMeasure, GoalScoring } from "./measure"
+import { goalPreview, goalSuggestions } from "./queries"
 import { previewLine } from "./stand-text"
-import { parseThreshold, SHOTS_MAX } from "./validation"
+import type { Suggestions } from "./suggest"
+import { parseShotThreshold, parseSpreadThreshold, parseThreshold, SHOTS_MAX } from "./validation"
+
+const MEASURES: readonly GoalMeasure[] = ["card", "series", "average", "shot", "spread"]
 
 // Ziele aus dem Browser: Sitzung, Tagebuch eingeschaltet, Kennungen der Form nach; die Regeln stehen in `goals.ts`.
 // Danach alles neu, auch Start (die Zeile zum Ziel).
@@ -97,47 +101,66 @@ export async function purgeGoalNowAction(goalId: string): Promise<ActionResult> 
   return done(await purgeGoalNow(db, g.userId, goalId))
 }
 
-/** der Satz unter dem Formular; bei unvollständiger Eingabe kein Satz (`text` null), ohne zu speichern */
+/**
+ * Satz und Vorschläge unter dem Formular, ohne zu speichern: die Vorschläge, sobald Disziplin, Messart, Wertung und
+ * Schusszahl stimmen; der Satz erst mit gültiger Messlatte und gültigem Zeitraum (sonst `text` null)
+ */
 export async function previewGoalAction(input: {
   familyId: number
   from: string
-  to: string
-  measure: "card" | "series" | "average"
+  /** null: offen */
+  to: string | null
+  measure: GoalMeasure
   threshold: string
-  scoring: "rings" | "decimal"
-  shots: number
-  cards: "all" | "training" | "competition"
-}): Promise<ActionResult<{ text: string | null }>> {
+  scoring: GoalScoring
+  /** null bei `shot` */
+  shots: number | null
+  cards: GoalCards
+}): Promise<ActionResult<{ text: string | null; suggestions: Suggestions | null }>> {
   const g = await guard()
   if ("error" in g) return g
-  const threshold =
-    typeof input?.threshold === "string" ? parseThreshold(input.threshold, input.scoring) : null
-  const valid =
+  const none = { success: true as const, data: { text: null, suggestions: null } }
+  const base =
     isRowId(input?.familyId) &&
-    dayInput.safeParse(input.from).success &&
-    dayInput.safeParse(input.to).success &&
-    input.from <= input.to &&
-    ["card", "series", "average"].includes(input.measure) &&
+    MEASURES.includes(input.measure) &&
     ["rings", "decimal"].includes(input.scoring) &&
     ["all", "training", "competition"].includes(input.cards) &&
-    Number.isInteger(input.shots) &&
-    input.shots >= 1 &&
-    input.shots <= SHOTS_MAX &&
-    threshold !== null
-  if (!valid) return { success: true, data: { text: null } }
-  const rule = {
-    measure: input.measure,
-    threshold: threshold as number,
-    scoring: input.scoring,
-    shots: input.shots,
-    cards: input.cards,
-    from: input.from,
-    to: input.to,
-  }
+    (input.measure === "shot" ||
+      (Number.isInteger(input.shots) && input.shots! >= 1 && input.shots! <= SHOTS_MAX))
+  if (!base) return none
+  const shots = input.measure === "shot" ? null : input.shots
+  const threshold =
+    typeof input.threshold !== "string"
+      ? null
+      : input.measure === "shot"
+        ? parseShotThreshold(input.threshold, input.scoring)
+        : input.measure === "spread"
+          ? parseSpreadThreshold(input.threshold)
+          : parseThreshold(input.threshold, input.scoring)
+  const period =
+    dayInput.safeParse(input.from).success &&
+    (input.to === null || (dayInput.safeParse(input.to).success && input.from <= input.to))
   try {
+    const suggestions = await goalSuggestions(
+      db,
+      g.userId,
+      input.familyId,
+      { measure: input.measure, scoring: input.scoring, shots },
+      g.timeZone
+    )
+    if (threshold === null || !period) return { success: true, data: { text: null, suggestions } }
+    const rule = {
+      measure: input.measure,
+      threshold,
+      scoring: input.scoring,
+      shots,
+      cards: input.cards,
+      from: input.from,
+      to: input.to,
+    }
     const stand = await goalPreview(db, g.userId, input.familyId, rule, g.timeZone)
-    return { success: true, data: { text: previewLine(rule, stand) } }
+    return { success: true, data: { text: previewLine(rule, stand), suggestions } }
   } catch {
-    return { success: true, data: { text: null } }
+    return none
   }
 }

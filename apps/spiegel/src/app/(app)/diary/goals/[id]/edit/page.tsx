@@ -26,6 +26,7 @@ export default async function EditGoalRoute({ params }: { params: Promise<{ id: 
       goal={goal}
       families={families}
       seasons={{ current: seasonOf(today), next: nextSeason(today) }}
+      today={today}
       timeZone={timeZone}
     />
   )

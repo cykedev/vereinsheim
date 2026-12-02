@@ -10,7 +10,12 @@ import {
   type MetricShot,
   type Scoring,
 } from "@vereinsheim/shot-core/metrics"
-import type { CardMark, CardProjection, ProjectedSeries } from "@vereinsheim/shot-core/projection"
+import type {
+  CardMark,
+  CardProjection,
+  ProjectedSeries,
+  ProjectedShotValues,
+} from "@vereinsheim/shot-core/projection"
 import { modalLength } from "@vereinsheim/shot-core/stats"
 import type { TargetId } from "@vereinsheim/shot-core/targets"
 import type { CardProvenance } from "@vereinsheim/shot-ui/detail"
@@ -27,6 +32,7 @@ import {
   familyCards,
   marksOfCards,
   seriesOfCards,
+  shotValuesOfCards,
   shotsOfCards,
   type OverviewCard,
 } from "@/lib/db/reads"
@@ -226,8 +232,10 @@ export interface GoalCard {
   shots: number
   rings: number | null
   decimal: number | null
-  /** null, solange die Projektion älter als Version 7 ist und noch nachgerechnet wird */
+  /** null, solange die Projektion älter als Version 7 ist und noch nachgerechnet wird; `sigmaMm` vor 9 null */
   series: ProjectedSeries[] | null
+  /** die Werte der Wertungsschüsse; null aus Summen und solange die Projektion älter als Version 9 ist */
+  shotValues: ProjectedShotValues | null
 }
 
 /**
@@ -250,10 +258,11 @@ export async function resultGoalCards(
     ),
     { timeZone: query.timeZone, familyOf: (card) => card.family?.slug ?? null }
   )
-  const series = await seriesOfCards(db, {
-    ownerId: query.ownerId,
-    ids: cards.map((card) => card.id),
-  })
+  const ids = cards.map((card) => card.id)
+  const [series, shotValues] = await Promise.all([
+    seriesOfCards(db, { ownerId: query.ownerId, ids }),
+    shotValuesOfCards(db, { ownerId: query.ownerId, ids }),
+  ])
   return cards.map((card) => ({
     id: card.id,
     day: eveningDay(card.startedAtMs, query.timeZone),
@@ -265,6 +274,7 @@ export async function resultGoalCards(
     rings: card.projection.values["result.rings"]?.value ?? null,
     decimal: card.projection.values["result.decimal"]?.value ?? null,
     series: series[card.id] ?? null,
+    shotValues: shotValues[card.id] ?? null,
   }))
 }
 

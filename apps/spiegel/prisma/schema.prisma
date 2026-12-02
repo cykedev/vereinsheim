@@ -676,6 +676,9 @@ model CardProjection {
   /// der Ringverlust nach Lage und Streuung (`ProjectedRingLoss`), nur wenn er für die ganze Scheibe feststeht; null
   /// sonst und vor Version 8
   ringLoss     Json?
+  /// wie viele Wertungsschüsse jeden Wert haben, je Wertung in Zehnteln (`ProjectedShotValues`); null aus Summen und
+  /// vor Version 9
+  shotValues   Json?
   computedAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([version])
@@ -770,40 +773,45 @@ model DiarySettings {
 }
 
 model DiaryEntry {
-  id            String                 @id @default(cuid())
-  userId        String
-  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String                 @id @default(cuid())
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   // der Abend wie in Spiegel (Tag der Anzeige-Zone, vor 4 Uhr der Vortag)
-  day           DateTime               @db.Date
-  kind          DiaryKind              @default(shooting)
+  day            DateTime               @db.Date
+  kind           DiaryKind              @default(shooting)
   // `Family.id`; Pflicht bei `shooting`, sonst frei
-  familyId      Int?
+  familyId       Int?
   // Vorhaben, die erste Zeile; Titel in der Liste
-  intention     String?
+  intention      String?
   // Notiz: was passiert ist, mehrzeilig
-  note          String?
+  note           String?
   // „Hat es geklappt?“, nur mit Vorhaben gefragt
-  outcome       DiaryOutcome?
+  outcome        DiaryOutcome?
   // „Ich habe gelernt, dass …“ ohne den Satzanfang
-  learned       String?
+  learned        String?
   // „Wie schaffe ich es, …?“ ohne den Satzanfang; der Faden
-  question      String?
+  question       String?
   // „Was hat gestört?“
-  disturbed     String?
+  disturbed      String?
   // Prognose: erwartetes Ergebnis in Ringen
-  expectedScore Decimal?               @db.Decimal(5, 1)
-  // die Übung des Abends; gemessen werden die Scheiben dieses Eintrags. Nach dem endgültigen Löschen der Übung null
-  exerciseId    String?
-  exercise      DiaryExercise?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  expectedScore  Decimal?               @db.Decimal(5, 1)
+  // die Übung des Abends aus der Zeit vor den Zielen; nur noch von der Migration gelesen, die Spalte geht mit dem
+  // Altbestand der Übungen (offener Punkt in der Roadmap von Spiegel)
+  exerciseId     String?
+  exercise       DiaryExercise?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  // Vorgabe des Abends: Scheiben ohne eigene Wahl und ohne Wahl davor gelten als mit diesem Ziel geübt
+  practiceGoalId String?
+  practiceGoal   DiaryGoal?             @relation(fields: [practiceGoalId], references: [id], onDelete: SetNull)
+  practices      DiaryCardPractice[]
   // Schlüssel der Übernahme (`treffsicher:<id>`): ein zweiter Lauf ersetzt statt zu verdoppeln
-  importKey     String?                @unique
+  importKey      String?                @unique
   // Papierkorb: 30 Tage, danach endgültig gelöscht; die Scheiben bleiben verknüpft
-  deletedAt     DateTime?              @db.Timestamptz(3)
-  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime               @updatedAt @db.Timestamptz(3)
-  cards         DiaryEntryCard[]
-  scales        DiaryScale[]
-  executions    DiarySeriesExecution[]
+  deletedAt      DateTime?              @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(3)
+  cards          DiaryEntryCard[]
+  scales         DiaryScale[]
+  executions     DiarySeriesExecution[]
 
   // Liste, Vorschläge
   @@index([userId, day])
@@ -811,6 +819,24 @@ model DiaryEntry {
   @@index([userId, familyId, day])
   // Abende einer Übung
   @@index([exerciseId])
+  // Abende mit einem Ziel als Vorgabe
+  @@index([practiceGoalId])
+}
+
+// „Geübt“ an einer Scheibe eines Eintrags: höchstens ein Ziel je Scheibe. Kein Fremdschlüssel auf die Scheibe
+// (ADR-033); gilt nur, solange die Scheibe zu dem Eintrag gehört, den die Zeile nennt
+model DiaryCardPractice {
+  cardId    String     @id
+  entryId   String
+  entry     DiaryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  // null: bewusst nichts geübt
+  goalId    String?
+  goal      DiaryGoal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([entryId])
+  @@index([goalId])
 }
 
 // eine Scheibe steckt höchstens in einem Eintrag. Gespeichert wird nur, was der Schütze tut: Anlegen und Dazunehmen
@@ -861,6 +887,10 @@ enum DiaryGoalMeasure {
   card
   series
   average
+  // jeder Schuss ab einem Wert
+  shot
+  // Streuung je Serie höchstens so viele mm
+  spread
 }
 
 // welche Scheiben ein Ziel zählt
@@ -879,33 +909,35 @@ enum DiaryGoalScoring {
 // ein Saisonziel: ein Satz in eigenen Worten, eine Disziplin, ein Zeitraum; ein Ergebnisziel kann eine Messung tragen.
 // Spiegel zeigt die Zahlen, „Hat es geklappt?“ beantwortet der Schütze
 model DiaryGoal {
-  id        String            @id @default(cuid())
-  userId    String
-  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String              @id @default(cuid())
+  userId           String
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   // `Family.id`; null ohne Disziplin (die Seite bietet „Disziplin festlegen“, gemessen wird nur mit Disziplin)
-  familyId  Int?
-  title     String
-  note      String?
-  kind      DiaryGoalKind
-  // Tage in der Anzeige-Zone, beide eingeschlossen
-  from      DateTime          @db.Date
-  to        DateTime          @db.Date
-  // Messung: alle vier gesetzt oder keines (nur bei `result`)
-  measure   DiaryGoalMeasure?
-  // in der Wertung des Ziels, Zehntel als eine Nachkommastelle
-  threshold Decimal?          @db.Decimal(6, 1)
-  scoring   DiaryGoalScoring?
-  // Schusszahl einer Scheibe (`card`, `average`) oder einer Serie (`series`), die zählt
-  shots     Int?
-  cards     DiaryGoalCards    @default(all)
+  familyId         Int?
+  title            String
+  note             String?
+  kind             DiaryGoalKind
+  // Tage in der Anzeige-Zone, beide eingeschlossen; `to` null heißt offen (ohne Ende)
+  from             DateTime            @db.Date
+  to               DateTime?           @db.Date
+  // Messung: `measure`, `threshold` und `scoring` gesetzt oder keines (nur bei `result`); `shots` dazu außer bei `shot`
+  measure          DiaryGoalMeasure?
+  // in der Wertung des Ziels, Zehntel als eine Nachkommastelle; je Schuss bei `shot`; bei `spread` in mm
+  threshold        Decimal?            @db.Decimal(6, 1)
+  scoring          DiaryGoalScoring?
+  // Schusszahl einer Scheibe (`card`, `average`) oder einer Serie (`series`, `spread`), die zählt
+  shots            Int?
+  cards            DiaryGoalCards      @default(all)
   // „Hat es geklappt?“
-  outcome   DiaryOutcome?
+  outcome          DiaryOutcome?
   // Schlüssel der Übernahme (`treffsicher:<id>`): ein zweiter Lauf ersetzt statt zu verdoppeln
-  importKey String?           @unique
+  importKey        String?             @unique
   // Papierkorb: 30 Tage, danach endgültig gelöscht
-  deletedAt DateTime?         @db.Timestamptz(3)
-  createdAt DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime          @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?           @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
+  practicedEntries DiaryEntry[]
+  practicedCards   DiaryCardPractice[]
 
   // Liste, Zeile auf Start
   @@index([userId, to])
@@ -943,6 +975,8 @@ enum DiaryExerciseKind {
 }
 
 // eine Übung: eine Messlatte für einen Abend, gewählt im Eintrag; Spiegel misst die Scheiben des Eintrags dagegen
+// Übungen aus der Zeit vor den Zielen: Altbestand, nur noch von der Migration `exercises_to_goals` gelesen. Die Tabelle
+// geht zeitnah nach dem Release (offener Punkt in der Roadmap von Spiegel)
 model DiaryExercise {
   id          String            @id @default(cuid())
   userId      String

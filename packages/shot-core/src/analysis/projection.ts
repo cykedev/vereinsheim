@@ -23,10 +23,11 @@ import {
 } from "../metrics"
 import type { TargetImage } from "../targets"
 import { byStart, cardShots, probeOnlyCard, shotCountOf } from "./card-shots"
-import { seriesCurve } from "./course"
+import { seriesCurve, seriesSigma } from "./course"
 import { pooledValue } from "./levels"
 import { cardValues, type CardValue, type PeriodCard, type VolumeBucket } from "./period"
 import { ringLossSplit } from "./position"
+import { valueNeed, valueTenths } from "./values"
 import {
   RECORD_EXCLUDING_FLAGS,
   USUAL_WINDOW_MS,
@@ -45,9 +46,10 @@ import {
  * (SF-15). 4: Zehner und Innenzehner je Serie, Folge ab 9, schwächster Schuss, Spanne der Serien. 5: Streuung der
  * Schusswerte (`sd`) der Kennzahlen, die sich über Schüsse mitteln. 6: Angaben ohne Einzelschüsse (Summen, Trefferlage
  * als Summe), die Grundlage (`detail`), nur Probe erst mit einem Schuss. 7: die Serien in beiden Wertungen (`series`).
- * 8: der Ringverlust nach Lage und Streuung (`ringLoss`).
+ * 8: der Ringverlust nach Lage und Streuung (`ringLoss`). 9: σ je Serie (`sigmaMm`) und die Werte der Schüsse
+ * (`shotValues`).
  */
-const PROJECTION_VERSION = 8
+const PROJECTION_VERSION = 9
 
 const CARD_METRICS = METRICS.filter((metric) => metric.scopes.includes("card"))
 const RESULT_RINGS = metricByKey("result.rings") as MetricDefinition
@@ -102,6 +104,11 @@ export interface CardProjection {
    * Projektionen vor Version 8, bis `refreshProjections` sie nachrechnet
    */
   ringLoss?: ProjectedRingLoss | null
+  /**
+   * wie viele Wertungsschüsse jeden Wert haben (wie am Ausdruck, wie `shareAtLeast`), in Zehnteln; fehlt aus Summen und
+   * vor Version 9
+   */
+  shotValues?: ProjectedShotValues
 }
 
 /**
@@ -121,6 +128,8 @@ export interface ProjectedSeries {
   shots: number
   rings: number | null
   decimal: number | null
+  /** σ der Serie in mm (P5, wie unter der Scheibe), roh; null aus Summen oder unter drei Schuss mit Lage, fehlt vor 9 */
+  sigmaMm?: number | null
 }
 
 /** eine Scheibe, wie sie die Übersichten aus der Datenbank lesen: ihre Merkmale und die Projektion, ohne Schüsse */
@@ -231,6 +240,7 @@ export function cardProjection(
     detail: cardDetail(card),
     series: projectedSeries(card),
     ringLoss: target ? projectedRingLoss(counted, target) : null,
+    ...(card.shots.length ? { shotValues: projectedShotValues(card) } : {}),
   }
 }
 
@@ -256,11 +266,13 @@ function projectedSeries(card: PeriodCard): ProjectedSeries[] {
     const decimal = new Map(
       seriesCurve(shown, "decimal").map((point) => [point.series, point.total])
     )
+    const sigma = new Map(seriesSigma(shown).map((item) => [item.series, item.sigmaMm]))
     return rings.map((point) => ({
       series: point.series,
       shots: point.shots,
       rings: point.total,
       decimal: decimal.get(point.series) ?? null,
+      sigmaMm: sigma.get(point.series) ?? null,
     }))
   }
   return [...(card.sums?.series ?? [])]
@@ -270,7 +282,46 @@ function projectedSeries(card: PeriodCard): ProjectedSeries[] {
       shots: sum.shots,
       rings: sum.rings,
       decimal: sum.decimalTenths === null ? null : sum.decimalTenths / 10,
+      sigmaMm: null,
     }))
+}
+
+/** je Wertung die Werte der Wertungsschüsse in Zehnteln (Ring 9 = 90) mit ihrer Zahl, dünn besetzt und aufsteigend */
+export interface ProjectedShotValues {
+  rings: [tenths: number, count: number][]
+  decimal: [tenths: number, count: number][]
+}
+
+const MATCH_KINDS = ["match"] as const
+
+/** die Werte der Wertungsschüsse wie `shareAtLeast` sie zählt: wie am Ausdruck, mit Wert in der Wertung */
+function projectedShotValues(card: PeriodCard): ProjectedShotValues | undefined {
+  if (!card.shots.length) return undefined
+  const shown = asOnPrintout(card.shots)
+  const count = (scoring: Scoring): [number, number][] => {
+    const tally = new Map<number, number>()
+    for (const shot of selectShots(shown, { kinds: MATCH_KINDS, need: valueNeed(scoring) })) {
+      const tenths = valueTenths(shot, scoring)
+      tally.set(tenths, (tally.get(tenths) ?? 0) + 1)
+    }
+    return [...tally].sort((a, b) => a[0] - b[0])
+  }
+  return { rings: count("rings"), decimal: count("decimal") }
+}
+
+/** wie viele Wertungsschüsse in der Wertung mindestens `tenths` haben, aus der Projektion (gleich `shareAtLeast`) */
+export function projectedShotsAtLeast(
+  values: ProjectedShotValues,
+  scoring: Scoring,
+  tenths: number
+): { n: number; count: number } {
+  let n = 0
+  let count = 0
+  for (const [value, k] of values[scoring]) {
+    n += k
+    if (value >= tenths) count += k
+  }
+  return { n, count }
 }
 
 /** eine Scheibe mit Schüssen als Eingabe der Übersichten: ihre Merkmale und ihre Projektion (Tests) */

@@ -53,7 +53,7 @@ export async function diaryExport(db: Db, userId: string): Promise<unknown> {
       kind: goal.kind,
       familyId: goal.familyId,
       from: dayOfDate(goal.from),
-      to: dayOfDate(goal.to),
+      to: goal.to === null ? null : dayOfDate(goal.to),
       measure: goal.measure,
       threshold: goal.threshold === null ? null : Number(goal.threshold),
       scoring: goal.scoring,

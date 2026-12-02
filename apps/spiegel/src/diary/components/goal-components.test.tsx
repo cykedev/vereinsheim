@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 
 const { GoalList } = await import("./GoalList")
 const { GoalScreen } = await import("./GoalScreen")
-const { GoalForm } = await import("./GoalForm")
+const { GoalForm, SuggestionChips } = await import("./GoalForm")
 const { DiaryHeader } = await import("./DiaryList")
 
 const ZONE = "Europe/Berlin"
@@ -34,6 +34,7 @@ const point = (day: string, value: number): GoalPoint => ({
   hit: value >= 355,
 })
 const stand = (extra: Partial<GoalStand> = {}): GoalStand => ({
+  unit: "card",
   counted: 3,
   hits: 2,
   recent: { counted: 3, hits: 2 },
@@ -41,7 +42,7 @@ const stand = (extra: Partial<GoalStand> = {}): GoalStand => ({
   mean: null,
   points: [point("2026-10-01", 350), point("2026-10-20", 362), point("2026-10-21", 356)],
   cards: 3,
-  left: { noValue: 0, otherShots: 0, noSeries: 0 },
+  left: { noValue: 0, otherShots: 0, noSeries: 0, noPosition: 0, noShots: 0 },
   ...extra,
 })
 const summary = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
@@ -136,7 +137,12 @@ describe("Seite eines Ziels", () => {
 
   it("Grundlage, wenn Scheiben nicht zählen", () => {
     const html = page(
-      view({ stand: stand({ cards: 5, left: { noValue: 2, otherShots: 0, noSeries: 0 } }) })
+      view({
+        stand: stand({
+          cards: 5,
+          left: { noValue: 2, otherShots: 0, noSeries: 0, noPosition: 0, noShots: 0 },
+        }),
+      })
     )
     expect(html).toContain("über 5 Scheiben · 2 ohne Ergebnis zählen nicht")
   })
@@ -166,16 +172,33 @@ describe("Formular eines Ziels", () => {
     current: { from: "2026-09-01", to: "2027-08-31", label: "Saison 26/27" },
     next: { from: "2027-09-01", to: "2028-08-31", label: "Saison 27/28" },
   }
-  const form = (goal: Parameters<typeof GoalForm>[0]["goal"]) =>
+  const form = (
+    goal: Parameters<typeof GoalForm>[0]["goal"],
+    entry: Parameters<typeof GoalForm>[0]["entry"] = null
+  ) =>
     renderToStaticMarkup(
       createElement(GoalForm, {
         goalId: goal ? "g1" : null,
         goal,
         families,
         seasons,
+        today: "2026-10-28",
         timeZone: ZONE,
+        entry,
       })
     )
+  const measured = (
+    measure: NonNullable<Parameters<typeof GoalForm>[0]["goal"]>["measure"],
+    to: string | null = "2027-08-31"
+  ) =>
+    form({
+      title: "Ziel",
+      kind: "result",
+      familyId: 1,
+      from: "2026-09-01",
+      to,
+      measure,
+    })
 
   it("neu: Saison und Disziplin vorbelegt, Messung an, Wertung und Schusszahl als eine Zeile", () => {
     const html = form(null)
@@ -211,5 +234,75 @@ describe("Formular eines Ziels", () => {
     })
     expect(html).toContain("Messen geht erst mit einer Disziplin.")
     expect(html).toMatch(/role="switch" aria-checked="false"[^>]*disabled/)
+  })
+
+  it("fünf Messarten; „mm“ und der Satz zur Streuung nur bei Streuung, keine Schusszahl bei Jeder Schuss", () => {
+    const card = measured({
+      measure: "card",
+      threshold: 355,
+      scoring: "rings",
+      shots: 40,
+      cards: "all",
+    })
+    for (const label of ["Scheibe", "Serie", "Schnitt", "Jeder Schuss", "Streuung je Serie"])
+      expect(card).toContain(`>${label}<`)
+    expect(card).not.toContain("data-goal-spread-hint")
+    expect(card).toContain('value="355"')
+    const spread = measured({
+      measure: "spread",
+      threshold: 9.5,
+      scoring: "decimal",
+      shots: 10,
+      cards: "all",
+    })
+    expect(spread).toContain("Streuung höchstens")
+    expect(spread).toContain("mm · je Serie zu 10 Schuss")
+    expect(spread).toContain("data-goal-spread-hint")
+    expect(spread).toContain('value="9,5"')
+    const shot = measured({
+      measure: "shot",
+      threshold: 9,
+      scoring: "rings",
+      shots: null,
+      cards: "all",
+    })
+    expect(shot).toContain("Ab welchem Wert je Schuss?")
+    expect(shot).not.toContain("auf 40 Schuss")
+    expect(shot).not.toContain("data-goal-shots")
+  })
+
+  it("offen: „Seit“ mit dem Beginn und der Satz dazu; aus einem Eintrag offen seit seinem Abend, zurück zum Eintrag", () => {
+    const open = measured(
+      { measure: "card", threshold: 355, scoring: "rings", shots: 40, cards: "all" },
+      null
+    )
+    expect(open).toMatch(/aria-checked="true"[^>]*>Offen</)
+    expect(open).toContain("data-goal-since")
+    expect(open).toContain('value="2026-09-01"')
+    expect(open).toContain("Ohne Ende, für etwas, das du länger übst.")
+    const fromEntry = form(null, { id: "e1", cardId: "c1", day: "2026-10-20", familyId: 1 })
+    expect(fromEntry).toContain('value="2026-10-20"')
+    expect(fromEntry).toContain('href="/diary/e1"')
+    expect(fromEntry).toContain(">Eintrag<")
+  })
+
+  it("Vorschläge: drei Chips mit Werten, der gewählte gedrückt; zu wenige ein Satz; ohne Antwort nichts", () => {
+    const chips = (suggestions: Parameters<typeof SuggestionChips>[0]["suggestions"], value = "") =>
+      renderToStaticMarkup(
+        createElement(SuggestionChips, {
+          suggestions,
+          measure: "spread",
+          scoring: "rings",
+          value,
+          onPick: () => {},
+        })
+      )
+    const html = chips({ n: 121, unit: "series", usual: 11.5, quarter: 10.4, tenth: 9.4 }, "10,4")
+    expect(html).toContain("Vorschlag aus 121 Serien der letzten 180 Tage")
+    expect(html).toContain("üblich 11,5 mm")
+    expect(html).toMatch(/aria-pressed="true"[^>]*>bestes Viertel 10,4 mm</)
+    expect(html).toContain("bestes Zehntel 9,4 mm")
+    expect(chips(null)).toContain("Für einen Vorschlag sind es noch zu wenige Scheiben.")
+    expect(chips(undefined)).toBe("")
   })
 })

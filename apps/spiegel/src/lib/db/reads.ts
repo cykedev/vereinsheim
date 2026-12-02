@@ -13,6 +13,7 @@ import {
   type ProjectedCard,
   type ProjectedRingLoss,
   type ProjectedSeries,
+  type ProjectedShotValues,
 } from "@vereinsheim/shot-core/projection"
 import type { CardProvenance } from "@vereinsheim/shot-ui/detail"
 import type { NamedPeriod } from "@vereinsheim/shot-ui/period/calendar"
@@ -539,7 +540,35 @@ export async function seriesOfCards(
     select: { cardId: true, series: true },
   })
   return Object.fromEntries(
-    rows.map((row) => [row.cardId, (row.series as unknown as ProjectedSeries[] | null) ?? null])
+    rows.map((row) => {
+      const series = (row.series as unknown as ProjectedSeries[] | null) ?? null
+      // vor Version 9 fehlt σ je Serie: null, bis `refreshProjections` die Zeile nachrechnet
+      return [
+        row.cardId,
+        series?.map((item) => ({ ...item, sigmaMm: item.sigmaMm ?? null })) ?? null,
+      ]
+    })
+  )
+}
+
+/**
+ * Die Werte der Wertungsschüsse aus der Projektion, nur eigene, sichtbare Scheiben (für die Ziele des Tagebuchs über
+ * `results-read`); null aus Summen und vor Version 9
+ */
+export async function shotValuesOfCards(
+  db: Db,
+  query: { ownerId: string; ids: readonly string[] }
+): Promise<Record<string, ProjectedShotValues | null>> {
+  if (!query.ids.length) return {}
+  const rows = await db.cardProjection.findMany({
+    where: { cardId: { in: [...query.ids] }, card: { ownerId: query.ownerId, ...VISIBLE_CARD } },
+    select: { cardId: true, shotValues: true },
+  })
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.cardId,
+      (row.shotValues as unknown as ProjectedShotValues | null) ?? null,
+    ])
   )
 }
 

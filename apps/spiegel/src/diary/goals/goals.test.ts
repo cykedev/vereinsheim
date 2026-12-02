@@ -17,7 +17,14 @@ import {
   setGoalOutcome,
   updateGoal,
 } from "./goals"
-import { goalForEdit, goalFormFamilies, goalList, goalView, startGoals } from "./queries"
+import {
+  goalForEdit,
+  goalFormFamilies,
+  goalList,
+  goalSuggestions,
+  goalView,
+  startGoals,
+} from "./queries"
 import { GOAL_ERRORS } from "./texts"
 import type { GoalInput } from "./validation"
 
@@ -234,6 +241,71 @@ describe("Ziele lesen", () => {
     const lines = await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)
     expect(lines.get(familySlug)?.id).toBe(series)
     expect(await startGoals(db, site.ownerId, [], ZONE, NOW)).toEqual(new Map())
+  })
+
+  it("offen: läuft ohne Ende, zählt bis heute, steht unter „Laufend“ nach denen mit Ende", async () => {
+    const open = await created({
+      title: "Jeder Schuss ab 9",
+      from: "2026-10-01",
+      to: null,
+      measure: { measure: "shot", threshold: "9", scoring: "rings", shots: null, cards: "all" },
+    })
+    try {
+      const list = await goalList(db, site.ownerId, ZONE, NOW)
+      expect(list.running.at(-1)?.id).toBe(open)
+      const summary = list.running.at(-1)!
+      expect(summary).toMatchObject({ to: null, phase: { phase: "running", months: null } })
+      // Scheiben aus Summen haben keine Werte der Schüsse
+      expect(summary.stand).toMatchObject({ unit: "shot", counted: 0, cards: 4 })
+      expect(summary.stand?.left.noShots).toBe(4)
+      const view = await goalView(db, site.ownerId, open, ZONE, NOW)
+      expect(view?.progressHref).toContain("range=2026-10-01..2026-10-28")
+      expect(await goalForEdit(db, site.ownerId, open)).toMatchObject({ to: null })
+    } finally {
+      await db.diaryGoal.delete({ where: { id: open } })
+    }
+  })
+
+  it("Start: ein Ziel mit Ende vor einem später angelegten offenen; ohne eines mit Ende das offene", async () => {
+    const open = await created({
+      title: "Serien offen",
+      from: "2026-10-01",
+      to: null,
+      measure: { measure: "series", threshold: "88", scoring: "rings", shots: 10, cards: "all" },
+    })
+    try {
+      expect(
+        (await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)).get(familySlug)?.id
+      ).toBe(series)
+      await db.diaryGoal.updateMany({
+        where: { id: { in: [measured, series] } },
+        data: { deletedAt: new Date(NOW) },
+      })
+      expect(
+        (await startGoals(db, site.ownerId, [familySlug], ZONE, NOW)).get(familySlug)?.id
+      ).toBe(open)
+    } finally {
+      await db.diaryGoal.updateMany({
+        where: { id: { in: [measured, series] } },
+        data: { deletedAt: null },
+      })
+      await db.diaryGoal.delete({ where: { id: open } })
+    }
+  })
+
+  it("Vorschläge über die letzten 180 Tage: 16 Serien zu 10 Schuss", async () => {
+    const rule = { measure: "series", scoring: "rings", shots: 10 } as const
+    expect(await goalSuggestions(db, site.ownerId, site.familyId, rule, ZONE, NOW)).toEqual({
+      n: 16,
+      unit: "series",
+      usual: 90,
+      quarter: 90,
+      tenth: 90,
+    })
+    // ein halbes Jahr später liegen die Scheiben außerhalb
+    expect(
+      await goalSuggestions(db, site.ownerId, site.familyId, rule, ZONE, NOW + 200 * DAY)
+    ).toBeNull()
   })
 
   it("Vorgaben des Formulars: Wertung und Schusszahl der Disziplin", async () => {

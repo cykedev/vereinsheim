@@ -10,6 +10,7 @@ import { getErrorMessage, getFieldError } from "@vereinsheim/lib/forms/fieldErro
 import { useNavigationConfirm } from "@vereinsheim/lib/hooks/useNavigationConfirm"
 import { useUnsavedChangesGuard } from "@vereinsheim/lib/hooks/useUnsavedChangesGuard"
 import { cn } from "@vereinsheim/lib/utils"
+import { formatValue } from "@vereinsheim/shot-ui/format"
 import { PAGE_SINGLE } from "@vereinsheim/shot-ui/layout/columns"
 import { DecisionDialog } from "@vereinsheim/ui/design2/decision-dialog"
 import { Page } from "@vereinsheim/ui/design2/page"
@@ -23,6 +24,7 @@ import { dateText } from "../goals/labels"
 import type { GoalCards, GoalMeasure, GoalScoring } from "../goals/measure"
 import type { FamilyDefaults } from "../goals/queries"
 import type { Season } from "../goals/season"
+import type { Suggestions } from "../goals/suggest"
 import { GOAL_FORM_TEXTS as T, GOAL_TEXTS } from "../goals/texts"
 import type { GoalData } from "../goals/validation"
 import { ERRORS } from "../texts"
@@ -30,7 +32,23 @@ import { ERRORS } from "../texts"
 import { FieldText, StickySaveBar } from "./FormParts"
 import { BOX, CHIP, FIELD, LABEL } from "./styles"
 
-type Period = "current" | "next" | "free"
+type Period = "current" | "next" | "free" | "open"
+
+/** aus dem Blatt einer Scheibe: Eintrag und Scheibe; das neue Ziel gehört danach zu dieser Scheibe */
+export interface GoalFormEntry {
+  id: string
+  cardId: string | null
+  /** der Abend des Eintrags, Beginn eines offenen Ziels */
+  day: string
+  familyId: number | null
+}
+
+/** Serie und Streuung zählen Serien, sonst Scheiben: daraus folgt die Schusszahl */
+const perSeries = (measure: GoalMeasure) => measure === "series" || measure === "spread"
+
+/** wie die Messlatte im Feld steht: ganze Ringe ohne Stelle, Zehntel und mm mit einer */
+const thresholdDecimals = (measure: GoalMeasure, scoring: GoalScoring) =>
+  measure === "spread" || scoring === "decimal" ? 1 : 0
 
 interface FormState {
   title: string
@@ -47,20 +65,26 @@ interface FormState {
   cards: GoalCards
 }
 
-/** der Anfangszustand: ein bestehendes Ziel, sonst die laufende Saison, die erste Disziplin, Messung an */
+/**
+ * der Anfangszustand: ein bestehendes Ziel; aus einem Eintrag offen seit seinem Abend mit seiner Disziplin; sonst die
+ * laufende Saison und die erste Disziplin, Messung an
+ */
 function initialState(
   goal: GoalData | null,
   families: readonly FamilyDefaults[],
-  seasons: { current: Season; next: Season }
+  seasons: { current: Season; next: Season },
+  entry: GoalFormEntry | null
 ): FormState {
-  const first = families[0]
+  const fromEntry =
+    entry?.familyId != null ? families.find((f) => f.family.id === entry.familyId) : undefined
+  const first = fromEntry ?? families[0]
   if (!goal)
     return {
       title: "",
       kind: "result",
       familyId: first?.family.id ?? null,
-      period: "current",
-      from: seasons.current.from,
+      period: entry ? "open" : "current",
+      from: entry ? entry.day : seasons.current.from,
       to: seasons.current.to,
       measured: Boolean(first),
       measure: "card",
@@ -71,11 +95,13 @@ function initialState(
     }
   const defaults = families.find((f) => f.family.id === goal.familyId) ?? first
   const period: Period =
-    goal.from === seasons.current.from && goal.to === seasons.current.to
-      ? "current"
-      : goal.from === seasons.next.from && goal.to === seasons.next.to
-        ? "next"
-        : "free"
+    goal.to === null
+      ? "open"
+      : goal.from === seasons.current.from && goal.to === seasons.current.to
+        ? "current"
+        : goal.from === seasons.next.from && goal.to === seasons.next.to
+          ? "next"
+          : "free"
   const m = goal.measure
   return {
     title: goal.title,
@@ -83,59 +109,124 @@ function initialState(
     familyId: goal.familyId,
     period,
     from: goal.from,
-    to: goal.to,
+    to: goal.to ?? seasons.current.to,
     measured: m !== null,
     measure: m?.measure ?? "card",
-    threshold: m ? String(m.threshold).replace(".", ",") : "",
+    threshold: m ? formatValue(m.threshold, thresholdDecimals(m.measure, m.scoring)) : "",
     scoring: m?.scoring ?? defaults?.scoring ?? "decimal",
-    shots: String(m?.shots ?? defaults?.shots ?? 40),
+    shots: String(
+      m?.shots ??
+        (m && perSeries(m.measure) ? defaults?.seriesShots : defaults?.shots) ??
+        (m && perSeries(m.measure) ? 10 : 40)
+    ),
     cards: m?.cards ?? "all",
   }
 }
 
 /**
+ * Vorschläge für die Messlatte als drei Chips; ein Tipp übernimmt den Wert ins Feld. `undefined`: noch keine Antwort
+ * (nichts), `null`: zu wenige Werte (ein Satz).
+ */
+export function SuggestionChips({
+  suggestions,
+  measure,
+  scoring,
+  value,
+  onPick,
+}: {
+  suggestions: Suggestions | null | undefined
+  measure: GoalMeasure
+  scoring: GoalScoring
+  value: string
+  onPick: (threshold: string) => void
+}) {
+  if (suggestions === undefined) return null
+  if (suggestions === null)
+    return (
+      <p data-goal-suggestions className="text-[13px] text-muted-foreground">
+        {T.tooFew}
+      </p>
+    )
+  const decimals = thresholdDecimals(measure, scoring)
+  return (
+    <div data-goal-suggestions className="grid gap-1.5">
+      <span className="text-[13px] text-muted-foreground tabular-nums">
+        {T.suggestFrom(suggestions.n, suggestions.unit)}
+      </span>
+      <div className="flex flex-wrap gap-2">
+        {(["usual", "quarter", "tenth"] as const).map((key) => {
+          const text = formatValue(suggestions[key], decimals)
+          return (
+            <button
+              key={key}
+              type="button"
+              data-goal-suggestion={key}
+              aria-pressed={value === text}
+              onClick={() => onPick(text)}
+              className={cn(CHIP, "tabular-nums")}
+            >
+              {`${T[key]} ${text}${measure === "spread" ? ` ${T.mm}` : ""}`}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
  * „Neues Ziel“ und „Ziel ändern“: die Fragen in der Reihenfolge, in der man denkt (was, welche Disziplin, wann, ob
- * Spiegel mitzählt). Wertung und Schusszahl sind vorbelegt und stehen als eine Zeile mit „Ändern“. Darunter steht,
- * was die Messung mit den Scheiben im Zeitraum ergäbe. Gesteuert (conventions §9), Speichern klebt unten.
+ * Spiegel mitzählt). Wertung und Schusszahl sind vorbelegt und stehen als eine Zeile mit „Ändern“. Unter der Messlatte
+ * stehen Vorschläge aus den letzten 180 Tagen, darunter, was die Messung mit den Scheiben im Zeitraum ergäbe.
+ * Gesteuert (conventions §9), Speichern klebt unten. Aus dem Blatt einer Scheibe (`entry`) geht es danach zurück in
+ * den Eintrag.
  */
 export function GoalForm({
   goalId,
   goal,
   families,
   seasons,
+  today,
   timeZone,
+  entry = null,
 }: {
   goalId: string | null
   goal: GoalData | null
   families: readonly FamilyDefaults[]
   seasons: { current: Season; next: Season }
+  /** der Abend von heute: Beginn eines offenen Ziels, wenn nichts anderes gilt */
+  today: string
   timeZone: string
+  entry?: GoalFormEntry | null
 }) {
   const router = useRouter()
   const id = useId()
-  const [start] = useState(() => initialState(goal, families, seasons))
+  const [start] = useState(() => initialState(goal, families, seasons, entry))
   const [form, setForm] = useState(start)
   const [details, setDetails] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
+  // undefined: noch keine Antwort; null: zu wenige Werte
+  const [suggestions, setSuggestions] = useState<Suggestions | null | undefined>(undefined)
   const [result, setResult] = useState<ActionResult<unknown> | null>(null)
   const [pending, startTransition] = useTransition()
   const dirty = JSON.stringify(form) !== JSON.stringify(start)
   useUnsavedChangesGuard({ enabled: dirty && !pending })
   const leave = useNavigationConfirm({ isDirty: dirty && !pending })
-  const back = goalId ? `/diary/goals/${goalId}` : "/diary/goals"
+  const back = goalId ? `/diary/goals/${goalId}` : entry ? `/diary/${entry.id}` : "/diary/goals"
   const defaultsOf = (familyId: number | null) =>
     families.find((f) => f.family.id === familyId) ?? null
   const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }))
   const canMeasure = form.kind === "result" && form.familyId !== null
   const measuring = canMeasure && form.measured
   const shots = Number(form.shots)
+  const open = form.period === "open"
 
   // ein Toast der vorigen Seite läge über der klebenden Leiste (conventions §9)
   useEffect(() => {
     toast.dismiss()
   }, [])
 
-  // die Vorschau 300 ms nach der letzten Änderung, nur mit vollständiger Messung
+  // Vorschläge und Vorschau 300 ms nach der letzten Änderung, nur mit Messung und Disziplin
   useEffect(() => {
     if (!measuring || form.familyId === null) return
     const familyId = form.familyId
@@ -146,16 +237,21 @@ export function GoalForm({
         const answer = await previewGoalAction({
           familyId,
           from: form.from,
-          to: form.to,
+          to: open ? null : form.to,
           measure: form.measure,
           threshold: form.threshold,
           scoring: form.scoring,
-          shots,
+          shots: form.measure === "shot" ? null : shots,
           cards: form.cards,
         })
-        if (current) setPreview("success" in answer ? (answer.data?.text ?? null) : null)
+        if (!current) return
+        setPreview("success" in answer ? (answer.data?.text ?? null) : null)
+        setSuggestions("success" in answer ? (answer.data?.suggestions ?? null) : null)
       } catch {
-        if (current) setPreview(null)
+        if (current) {
+          setPreview(null)
+          setSuggestions(null)
+        }
       }
     }, 300)
     return () => {
@@ -167,6 +263,7 @@ export function GoalForm({
     form.familyId,
     form.from,
     form.to,
+    open,
     form.measure,
     form.threshold,
     form.scoring,
@@ -180,25 +277,30 @@ export function GoalForm({
       familyId,
       // ohne geöffnetes „Ändern“ folgen Wertung und Schusszahl der Disziplin
       ...(d && !details
-        ? { scoring: d.scoring, shots: String(form.measure === "series" ? d.seriesShots : d.shots) }
+        ? { scoring: d.scoring, shots: String(perSeries(form.measure) ? d.seriesShots : d.shots) }
         : {}),
     })
   }
   const chooseMeasure = (measure: GoalMeasure) => {
     const d = defaultsOf(form.familyId)
-    const wasSeries = form.measure === "series"
+    // die Messlatte bedeutet je Art etwas anderes; nur Scheibe und Schnitt teilen sie
+    const same = [form.measure, measure].every((m) => m === "card" || m === "average")
+    setSuggestions(undefined)
     set({
       measure,
-      ...(d && wasSeries !== (measure === "series")
-        ? { shots: String(measure === "series" ? d.seriesShots : d.shots) }
+      ...(same ? {} : { threshold: "" }),
+      ...(d && perSeries(form.measure) !== perSeries(measure)
+        ? { shots: String(perSeries(measure) ? d.seriesShots : d.shots) }
         : {}),
     })
   }
   const choosePeriod = (period: Period) => {
     if (period === "current") set({ period, from: seasons.current.from, to: seasons.current.to })
     else if (period === "next") set({ period, from: seasons.next.from, to: seasons.next.to })
+    else if (period === "open") set({ period, from: goal?.from ?? entry?.day ?? today })
     else set({ period })
   }
+  const decimals = thresholdDecimals(form.measure, form.scoring)
 
   const submit = () =>
     startTransition(async () => {
@@ -207,13 +309,13 @@ export function GoalForm({
         kind: form.kind,
         familyId: form.familyId,
         from: form.from,
-        to: form.to,
+        to: open ? null : form.to,
         measure: measuring
           ? {
               measure: form.measure,
               threshold: form.threshold,
               scoring: form.scoring,
-              shots: Number.isInteger(shots) ? shots : 0,
+              shots: form.measure === "shot" ? null : Number.isInteger(shots) ? shots : 0,
               cards: form.cards,
             }
           : null,
@@ -225,6 +327,10 @@ export function GoalForm({
         return
       }
       toast.success(goalId ? T.saved : T.created)
+      if (!goalId && entry) {
+        router.replace(`/diary/${entry.id}`)
+        return
+      }
       const target = goalId ?? (answer as { data?: { id: string } }).data?.id ?? null
       router.replace(target ? `/diary/goals/${target}` : "/diary/goals")
     })
@@ -255,7 +361,7 @@ export function GoalForm({
           className="inline-flex items-center gap-1.5 justify-self-start text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ArrowLeft aria-hidden className="size-4" />
-          {goalId && goal ? goal.title : GOAL_TEXTS.back}
+          {goalId && goal ? goal.title : entry ? T.backEntry : GOAL_TEXTS.back}
         </Link>
         <h1 className="font-display text-[1.7rem] leading-tight font-bold tracking-tight">
           {goalId ? T.titleEdit : T.titleNew}
@@ -315,13 +421,28 @@ export function GoalForm({
                 { value: "current", label: seasons.current.label },
                 { value: "next", label: seasons.next.label },
                 { value: "free", label: T.free },
+                { value: "open", label: T.open },
               ]}
               value={form.period}
               onChange={choosePeriod}
               wrap
               className="justify-self-start"
             />
-            {form.period === "free" ? (
+            {open ? (
+              <div className="grid gap-1.5">
+                <label className="grid gap-1 justify-self-start text-[13px] font-semibold">
+                  {T.since}
+                  <input
+                    type="date"
+                    data-goal-since
+                    value={form.from}
+                    onChange={(event) => set({ from: event.target.value })}
+                    className={FIELD}
+                  />
+                </label>
+                <p className="text-[13px] text-muted-foreground">{T.openHint}</p>
+              </div>
+            ) : form.period === "free" ? (
               <div className="flex flex-wrap gap-3">
                 {(["from", "to"] as const).map((key) => (
                   <label key={key} className="grid gap-1 text-[13px] font-semibold">
@@ -385,29 +506,57 @@ export function GoalForm({
                       { value: "card", label: T.card },
                       { value: "series", label: T.series },
                       { value: "average", label: T.average },
+                      { value: "shot", label: T.shot },
+                      { value: "spread", label: T.spread },
                     ]}
                     value={form.measure}
                     onChange={chooseMeasure}
+                    wrap
                     className="justify-self-start"
                   />
+                  {form.measure === "spread" && (
+                    <p data-goal-spread-hint className="text-[13px] text-muted-foreground">
+                      {T.spreadHint}
+                    </p>
+                  )}
                 </div>
                 <div className="grid gap-1.5">
                   <label htmlFor={`${id}-threshold`} className={LABEL}>
-                    {T.threshold}
+                    {form.measure === "shot"
+                      ? T.thresholdShot
+                      : form.measure === "spread"
+                        ? T.thresholdSpread
+                        : T.threshold}
                   </label>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <input
                       id={`${id}-threshold`}
                       data-goal-threshold
-                      inputMode={form.scoring === "decimal" ? "decimal" : "numeric"}
+                      inputMode={decimals ? "decimal" : "numeric"}
                       value={form.threshold}
-                      placeholder={form.scoring === "decimal" ? "365,5" : "355"}
+                      placeholder={
+                        form.measure === "spread"
+                          ? "10,0"
+                          : form.measure === "shot"
+                            ? decimals
+                              ? "9,5"
+                              : "9"
+                            : decimals
+                              ? "365,5"
+                              : "355"
+                      }
                       aria-invalid={error("threshold") ? true : undefined}
                       onChange={(event) => set({ threshold: event.target.value })}
                       className={cn(FIELD, "w-0 max-w-28 grow tabular-nums")}
                     />
                     <span className="text-[13px] text-muted-foreground">
-                      {`${form.scoring === "decimal" ? T.inTenths : T.inRings} · ${T.onShots(Number.isInteger(shots) ? shots : 0)}`}
+                      {form.measure === "spread"
+                        ? `${T.mm} · ${T.perSeries(Number.isInteger(shots) ? shots : 0)}`
+                        : form.measure === "shot"
+                          ? decimals
+                            ? T.inTenths
+                            : T.inRings
+                          : `${decimals ? T.inTenths : T.inRings} · ${T.onShots(Number.isInteger(shots) ? shots : 0)}`}
                     </span>
                     {!details && (
                       <button
@@ -420,34 +569,49 @@ export function GoalForm({
                     )}
                   </div>
                   <FieldText message={error("threshold")} />
+                  <SuggestionChips
+                    suggestions={suggestions}
+                    measure={form.measure}
+                    scoring={form.scoring}
+                    value={form.threshold}
+                    onPick={(threshold) => set({ threshold })}
+                  />
                 </div>
                 {details && (
                   <div data-goal-details className="grid gap-3 rounded-xl bg-surface-2 p-3">
-                    <div className="grid gap-1.5">
-                      <span className={LABEL}>{T.scoring}</span>
-                      <Segmented
-                        label={T.scoring}
-                        options={[
-                          { value: "rings", label: T.rings },
-                          { value: "decimal", label: T.tenths },
-                        ]}
-                        value={form.scoring}
-                        onChange={(scoring) => set({ scoring })}
-                        className="justify-self-start"
-                      />
-                    </div>
-                    <label className="grid gap-1.5">
-                      <span className={LABEL}>
-                        {form.measure === "series" ? T.shotsPerSeries : T.shotsPerCard}
-                      </span>
-                      <input
-                        inputMode="numeric"
-                        value={form.shots}
-                        aria-invalid={error("shots") ? true : undefined}
-                        onChange={(event) => set({ shots: event.target.value })}
-                        className={cn(FIELD, "w-0 max-w-20 grow tabular-nums")}
-                      />
-                    </label>
+                    {form.measure !== "spread" && (
+                      <div className="grid gap-1.5">
+                        <span className={LABEL}>{T.scoring}</span>
+                        <Segmented
+                          label={T.scoring}
+                          options={[
+                            { value: "rings", label: T.rings },
+                            { value: "decimal", label: T.tenths },
+                          ]}
+                          value={form.scoring}
+                          onChange={(scoring) => {
+                            setSuggestions(undefined)
+                            set({ scoring })
+                          }}
+                          className="justify-self-start"
+                        />
+                      </div>
+                    )}
+                    {form.measure !== "shot" && (
+                      <label className="grid gap-1.5">
+                        <span className={LABEL}>
+                          {perSeries(form.measure) ? T.shotsPerSeries : T.shotsPerCard}
+                        </span>
+                        <input
+                          data-goal-shots
+                          inputMode="numeric"
+                          value={form.shots}
+                          aria-invalid={error("shots") ? true : undefined}
+                          onChange={(event) => set({ shots: event.target.value })}
+                          className={cn(FIELD, "w-0 max-w-20 grow tabular-nums")}
+                        />
+                      </label>
+                    )}
                     <FieldText message={error("shots")} />
                   </div>
                 )}

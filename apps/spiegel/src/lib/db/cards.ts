@@ -906,6 +906,9 @@ export async function saveProjection(
     ringLoss: projection.ringLoss
       ? (projection.ringLoss as unknown as Prisma.InputJsonObject)
       : Prisma.DbNull,
+    shotValues: projection.shotValues
+      ? (projection.shotValues as unknown as Prisma.InputJsonObject)
+      : Prisma.DbNull,
     computedAt: new Date(),
   }
   await tx.cardProjection.upsert({

@@ -17,6 +17,7 @@ const card = (day: number, rings: number | null, extra: Partial<GoalCard> = {}):
   rings,
   decimal: rings === null ? null : rings + 9.5,
   series: [],
+  shotValues: null,
   ...extra,
 })
 
@@ -57,7 +58,13 @@ describe("measureGoal: Scheibe ab X", () => {
   it("nennt, was nicht zählt; Einschießen, Scheiben, die nicht zählen, und Scheiben außerhalb des Zeitraums gar nicht", () => {
     const stand = measureGoal(rule(), cards)
     expect(stand.cards).toBe(7)
-    expect(stand.left).toEqual({ noValue: 1, otherShots: 1, noSeries: 0 })
+    expect(stand.left).toEqual({
+      noValue: 1,
+      otherShots: 1,
+      noSeries: 0,
+      noPosition: 0,
+      noShots: 0,
+    })
   })
 
   it("nur Training oder nur Wettkampf", () => {
@@ -108,7 +115,13 @@ describe("measureGoal: Serie ab X", () => {
       [1, 93],
     ])
     expect(stand.hits).toBe(3)
-    expect(stand.left).toEqual({ noValue: 0, otherShots: 0, noSeries: 2 })
+    expect(stand.left).toEqual({
+      noValue: 0,
+      otherShots: 0,
+      noSeries: 2,
+      noPosition: 0,
+      noShots: 0,
+    })
   })
 
   it("eine Scheibe, deren Serien alle nicht passen, steht in der Grundlage", () => {
@@ -118,7 +131,13 @@ describe("measureGoal: Serie ab X", () => {
     ]
     const stand = measureGoal(rule({ measure: "series", threshold: 92, shots: 10 }), cards)
     expect(stand.counted).toBe(0)
-    expect(stand.left).toEqual({ noValue: 1, otherShots: 1, noSeries: 0 })
+    expect(stand.left).toEqual({
+      noValue: 1,
+      otherShots: 1,
+      noSeries: 0,
+      noPosition: 0,
+      noShots: 0,
+    })
   })
 })
 
@@ -139,5 +158,118 @@ describe("measureGoal: Schnitt ab X", () => {
     expect(stand.mean).toBeNull()
     expect(stand.best).toBeNull()
     expect(stand.recent).toEqual({ counted: 0, hits: 0 })
+  })
+})
+
+describe("measureGoal: offener Zeitraum", () => {
+  it("zählt ab dem Beginn ohne Ende", () => {
+    const stand = measureGoal(rule({ to: null }), [
+      card(2, 360),
+      card(32, 361, { day: "2026-11-01" }),
+    ])
+    expect(stand.counted).toBe(2)
+    expect(measureGoal(rule({ from: "2026-10-03", to: null }), [card(2, 360)]).cards).toBe(0)
+  })
+})
+
+describe("measureGoal: jeder Schuss ab X", () => {
+  const values = (rings: [number, number][], decimal: [number, number][] = []) => ({
+    rings,
+    decimal,
+  })
+  const shotRule = (extra: Partial<GoalRule> = {}) =>
+    rule({ measure: "shot", threshold: 9, shots: null, ...extra })
+  const cards = [
+    // 10 Schuss: 6 ab Ring 9
+    card(2, 90, {
+      shotValues: values(
+        [
+          [80, 4],
+          [90, 5],
+          [100, 1],
+        ],
+        [
+          [89, 4],
+          [90, 3],
+          [104, 3],
+        ]
+      ),
+    }),
+    // 10 Schuss: alle ab 9
+    card(3, 95, {
+      shotValues: values(
+        [
+          [90, 5],
+          [100, 5],
+        ],
+        [[95, 10]]
+      ),
+    }),
+    // aus Summen: keine Werte der Schüsse
+    card(4, 93),
+  ]
+
+  it("zählt Schüsse über alle Scheiben, egal mit welcher Schusszahl", () => {
+    const stand = measureGoal(shotRule(), cards)
+    expect(stand).toMatchObject({ unit: "shot", counted: 20, hits: 16, cards: 3 })
+    expect(stand.left).toMatchObject({ noShots: 1 })
+  })
+
+  it("trifft in Zehnteln genau ab der Schwelle (9,0 trifft 90, nicht 89)", () => {
+    expect(measureGoal(shotRule({ scoring: "decimal" }), cards).hits).toBe(16)
+    expect(measureGoal(shotRule({ scoring: "decimal", threshold: 9.5 }), cards).hits).toBe(13)
+  })
+
+  it("ein Punkt je Scheibe mit dem Anteil in Prozent, ohne Treffer; das Beste ist der höchste Anteil", () => {
+    const stand = measureGoal(shotRule(), cards)
+    expect(stand.points.map((p) => [p.value, p.count, p.n, p.hit])).toEqual([
+      [60, 6, 10, null],
+      [100, 10, 10, null],
+    ])
+    expect(stand.best?.value).toBe(100)
+    expect(stand.mean).toBe(80)
+  })
+
+  it("die letzten zehn Scheiben zählen ihre Schüsse", () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      card(i + 1, 90, { shotValues: values(i < 2 ? [[80, 10]] : [[90, 10]]) })
+    )
+    expect(measureGoal(shotRule(), many).recent).toEqual({ counted: 100, hits: 100 })
+  })
+})
+
+describe("measureGoal: Streuung je Serie bis X mm", () => {
+  const series = (sigmas: (number | null)[], shots = 10) =>
+    sigmas.map((sigmaMm, i) => ({ series: i + 1, shots, rings: 90, decimal: 95, sigmaMm }))
+  const spreadRule = (extra: Partial<GoalRule> = {}) =>
+    rule({ measure: "spread", threshold: 10, shots: 10, ...extra })
+
+  it("trifft auf zwei Stellen gerundet, wie unter der Scheibe", () => {
+    const stand = measureGoal(spreadRule(), [
+      card(2, 360, { series: series([9.994, 10.006, 8.5]) }),
+    ])
+    expect(stand).toMatchObject({ unit: "series", counted: 3, hits: 2 })
+    expect(stand.points.map((p) => [p.value, p.hit])).toEqual([
+      [9.99, true],
+      [10.01, false],
+      [8.5, true],
+    ])
+    expect(stand.best?.value).toBe(8.5)
+  })
+
+  it("nennt Scheiben ohne Lage, mit anderer Schusszahl und ohne Serien", () => {
+    const stand = measureGoal(spreadRule(), [
+      card(2, 360, { series: series([null, null]) }),
+      card(3, 360, { series: series([9, 9], 5) }),
+      card(4, 360, { series: null }),
+    ])
+    expect(stand.counted).toBe(0)
+    expect(stand.left).toEqual({
+      noValue: 0,
+      otherShots: 1,
+      noSeries: 1,
+      noPosition: 1,
+      noShots: 0,
+    })
   })
 })

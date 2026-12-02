@@ -127,7 +127,7 @@ describe("upsertImportedGoal", () => {
       measure: null,
     })
     expect(row.from.toISOString().slice(0, 10)).toBe("2026-09-01")
-    expect(row.to.toISOString().slice(0, 10)).toBe("2026-09-30")
+    expect(row.to?.toISOString().slice(0, 10)).toBe("2026-09-30")
   })
 
   it("ein Schlüssel eines anderen Kontos ist ein Fehler", async () => {
