@@ -8,7 +8,9 @@ import { createPrismaClient } from "@/lib/db"
 import { generateSeason, type GeneratedCard } from "../../../test/generate"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 
+import { cardShotChoices } from "../excluded-shots/queries"
 import { shotFingerprint, writeRevision, writeShotExclusion, type ShotInput } from "./cards"
+import { lockCard } from "./purge"
 
 const db = createPrismaClient()
 let site: TestSite
@@ -66,6 +68,7 @@ const readCard = (cardId: string) =>
     where: { id: cardId },
     select: {
       excludedShots: true,
+      standScoring: true,
       endedAt: true,
       startedAt: true,
       flags: true,
@@ -214,5 +217,89 @@ describe("writeShotExclusion", () => {
     const after = await readCard(cardId)
     expect(after.flags).toContain("unvollstaendig")
     expect(after.currentRevision?._count.shots).toBe(39)
+  })
+
+  it("die Wertung am Stand gilt für die übrigen Wertungsschüsse", async () => {
+    const base = cardWhere(2700, competition)
+    let match = 0
+    // 22 Wertungsschüsse in Zehnteln, 18 in ganzen Ringen
+    const input = {
+      ...base,
+      shots: base.shots.map((shot) =>
+        shot.stellung === 0 ? shot : { ...shot, displayMode: match++ < 22 ? 1 : 2 }
+      ),
+    }
+    const { cardId } = await writeRevision(db, input)
+    expect((await readCard(cardId)).standScoring).toBe("decimal")
+    const firstFive = input.shots.filter((shot) => shot.stellung !== 0).slice(0, 5)
+    await writeShotExclusion(db, {
+      cardId,
+      ownerId: site.ownerId,
+      out: firstFive.map(shotFingerprint),
+    })
+    expect((await readCard(cardId)).standScoring).toBe("rings")
+  })
+
+  it("neben Wertung zählen nur die Wertungsschüsse; eine herausgenommene Probe bleibt draußen", async () => {
+    const base = cardWhere(2800, competition)
+    // die ersten fünf als Probe vor der Wertung
+    const input = {
+      ...base,
+      shots: base.shots.map((shot, i) => (i < 5 ? { ...shot, stellung: 0, series: null } : shot)),
+    }
+    const { cardId } = await writeRevision(db, input)
+    const probe = input.shots.filter((shot) => shot.stellung === 0).map(shotFingerprint)
+    const match = input.shots.filter((shot) => shot.stellung !== 0).map(shotFingerprint)
+    expect(probe.length).toBeGreaterThan(0)
+    const call = (out: string[]) => writeShotExclusion(db, { cardId, ownerId: site.ownerId, out })
+
+    // die Seite zeigt keine Probe: alle Wertungsschüsse heraus lässt nichts übrig
+    expect(await call(match)).toEqual({ kind: "noneLeft" })
+    // eine Probe ist nicht wählbar
+    expect(await call([probe[0]])).toEqual({ kind: "unknownShot" })
+
+    // eine schon herausgenommene Probe bleibt draußen, wenn ein Wertungsschuss dazukommt
+    await db.card.update({ where: { id: cardId }, data: { excludedShots: [probe[0]] } })
+    expect(await call([match[0]])).toMatchObject({ kind: "saved", out: 1, back: 0 })
+    const card = await readCard(cardId)
+    expect(card.excludedShots).toEqual([probe[0], match[0]].sort())
+    expect(card.currentRevision?._count.shots).toBe(input.shots.length - 2)
+  })
+
+  it("wartet auf die Sperre der Scheibe und liest danach", async () => {
+    const input = withForeign(cardWhere(2900, probeOnly))
+    const { cardId } = await writeRevision(db, input)
+    const out = input.shots.slice(-2).map(shotFingerprint).sort()
+
+    let call: Promise<unknown> | undefined
+    await db.$transaction(async (tx) => {
+      await lockCard(tx, cardId)
+      call = writeShotExclusion(db, { cardId, ownerId: site.ownerId, out })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      // derselbe Wunsch kam unter der Sperre schon an
+      await tx.card.update({ where: { id: cardId }, data: { excludedShots: out } })
+    })
+    expect(await call).toEqual({ kind: "unchanged" })
+    expect((await readCard(cardId)).currentRevision?.number).toBe(1)
+  })
+})
+
+describe("cardShotChoices", () => {
+  it("nur für den Besitzer und nur an sichtbaren, gemessenen Scheiben", async () => {
+    const seasonCards = season(3000).slice(0, 5)
+    expect(seasonCards).toHaveLength(5)
+    const ids = []
+    for (const card of seasonCards) ids.push((await writeRevision(db, card)).cardId)
+    const [own, trash, pending, manual, pdf] = ids
+    await db.card.update({ where: { id: trash }, data: { deletedAt: new Date() } })
+    await db.card.update({ where: { id: pending }, data: { ownerPending: true } })
+    await db.card.update({ where: { id: manual }, data: { origin: "manual", sourceId: null } })
+    await db.card.update({ where: { id: pdf }, data: { origin: "pdf", sourceId: null } })
+    const choices = (cardId: string, ownerId = site.ownerId) =>
+      cardShotChoices(db, { cardId, ownerId })
+
+    expect((await choices(own))?.length).toBeGreaterThan(0)
+    expect(await choices(own, "jemand-anderes")).toBeNull()
+    for (const cardId of [trash, pending, manual, pdf]) expect(await choices(cardId)).toBeNull()
   })
 })

@@ -5,6 +5,7 @@ import { db } from "@/lib/db"
 import { writeShotExclusion } from "@/lib/db/cards"
 import type { ActionResult } from "@/lib/types"
 
+import { excludedFromRaw } from "./raw"
 import { SHOTS_TEXTS } from "./texts"
 
 // Schüsse herausnehmen (SF-12): nur eigene, sichtbare, gemessene Scheiben, auch für Admins. Danach rechnet die Seite über
@@ -31,7 +32,9 @@ export async function setExcludedShots(
     if (!ownerId) return { error: SHOTS_TEXTS.reload }
     if (!isCardIdInput(cardId)) return { error: SHOTS_TEXTS.missing }
     if (!isFingerprintList(fingerprints)) return { error: SHOTS_TEXTS.changed }
-    const result = await writeShotExclusion(db, { cardId, ownerId, out: fingerprints })
+    // der Rohstand vor der Sperre gelesen; kam inzwischen ein neuer Stand, lehnt `writeShotExclusion` ab
+    const raw = await excludedFromRaw(db, { cardId, ownerId })
+    const result = await writeShotExclusion(db, { cardId, ownerId, out: fingerprints, raw })
     switch (result.kind) {
       case "saved":
         return { success: true, data: { out: result.out, back: result.back } }

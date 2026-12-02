@@ -74,6 +74,14 @@ describe("shiftedSpan", () => {
     expect(shiftedSpan(short, shots.slice(0, 40), shots)).toEqual(span)
   })
 
+  it("ein Schuss mit falscher Uhr verschiebt nichts, wie beim Adapter (SF-30)", () => {
+    const jumped = [shot(0, 0, Date.UTC(2009, 0, 1, 12)), ...shots]
+    // der Adapter rechnet den Beginn ohne den Sprung der Uhr
+    const next = shiftedSpan(span, jumped, shots)
+    expect(next).toEqual(span)
+    expect(shiftedSpan(span, shots, jumped)).toEqual(span)
+  })
+
   it("ohne Zeiten bleibt die Spanne", () => {
     const timeless = shots.map((s) => ({ ...s, firedAtMs: null }))
     expect(shiftedSpan(span, timeless, timeless.slice(0, 40))).toEqual(span)

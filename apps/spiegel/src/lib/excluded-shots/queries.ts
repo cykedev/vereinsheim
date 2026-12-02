@@ -2,15 +2,17 @@
 
 import type { Db } from "@/lib/db"
 
-import { shotFromRow, type ShotInput } from "../db/cards"
+import { latestShotRows, shotFromRow } from "../db/cards"
 import { VISIBLE_CARD } from "../db/visible"
 
+import { excludedFromRaw } from "./raw"
 import { shotChoices, type ShotChoice } from "./rules"
 
 /**
- * Die Schüsse für das Blatt „Schüsse herausnehmen“ (SF-12): die der aktuellen Revision und die herausgenommenen (je
- * Fingerabdruck die jüngste Zeile, aus einer früheren Revision). Nur für den Besitzer und nur an gemessenen Scheiben
- * der Anlage; sonst null (eingetragene ändert man im Formular, Scheiben vom Ausdruck haben keine eigenen Schüsse).
+ * Die Schüsse für das Blatt „Schüsse herausnehmen“ (SF-12): die der aktuellen Revision und die herausgenommenen, wie
+ * `writeShotExclusion` sie kennt (aus dem Rohstand, sonst die jüngste gespeicherte Zeile). Nur für den Besitzer und nur
+ * an gemessenen Scheiben der Anlage; sonst null (eingetragene ändert man im Formular, Scheiben vom Ausdruck haben keine
+ * eigenen Schüsse).
  */
 export async function cardShotChoices(
   db: Db,
@@ -27,14 +29,7 @@ export async function cardShotChoices(
       orderBy: { seq: "asc" },
     })
   ).map(shotFromRow)
-  const out = new Map<string, ShotInput>()
-  if (card.excludedShots.length) {
-    const rows = await db.shot.findMany({
-      where: { cardId, fingerprint: { in: card.excludedShots } },
-      orderBy: { id: "desc" },
-    })
-    for (const row of rows)
-      if (!out.has(row.fingerprint)) out.set(row.fingerprint, shotFromRow(row))
-  }
-  return shotChoices(current, [...out.values()])
+  const raw = await excludedFromRaw(db, { cardId, ownerId })
+  const out = raw ? raw.shots : [...(await latestShotRows(db, cardId, card.excludedShots)).values()]
+  return shotChoices(current, out)
 }
