@@ -302,3 +302,6 @@ und mitzunehmen:
   darunter“).
 - Eine Scheibe nimmt man aus der Messung des Abends heraus, indem man sie aus dem Eintrag löst, dazu „nichts geübt“ je
   Scheibe; ein eigenes Anhaken gibt es nicht.
+- „Beim Üben“ sagt, wie viele geübte Scheiben nicht zählen (Einschießen, „zählt nicht“, andere Art): Im Eintrag tragen
+  auch sie den Chip, gezählt werden sie nicht (gesehen am 2. Dezember 2026 an einem Abend mit drei Scheiben „zählt
+  nicht“).
