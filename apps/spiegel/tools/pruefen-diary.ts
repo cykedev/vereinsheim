@@ -1049,10 +1049,10 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
       await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )
     check(
-      // eine Zeile mit der Zahl je Serie, für Screenreader „Serie 1“ statt „S1“; unter fünf Scheiben fehlt sie
-      "Geübt: „Woran es hängt“ zählt je Serie in einer Zeile, wie oft sie die Messlatte schafft",
+      // eine Zeile mit der Zahl je Serie, für Screenreader „Serie 1“ statt „S1“; unter fünf Scheiben oder ohne Serie darüber fehlt sie
+      "Geübt: „Woran es hängt“ zählt je Serie in einer Zeile, wie oft sie über der Messlatte lag",
       await page.ev<boolean>(
-        `(() => { const line = $("[data-goal-detail-counts]"); if (!line) return /Ab fünf Scheiben steht hier/.test(txt($("[data-goal-detail]"))); return /^Wie oft jede Serie [\\d,]+ mm schafft: S1Serie 1 \\d+/.test(txt(line)) && /von \\d+\\.$/.test(txt(line)) && !$("[data-goal-detail] table") })()`
+        `(() => { const line = $("[data-goal-detail-counts]"); if (!line) return /Ab fünf Scheiben steht hier|unter der Messlatte|auf der Messlatte/.test(txt($("[data-goal-detail]"))); return /^Serien über [\\d,]+ mm in \\d+ Scheiben?: S1Serie 1 \\d+/.test(txt(line)) && /\\d\\.$/.test(txt(line)) && !$("[data-goal-detail] table") })()`
       ),
       await page.ev<string>(`txt($("[data-goal-detail]"))`)
     )

@@ -138,7 +138,7 @@ export function GoalCardTable({
                   {footer.label}
                 </th>
                 {footer.cells.map((cell, i) => (
-                  <td key={i} className={`${CELL} text-center font-semibold text-warning`}>
+                  <td key={i} className={`${CELL} text-center font-semibold`}>
                     {cell}
                   </td>
                 ))}

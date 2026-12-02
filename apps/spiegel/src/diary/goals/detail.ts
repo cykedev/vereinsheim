@@ -52,6 +52,8 @@ export type GoalDetail =
       longest: { run: number; day: string } | null
       /** je Serie, wie viele Schüsse die Messlatte schaffen; nur Scheiben mit Reihenfolge der Schüsse */
       positions: SeriesPosition[]
+      /** so viele Scheiben zählen in `positions` */
+      cards: number
       standout: number | null
     }
   | {
@@ -247,10 +249,12 @@ export function goalDetail(
     // je Scheibe und Position der Anteil der Schüsse ab der Messlatte, aus der Folge der Schüsse
     const entries: [number, boolean][] = []
     const shares = new Map<number, number[]>()
+    let withSequence = 0
     for (const card of usual) {
       const sequence = card.sequence?.[rule.scoring]
       const total = card.series!.reduce((s, series) => s + series.shots, 0)
       if (!sequence || sequence.length !== total) continue
+      withSequence++
       let at = 0
       for (const series of card.series!) {
         const values = sequence.slice(at, at + series.shots)
@@ -268,6 +272,7 @@ export function goalDetail(
       misses: perCard.length ? medianOf(perCard) : null,
       longest,
       positions: positionsOf(entries),
+      cards: withSequence,
       standout: standoutByCards(shares),
     }
   }

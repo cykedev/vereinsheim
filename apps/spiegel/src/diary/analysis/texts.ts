@@ -224,9 +224,9 @@ export const ANALYSIS_HELP = {
   goalDetail: {
     title: "Woran es hängt",
     what: "Hier siehst du, wie weit du vom Ziel entfernt bist und welche Serie es dir schwer macht.",
-    read: "Die große Zahl sagt, wie viel meist fehlt. „Meist“ heißt: die Hälfte deiner Scheiben oder Serien liegt näher dran, die andere Hälfte weiter weg. Bei einem Ziel für die ganze Scheibe stehen darunter die Scheiben unter dem Ziel, die neueste zuerst: was gefehlt hat und jede Serie gegen ihr Soll, gold heißt geschafft. Das Soll ist das Ziel geteilt durch die Zahl der Serien, für 340 auf vier Serien also 85. Die letzte Zeile zählt je Serie, wie oft sie es geschafft hat. Bei den anderen Arten steht in einer Zeile, wie oft jede Serie die Messlatte geschafft hat.",
+    read: "Die große Zahl sagt, wie viel meist fehlt. „Meist“ heißt: die Hälfte deiner Scheiben oder Serien liegt näher dran, die andere Hälfte weiter weg. Bei einem Ziel für die ganze Scheibe stehen darunter die Scheiben unter dem Ziel, die neueste zuerst: was gefehlt hat und jede Serie gegen ihr Soll, gold heißt geschafft. Das Soll ist das Ziel geteilt durch die Zahl der Serien, für 340 auf vier Serien also 85. Die letzte Zeile zählt je Serie, wie oft sie unter dem Soll blieb. Bei den anderen Arten steht in einer Zeile, wie oft jede Serie danebenlag.",
     caution:
-      "Eine Serie nennt Spiegel nur, wenn sie klar öfter danebenliegt als die übrigen, also kaum durch Zufall. Sonst steht „Noch fällt keine Serie klar heraus“, auch wenn die Zahlen etwas verschieden sind.",
+      "„Klar öfter“ schreibt Spiegel nur, wenn eine Serie so viel öfter danebenliegt, dass es kaum Zufall sein kann. Liegt sie nur etwas öfter daneben, steht dabei, dass das noch Zufall sein kann.",
     minimum:
       "Die Seite sagt etwas ab 5 Scheiben. Ob eine Serie eines Ziels für die ganze Scheibe heraussticht, sagt sie ab 5 Scheiben unter dem Ziel. Ohne die Schüsse in ihrer Reihenfolge fehlen bei „Jeder Schuss“ die Serien.",
   },

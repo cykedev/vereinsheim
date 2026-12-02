@@ -8,22 +8,21 @@ import { DiaryHelp } from "./DiaryHelp"
 import { GoalCardTable } from "./GoalCardTable"
 import { BOX } from "./styles"
 
-/** „Wie oft jede Serie 87 schafft: S1 9 · S2 10 · S3 4 · S4 8 von 23“, die Zahlen in Gold */
+/** „Serien unter 87 in 23 Scheiben: S1 14 · S2 13 · S3 19 · S4 15.“ */
 function Counts({ counts }: { counts: DetailCounts }) {
   return (
     <p data-goal-detail-counts className="text-sm text-foreground-2 tabular-nums">
-      {counts.title}{" "}
+      {counts.subject}:{" "}
       {counts.items.map((item, i) => (
         <span key={item.label} className="whitespace-nowrap">
           {i > 0 && " · "}
           <span aria-hidden>{item.label}</span>
           <span className="sr-only">Serie {item.label.slice(1)}</span>{" "}
-          {/* Schrift in `warning`: das Zeichen `gold` hat für Text zu wenig Kontrast */}
-          <span className="font-semibold text-warning">{item.hits}</span>
+          <span className="font-semibold text-foreground">{item.misses}</span>
           {item.of !== null && ` von ${item.of}`}
         </span>
       ))}
-      {counts.of !== null && ` von ${counts.of}`}.
+      .
     </p>
   )
 }

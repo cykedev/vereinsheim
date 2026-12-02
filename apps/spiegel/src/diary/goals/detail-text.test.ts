@@ -6,6 +6,7 @@ import type { GoalDetail } from "./detail"
 import {
   closerView,
   detailView,
+  leaderOf,
   missedTable,
   NO_STANDOUT,
   practiceView,
@@ -37,12 +38,23 @@ const texts = (view: DetailView) => [
   view.big?.value ?? "",
   view.big?.caption ?? "",
   ...view.lines,
-  view.counts?.title ?? "",
+  view.counts?.subject ?? "",
   view.after ?? "",
 ]
 
 const positions = (...list: [number, number][]) =>
   list.map(([hits, counted], i) => ({ series: i + 1, hits, counted }))
+
+describe("leaderOf", () => {
+  it("die Serie, die als einzige am häufigsten danebenliegt, nach Anteil", () => {
+    expect(leaderOf(positions([9, 11], [9, 11], [6, 11], [5, 11]))).toBe(4)
+    // 2 von 3 daneben schlägt 3 von 6
+    expect(leaderOf(positions([3, 6], [1, 3]))).toBe(2)
+    expect(leaderOf(positions([3, 6], [1, 2]))).toBeNull()
+    expect(leaderOf(positions([6, 6], [3, 3]))).toBeNull()
+    expect(leaderOf([])).toBeNull()
+  })
+})
 
 describe("detailView", () => {
   const card = (extra: Partial<Extract<GoalDetail, { measure: "card" }>> = {}): GoalDetail => ({
@@ -57,19 +69,27 @@ describe("detailView", () => {
   })
   const r340 = rule({ threshold: 340 })
 
-  it("Scheibe: was meist fehlt, wie viele darunter, das Soll je Serie, ob eine heraussticht", () => {
+  it("Scheibe: was meist fehlt, wie viele darunter, das Soll je Serie, welche Serie am häufigsten fehlt", () => {
     const view = detailView(r340, card(), day)
-    expect(view.big).toEqual({ value: "5 Ringe", caption: "fehlen einer Scheibe unter 340 meist" })
+    expect(view.big).toEqual({
+      value: "5 Ringe",
+      caption: "fehlen meist, wenn eine Scheibe unter 340 bleibt",
+    })
     expect(view.lines).toEqual(["11 von 66 Scheiben unter 340. Für 340 braucht jede Serie 85."])
     // die Serien stehen bei der Scheibe in der Tabelle der verfehlten, nicht als Zeile
     expect(view.counts).toBeNull()
-    expect(view.after).toBe(NO_STANDOUT)
+    expect(view.after).toBe(
+      "Am häufigsten bleibt Serie 4 unter 85. Bei 11 Scheiben kann das noch Zufall sein."
+    )
     expect(detailView(r340, card({ standout: 4 }), day).after).toBe(
       "Serie 4 bleibt klar öfter unter 85 als die übrigen."
     )
+    expect(detailView(r340, card({ positions: positions([8, 11], [8, 11]) }), day).after).toBe(
+      NO_STANDOUT
+    )
   })
 
-  it("Scheibe: unter fünf verfehlten sagt die Seite, ab wann sie eine Serie nennt", () => {
+  it("Scheibe: bei zwei verfehlten heißt es, dass das noch Zufall sein kann", () => {
     const view = detailView(
       r340,
       card({
@@ -82,7 +102,7 @@ describe("detailView", () => {
     )
     expect(view.big?.value).toBe("2 bis 3 Ringe")
     expect(view.after).toBe(
-      "Ab fünf Scheiben unter 340 sagt die Seite, ob eine Serie klar heraussticht. Bisher 2."
+      "Am häufigsten bleibt Serie 2 unter 85. Bei 2 Scheiben kann das noch Zufall sein."
     )
   })
 
@@ -111,7 +131,7 @@ describe("detailView", () => {
     )
   })
 
-  it("Serie: was meist fehlt und wie oft jede Serie die Messlatte schafft", () => {
+  it("Serie: was meist fehlt und wie oft jede Serie darunter blieb, in wie vielen Scheiben", () => {
     const view = detailView(
       rule({ measure: "series", threshold: 87, shots: 10 }),
       {
@@ -122,38 +142,58 @@ describe("detailView", () => {
       },
       day
     )
-    expect(view.big).toEqual({ value: "2 Ringe", caption: "fehlen einer Serie unter 87 meist" })
+    expect(view.big).toEqual({
+      value: "2 Ringe",
+      caption: "fehlen meist, wenn eine Serie unter 87 bleibt",
+    })
     expect(view.counts).toEqual({
-      title: "Wie oft jede Serie 87 schafft:",
+      subject: "Serien unter 87 in 23 Scheiben",
       items: [
-        { label: "S1", hits: 9, of: null },
-        { label: "S2", hits: 10, of: null },
-        { label: "S3", hits: 4, of: null },
-        { label: "S4", hits: 8, of: null },
+        { label: "S1", misses: 14, of: null },
+        { label: "S2", misses: 13, of: null },
+        { label: "S3", misses: 19, of: null },
+        { label: "S4", misses: 15, of: null },
       ],
-      of: 23,
     })
     expect(view.after).toBe("Serie 3 bleibt klar öfter unter 87 als die übrigen.")
   })
 
-  it("Serie: jede erreicht, Positionen verschieden oft gezählt tragen je ihr „von“", () => {
-    const view = detailView(
-      rule({ measure: "series", threshold: 87, shots: 10 }),
+  it("Serie: jede erreicht ohne Zeile; verschieden oft gezählt trägt jede ihr „von“", () => {
+    const seriesRule = rule({ measure: "series", threshold: 87, shots: 10 })
+    const all = detailView(
+      seriesRule,
       { measure: "series", shortfall: null, positions: positions([6, 6], [3, 3]), standout: null },
       day
     )
-    expect(view.big).toBeNull()
-    expect(view.lines).toEqual(["Bisher hat jede Serie 87 erreicht."])
-    expect(view.counts).toMatchObject({
-      items: [
-        { label: "S1", hits: 6, of: 6 },
-        { label: "S2", hits: 3, of: 3 },
-      ],
-      of: null,
+    expect(all).toEqual({
+      big: null,
+      lines: ["Bisher hat jede Serie 87 erreicht."],
+      counts: null,
+      after: null,
     })
+    const uneven = detailView(
+      seriesRule,
+      {
+        measure: "series",
+        shortfall: { value: 1, basis: 4 },
+        positions: positions([3, 6], [2, 3]),
+        standout: null,
+      },
+      day
+    )
+    expect(uneven.counts).toEqual({
+      subject: "Serien unter 87",
+      items: [
+        { label: "S1", misses: 3, of: 6 },
+        { label: "S2", misses: 1, of: 3 },
+      ],
+    })
+    expect(uneven.after).toBe(
+      "Am häufigsten bleibt Serie 1 unter 87. Bei 6 Scheiben kann das noch Zufall sein."
+    )
   })
 
-  it("Jeder Schuss: was meist darunter liegt, längste Folge mit Tag, je Serie", () => {
+  it("Jeder Schuss: was meist darunter liegt, längste Folge mit Tag, Schüsse darunter je Serie", () => {
     const shotRule = rule({ measure: "shot", threshold: 8, shots: null })
     const view = detailView(
       shotRule,
@@ -161,25 +201,44 @@ describe("detailView", () => {
         measure: "shot",
         misses: 4,
         longest: { run: 27, day: "2026-11-06" },
-        positions: positions([153, 180], [154, 180]),
+        positions: positions([153, 180], [150, 180]),
+        cards: 18,
         standout: null,
       },
       day
     )
-    expect(view.big).toEqual({ value: "4 Schüsse", caption: "unter 8 auf einer Scheibe meist" })
-    expect(view.lines).toEqual(["Längste Folge ab 8: 27 Schüsse am 06.11."])
-    expect(view.counts).toMatchObject({
-      title: "Wie oft ein Schuss 8 schafft, je Serie:",
-      items: [
-        { label: "S1", hits: 153 },
-        { label: "S2", hits: 154 },
-      ],
-      of: 180,
+    expect(view.big).toEqual({
+      value: "4 Schüsse",
+      caption: "liegen auf einer Scheibe meist unter 8",
     })
-    expect(view.after).toBe(NO_STANDOUT)
+    expect(view.lines).toEqual(["Am längsten ohne Schuss unter 8: 27 Schüsse in Folge am 06.11."])
+    expect(view.counts).toEqual({
+      subject: "Schüsse unter 8 in 18 Scheiben",
+      items: [
+        { label: "S1", misses: 27, of: null },
+        { label: "S2", misses: 30, of: null },
+      ],
+    })
+    expect(view.after).toBe(
+      "Am häufigsten liegen Schüsse in Serie 2 unter 8. Bei 18 Scheiben kann das noch Zufall sein."
+    )
+    expect(
+      detailView(
+        shotRule,
+        {
+          measure: "shot",
+          misses: 4,
+          longest: null,
+          positions: positions([153, 180], [150, 180]),
+          cards: 18,
+          standout: 2,
+        },
+        day
+      ).after
+    ).toBe("In Serie 2 liegen klar öfter Schüsse unter 8 als in den übrigen.")
     const half = detailView(
       shotRule,
-      { measure: "shot", misses: 2.5, longest: null, positions: [], standout: null },
+      { measure: "shot", misses: 2.5, longest: null, positions: [], cards: 0, standout: null },
       day
     )
     expect(half.big?.value).toBe("2 bis 3 Schüsse")
@@ -187,17 +246,25 @@ describe("detailView", () => {
     expect(half.lines).toEqual([
       "Für die Serien und die längste Folge fehlt die Reihenfolge der Schüsse.",
     ])
+    // kein Schuss darunter: keine Zeile aus Nullen
     const none = detailView(
       shotRule,
-      { measure: "shot", misses: 0, longest: null, positions: positions([40, 40]), standout: 1 },
+      {
+        measure: "shot",
+        misses: 0,
+        longest: null,
+        positions: positions([40, 40]),
+        cards: 4,
+        standout: null,
+      },
       day
     )
     expect(none.big).toBeNull()
     expect(none.lines).toEqual(["Auf einer Scheibe liegt meist kein Schuss unter 8."])
-    expect(none.after).toBe("In Serie 1 liegen klar öfter Schüsse unter 8 als in den übrigen.")
+    expect([none.counts, none.after]).toEqual([null, null])
   })
 
-  it("Streuung: übliche Streuung, wie viel kleiner sie werden muss, je Serie gezählt", () => {
+  it("Streuung: übliche Streuung, wie viel kleiner sie werden muss, Serien darüber je Serie", () => {
     const spreadRule = rule({ measure: "spread", threshold: 11, shots: 10 })
     const view = detailView(
       spreadRule,
@@ -205,21 +272,30 @@ describe("detailView", () => {
         measure: "spread",
         median: 11.42,
         positions: positions([0, 5], [3, 5]),
-        standout: 1,
+        standout: null,
       },
       day
     )
-    expect(view.big).toEqual({ value: "11,42 mm", caption: "streut eine Serie bei dir üblich" })
+    expect(view.big).toEqual({ value: "11,42 mm", caption: "streut eine Serie bei dir meist" })
     expect(view.lines).toEqual(["Für das Ziel muss sie um 0,42 mm kleiner werden."])
-    expect(view.counts).toMatchObject({
-      title: "Wie oft jede Serie 11 mm schafft:",
+    expect(view.counts).toEqual({
+      subject: "Serien über 11 mm in 5 Scheiben",
       items: [
-        { label: "S1", hits: 0 },
-        { label: "S2", hits: 3 },
+        { label: "S1", misses: 5, of: null },
+        { label: "S2", misses: 2, of: null },
       ],
-      of: 5,
     })
-    expect(view.after).toBe("Serie 1 bleibt klar öfter über 11 mm als die übrigen.")
+    // „S1 5“ sieht wie ein Ausreißer aus: der Satz sagt, warum das noch kein Urteil ist
+    expect(view.after).toBe(
+      "Am häufigsten liegt Serie 1 über 11 mm. Bei 5 Scheiben kann das noch Zufall sein."
+    )
+    expect(
+      detailView(
+        spreadRule,
+        { measure: "spread", median: 11.42, positions: positions([0, 5], [3, 5]), standout: 1 },
+        day
+      ).after
+    ).toBe("Serie 1 liegt klar öfter über 11 mm als die übrigen.")
     expect(
       detailView(
         spreadRule,
@@ -348,12 +424,12 @@ describe("missedTable", () => {
       ["b", "327", "−13", ["81", "84", "78", "84"]],
       ["d", "338", "−2", undefined],
     ])
-    expect(table?.footer).toEqual({ label: "geschafft von 1", cells: ["0", "0", "0", "0"] })
+    expect(table?.footer).toEqual({ label: "unter 85", cells: ["1", "1", "1", "1"] })
   })
 
-  it("verschieden oft gezählte Serien zählen in der Fußzeile je „geschafft/gezählt“", () => {
+  it("verschieden oft gezählte Serien zählen in der Fußzeile je „darunter/gezählt“", () => {
     const table = missedTable(r340, detail({ positions: positions([1, 3], [2, 2]) }), readings)
-    expect(table?.footer).toEqual({ label: "geschafft", cells: ["1/3", "2/2"] })
+    expect(table?.footer).toEqual({ label: "unter 85", cells: ["2/3", "0/2"] })
   })
 
   it("ohne Serien keine Fußzeile, ohne verfehlte und bei anderen Arten keine Tabelle", () => {

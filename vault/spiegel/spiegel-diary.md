@@ -194,32 +194,35 @@ Zeile `CloserLine` in `GoalScreen`.
   an der Achse Tage statt Monate. Ein Verlauf braucht zwei Abende, davor „Der Verlauf beginnt mit dem zweiten Abend.“
   Die Kachel „zuletzt“ entfällt, wenn sie alles Gezählte umfasst (sie wiederholte die große Zahl).
 - **Woran es hängt** (`data-goal-detail`, Hilfe `goalDetail` bei jeder Art): eine Sprache für alle Arten. Oben eine
-  große Zahl, die sagt, wie viel meist fehlt (Median; eine halbe ganze Zahl als „2 bis 3 Ringe“). Danach der Satz, ob
-  eine Serie klar heraussticht, sonst „Noch fällt keine Serie klar heraus.“ Erst ab fünf gezählten Scheiben
-  (`MIN_CARDS`), sonst „Ab fünf Scheiben steht hier, woran es hängt. Bisher 1.“ Keine Durchschnitte über verfehlte
-  Scheiben und keine Balken: Am 2. Dezember 2026 zeigte die Seite je Serie einen geteilten Balken über die verfehlten
-  Scheiben, und es blieb offen, ob das hilft. Die Scheiben selbst sagen mehr (was fehlte, welche Serie). Je Art:
-  - Scheibe: „5 Ringe fehlen einer Scheibe unter 340 meist“, „9 von 64 Scheiben unter 340. Für 340 braucht jede Serie
-    85.“ (Soll = Ziel × Serienschüsse ÷ Schüsse, bei gleich langen Serien). Darunter die verfehlten Scheiben als
-    Tabelle (`missedTable`, `data-goal-detail-missed`): Tag, Ergebnis als Pille, „fehlt“ („−13“), je Serie eine Pille
-    gegen das Soll in ihrer Spalte; fünf sichtbar, dann „Alle n Scheiben“. Die Fußzeile „geschafft von 9“ zählt je
-    Spalte, wie oft die Serie das Soll schaffte (zählen die Serien verschieden oft, „geschafft“ und je Zelle „2/7“).
-    Unter fünf verfehlten „Ab fünf Scheiben unter 340 sagt die Seite, ob eine Serie klar heraussticht. Bisher 2.“, die
-    Tabelle steht schon ab einer. Scheiben aus Summen stehen ohne Serien, ohne Soll gibt es keine Fußzeile.
-  - Serie, Jeder Schuss, Streuung je Serie: statt einer Tabelle eine Zeile mit der Zahl je Serie in Gold
-    (`data-goal-detail-counts`), „Wie oft jede Serie 87 schafft: S1 9 · S2 10 · S3 4 · S4 8 von 23.“ (für Screenreader
-    „Serie 1“; zählen die Positionen verschieden oft, trägt jede ihr „von“). Die Serien der einzelnen Scheiben stehen
-    darunter in „Die letzten Scheiben“.
-  - Serie: „2 Ringe fehlen einer Serie unter 87 meist“.
-  - Jeder Schuss: „4 Schüsse unter 8 auf einer Scheibe meist“, die längste Folge ab der Messlatte mit Tag (I10), die
-    Zeile „Wie oft ein Schuss 8 schafft, je Serie:“ aus der Folge der Schüsse; ohne Reihenfolge ein Satz statt Folge und
-    Zeile.
-  - Streuung je Serie: „11,42 mm streut eine Serie bei dir üblich“, „Für das Ziel muss sie um 0,42 mm kleiner
-    werden.“, „Wie oft jede Serie 11 mm schafft:“.
+  große Zahl, die sagt, wie viel meist fehlt (Median; eine halbe ganze Zahl als „2 bis 3 Ringe“). Gezählt wird, was
+  danebenging, nicht was geschafft ist: Der Kasten fragt, woran es hängt (am 2. Dezember 2026 mit dem User
+  entschieden; „Wie oft jede Serie 87 schafft“ und „153 von 180“ über alle Schüsse ergaben „intuitiv keinen Sinn“).
+  Danach der Satz zur Serie: klar öfter daneben (W5) „Serie 3 bleibt klar öfter unter 87 als die übrigen.“, sonst die
+  Serie, die als einzige am häufigsten danebenliegt (`leaderOf`, nach Anteil), mit dem Grund, warum das noch kein
+  Urteil ist: „Am häufigsten liegt Serie 1 über 11 mm. Bei 5 Scheiben kann das noch Zufall sein.“ Sonst „Noch fällt
+  keine Serie klar heraus.“ So widerspricht „S1 5“ neben „keine Serie fällt heraus“ nicht mehr. Erst ab fünf gezählten
+  Scheiben (`MIN_CARDS`), sonst „Ab fünf Scheiben steht hier, woran es hängt. Bisher 1.“ Keine Durchschnitte über
+  verfehlte Scheiben und keine Balken: Die Scheiben selbst sagen mehr (was fehlte, welche Serie). Je Art:
+  - Scheibe: „5 Ringe fehlen meist, wenn eine Scheibe unter 340 bleibt“, „9 von 64 Scheiben unter 340. Für 340 braucht
+    jede Serie 85.“ (Soll = Ziel × Serienschüsse ÷ Schüsse, bei gleich langen Serien). Darunter die verfehlten Scheiben
+    als Tabelle (`missedTable`, `data-goal-detail-missed`): Tag, Ergebnis als Pille, „fehlt“ („−13“), je Serie eine
+    Pille gegen das Soll in ihrer Spalte; fünf sichtbar, dann „Alle n Scheiben“. Die Fußzeile „unter 85“ zählt je
+    Spalte die leisen Pillen (zählen die Serien verschieden oft, je Zelle „5/7“). Die Tabelle steht ab einer verfehlten
+    Scheibe. Scheiben aus Summen stehen ohne Serien, ohne Soll gibt es keine Fußzeile.
+  - Serie, Jeder Schuss, Streuung je Serie: statt einer Tabelle eine Zeile (`data-goal-detail-counts`), Gegenstand
+    vorn, dann die Zahl der Scheiben: „Serien unter 87 in 23 Scheiben: S1 14 · S2 13 · S3 19 · S4 15.“ (für
+    Screenreader „Serie 1“; zählen die Positionen verschieden oft, ohne Scheibenzahl und je Serie „3 von 6“). Ging
+    nichts daneben, fehlen Zeile und Satz. Die Serien der einzelnen Scheiben stehen in „Die letzten Scheiben“.
+  - Serie: „2 Ringe fehlen meist, wenn eine Serie unter 87 bleibt“.
+  - Jeder Schuss: „4 Schüsse liegen auf einer Scheibe meist unter 8“, „Am längsten ohne Schuss unter 8: 27 Schüsse in
+    Folge am Fr 06.11.“ (I10), „Schüsse unter 8 in 18 Scheiben: S1 27 · S2 26 · S3 30 · S4 25.“ aus der Folge der
+    Schüsse (die Scheiben zählt `cards`); ohne Reihenfolge ein Satz statt Folge und Zeile.
+  - Streuung je Serie: „11,42 mm streut eine Serie bei dir meist“, „Für das Ziel muss sie um 0,42 mm kleiner
+    werden.“, „Serien über 11 mm in 5 Scheiben: …“.
   - Schnitt: mit Ende, was die übrigen Scheiben im Schnitt bringen müssen (ihre Zahl geschätzt aus dem eigenen Tempo
     seit Beginn); liegt das über dem Höchstwert der Schusszahl, „So viel bringt keine Scheibe.“; nach dem Ende „Der
     Zeitraum ist vorbei.“; offen, „Jede Scheibe über 346 hebt den Schnitt.“ Keine Zahlen je Serie.
-  - Eine Serie nennt die Seite nur, wenn sie klar heraussticht (W5, [[spiegel-statistics]]): die Position, die am
+  - Eine Serie heißt „klar öfter“ nur, wenn sie klar heraussticht (W5, [[spiegel-statistics]]): die Position, die am
     häufigsten verfehlt, gegen alle übrigen, p < 0,05 ÷ Zahl der Positionen, je Seite mindestens fünf Werte, nur über
     Scheiben mit dem häufigsten Serienmuster. Bei Scheibe, Serie und Streuung zählt jede Serie (`compareShares`), bei
     „Jeder Schuss“ der Anteil je Scheibe und Serie (Mann-Whitney, Ränge und Mittel in derselben Richtung).

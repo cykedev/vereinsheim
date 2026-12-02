@@ -251,6 +251,7 @@ describe("goalDetail: Jeder Schuss und Schnitt", () => {
         { series: 1, hits: 6, counted: 10 },
         { series: 2, hits: 7, counted: 10 },
       ],
+      cards: 5,
       standout: null,
     })
   })

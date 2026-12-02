@@ -321,7 +321,7 @@ describe("Seite eines Ziels", () => {
   it("Woran es hängt: große Zahl, die verfehlten Scheiben als Tabelle mit Fußzeile, Hilfe für jede Art", () => {
     const html = page(view())
     expect(html).toMatch(
-      /data-goal-detail-big[^>]*>.*>5 Ringe<.*fehlen einer Scheibe unter 355 meist</
+      /data-goal-detail-big[^>]*>.*>5 Ringe<.*fehlen meist, wenn eine Scheibe unter 355 bleibt</
     )
     expect(html).toContain("6 von 9 Scheiben unter 355. Für 355 braucht jede Serie 88,8.")
     const missed = html.slice(
@@ -338,15 +338,18 @@ describe("Seite eines Ziels", () => {
       '<span aria-hidden="true">S4</span><span class="sr-only">Serie 4</span>'
     )
     expect(missed).toMatch(/bg-gold-wash[^"]*"[^>]*>89<span class="sr-only"> geschafft/)
-    // die Fußzeile zählt je Serie, wie oft sie das Soll in den verfehlten Scheiben geschafft hat
-    expect(missed).toMatch(/data-goal-cards-footer.*>geschafft von 6<.*>1<.*>2<.*>3<.*>4</)
-    expect(html).toContain("Noch fällt keine Serie klar heraus.")
-    // Serie, Schuss und Streuung: eine Zeile mit den Zahlen je Serie in Gold, keine Tabelle
+    // die Fußzeile zählt je Serie, wie oft sie in den verfehlten Scheiben unter dem Soll blieb
+    expect(missed).toMatch(/data-goal-cards-footer.*>unter 88,8<.*>5<.*>4<.*>3<.*>2</)
+    expect(missed).not.toMatch(/data-goal-cards-footer.*text-warning/)
+    expect(html).toContain(
+      "Am häufigsten bleibt Serie 1 unter 88,8. Bei 6 Scheiben kann das noch Zufall sein."
+    )
+    // Serie, Schuss und Streuung: eine Zeile, die je Serie zählt, was danebenging, keine Tabelle
     const series = page(
       view({
         detail: {
           measure: "series",
-          shortfall: null,
+          shortfall: { value: 2, basis: 6 },
           positions: [
             { series: 1, hits: 6, counted: 6 },
             { series: 2, hits: 0, counted: 6 },
@@ -358,7 +361,7 @@ describe("Seite eines Ziels", () => {
     )
     expect(series).not.toContain("data-goal-detail-missed")
     expect(series).toMatch(
-      /data-goal-detail-counts[^>]*>Wie oft jede Serie 88 schafft: .*S1<\/span><span class="sr-only">Serie 1<\/span> <span class="font-semibold text-warning">6<\/span>.* · .*text-warning">0<\/span><\/span> von 6\.</
+      /data-goal-detail-counts[^>]*>Serien unter 88 in 6 Scheiben: .*S1<\/span><span class="sr-only">Serie 1<\/span> <span class="font-semibold text-foreground">0<\/span>.* · .*text-foreground">6<\/span><\/span>\.</
     )
     expect(series).toContain("Woran es hängt")
     expect(series).toMatch(/aria-label="[^"]*Woran es hängt/)
