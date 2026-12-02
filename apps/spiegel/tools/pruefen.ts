@@ -1094,6 +1094,81 @@ async function cardCounts(page: Page, href: string) {
   }
 }
 
+/**
+ * Schüsse herausnehmen (SF-12): an der Scheibe aus `pickCard` den letzten Schuss im Blatt wählen, „Weiter“, bestätigen;
+ * dann nennt die Metazeile ihn und die Zeile „Schüsse“ den Zustand. Am Telefon scrollt das Blatt nicht seitlich. Am Ende
+ * immer wieder aufnehmen, damit die Daten bleiben, wie sie waren.
+ */
+async function shotsOut(page: Page, href: string) {
+  await page.viewport(390, 844)
+  await page.goto(`${BASE}${href}`)
+  if (!(await page.ev<boolean>(`!!$("[data-card-shots]")`))) {
+    check("Schüsse herausnehmen (nicht belegt: die Scheibe hat keine gemessenen Schüsse)", true)
+    return
+  }
+  const state = () => page.ev<string>(`txt($("[data-card-shots] h3 + div"))`)
+  const meta = () => page.ev<string>(`txt($("[data-card-header] p"))`)
+  const before = await state()
+  const total = Number(before.match(/\d+/)?.[0] ?? NaN)
+  const dialog = `$('[role="alertdialog"]')`
+  const openSheet = async (label: string) => {
+    await page.click(`$('[aria-label="${label}"]')`, { settle: 300 })
+    await page.waitFor(`!!$("[data-shot-choices]")?.closest("dialog")?.open`)
+  }
+  const confirm = async (label: string, until: string) => {
+    await page.waitFor(`!$("[data-shots-next]").disabled`)
+    await page.click(`$("[data-shots-next]")`, { settle: 300 })
+    await page.waitFor(`!!${dialog}`)
+    const text = await page.ev<string>(`txt(${dialog})`)
+    await page.click(`button(${JSON.stringify(label)}, ${dialog})`)
+    await page.waitFor(`!${dialog} && ${until}`, 10_000)
+    return text
+  }
+  try {
+    await openSheet("Schüsse herausnehmen")
+    const sheet = await page.ev<{ vv: boolean; sw: boolean; fits: boolean }>(`(() => {
+      const d = $("[data-shot-choices]").closest("dialog")
+      return { vv: innerWidth === Math.round(visualViewport.width),
+        sw: document.documentElement.scrollWidth <= innerWidth, fits: d.scrollWidth <= d.clientWidth }
+    })()`)
+    check(
+      "Schüsse herausnehmen: das Blatt scrollt am Telefon nicht seitlich",
+      sheet.vv && sheet.sw && sheet.fits,
+      sheet
+    )
+    await page.click(`$$("[data-shot-choice] input").at(-1)`, { settle: 200 })
+    const marked = await page.ev<number>(
+      `$("[data-shot-choices]").closest("dialog").querySelectorAll("[data-marked]").length`
+    )
+    const asked = await confirm("Herausnehmen", `!!$("[data-card-shots][data-shots-out]")`)
+    const after = await state()
+    const shown = await meta()
+    check(
+      "Schüsse herausnehmen: Rückfrage mit Folgen, der Schuss rot umrandet, danach Zustand und Metazeile",
+      marked === 1 &&
+        asked.includes("1 Schuss herausnehmen?") &&
+        asked.includes(`zeigt ${total - 1} Schüsse`) &&
+        after.startsWith("1 Schuss") &&
+        shown.includes("ohne 1 herausgenommenen Schuss"),
+      `${asked.slice(0, 100)} → ${after} | ${shown}`
+    )
+  } finally {
+    if (await page.ev<boolean>(`!!$("[data-card-shots][data-shots-out]")`)) {
+      await openSheet("Herausgenommene Schüsse ändern")
+      await page.click(`$$("[data-shot-choice] input").find((i) => i.checked)`, { settle: 200 })
+      const undone = await confirm("Wieder aufnehmen", `!$("[data-card-shots][data-shots-out]")`)
+      check(
+        "Schüsse wieder aufnehmen: Rückfrage, danach zählen alle wie vorher, die Metazeile ohne Hinweis",
+        undone.includes("wieder aufnehmen?") &&
+          (await state()) === before &&
+          !(await meta()).includes("herausgenommen"),
+        await state()
+      )
+    }
+    await page.viewport(1280, 900)
+  }
+}
+
 /** erfundene IDs der Prüfung: über den Link (und dann hochgeladen), getippt, mit der Sperre aus `seed:own --demo` */
 const PROBE_LINK = "7fff0a01"
 const PROBE_TYPED = "7fff0a02"
@@ -3577,6 +3652,7 @@ async function main() {
     await section("Admin ohne Rolle", () => adminWithoutRole(page))
     await section("Disziplin einer Scheibe", () => cardDiscipline(page, href))
     await section("Zählt nicht", () => cardCounts(page, href))
+    await section("Schüsse herausnehmen", () => shotsOut(page, href))
     await section("Scheibe holen", () => fetchCards(page))
     await section("Von Hand eintragen", () => handEntry(page))
     await section("Geteilte Scheibe", () => sharing(chrome, page, href))
