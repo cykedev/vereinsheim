@@ -619,7 +619,7 @@ neuer Stand der Anlage bringt sie zurück. Gelöscht wird nichts.
 - **Rückfrage** (`cardShotsOut`): heraus, wieder auf oder beides, mit Nummern und Uhrzeit („Schuss 41 und 42, beide von
   20:58 Uhr“), was neu gerechnet wird, dass ein neuer Stand sie draußen lässt und nichts gelöscht wird. Danach ein Toast
   und `router.refresh()`.
-- **Auf der Seite:** Die Metazeile nennt leise „ohne 2 herausgenommene Schüsse“ (`cardMeta` mit `shotsOut`), damit ein
+- **Auf der Seite:** Die Metazeile nennt leise „2 Schüsse herausgenommen“ (`cardMeta` mit `shotsOut`), damit ein
   Vergleich mit dem Ausdruck den Grund findet. Liste und Start tragen kein Zeichen: Ihre Zahlen sind schon ohne die
   Schüsse gerechnet. Die geteilte Seite zeigt die Scheibe ohne sie und ohne Hinweis.
 - **Wie es hält:** [[spiegel-db-schema]] „Schüsse herausnehmen“. Auch Wertungsschüsse lassen sich herausnehmen; die

@@ -19,7 +19,7 @@ export const cardTime = (startedAtMs: number, timeZone: string, timeUnknown?: bo
 
 /** leise in der Metazeile, wenn der Schütze Schüsse herausgenommen hat (SF-12): Die Zahlen der Seite sind ohne sie */
 export const shotsOutWord = (n: number) =>
-  n === 1 ? "ohne 1 herausgenommenen Schuss" : `ohne ${n} herausgenommene Schüsse`
+  n === 1 ? "1 Schuss herausgenommen" : `${n} Schüsse herausgenommen`
 
 /**
  * „Wettkampf · Liste RWK_LP · gemessen · Sa 26.09.2026 · 10:30“ oder „Training · eingetragen · Vereinsheim Nord ·

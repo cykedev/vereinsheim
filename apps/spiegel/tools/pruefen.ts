@@ -1149,7 +1149,7 @@ async function shotsOut(page: Page, href: string) {
         asked.includes("1 Schuss herausnehmen?") &&
         asked.includes(`zeigt ${total - 1} Schüsse`) &&
         after.startsWith("1 Schuss") &&
-        shown.includes("ohne 1 herausgenommenen Schuss"),
+        shown.includes("1 Schuss herausgenommen"),
       `${asked.slice(0, 100)} → ${after} | ${shown}`
     )
   } finally {
