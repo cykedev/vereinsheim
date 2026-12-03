@@ -7,6 +7,8 @@ import { goalListMeta, goalListStand, goalListState } from "../goals/labels"
 import type { GoalSummary } from "../goals/queries"
 import { GOAL_TEXTS } from "../goals/texts"
 
+import { GoalState } from "./GoalRow"
+
 /**
  * Die Ziele in drei Gruppen: laufend, kommend, vorbei; eine leere Gruppe fehlt. Die ganze Karte ist der Link
  * (conventions §7): der Satz, darunter Disziplin und Ende, dann der Stand in einer Zeile und rechts der Zustand.
@@ -66,18 +68,5 @@ export function GoalList({
         ) : null
       )}
     </div>
-  )
-}
-
-/** der Zustand mit einem weichen Punkt davor: blau, solange das Ziel läuft und unbeantwortet ist */
-export function GoalState({ text, running }: { text: string; running: boolean }) {
-  return (
-    <span
-      data-goal-state
-      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground"
-    >
-      <span aria-hidden className={`size-2 rounded-full ${running ? "bg-primary" : "bg-quiet"}`} />
-      {text}
-    </span>
   )
 }

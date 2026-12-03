@@ -41,7 +41,7 @@ describe("Kasten „Deine Ziele“", () => {
 
   it("zehn Punkte je Zeile mit Punkten: erreicht in der Farbe der App, sonst leise; ohne Punkte keine", () => {
     const html = render({ ask: null, rows: [row("a"), row("b", { dots: null })], more: 0 })
-    expect(html.match(/data-start-goal-dots/g)).toHaveLength(1)
+    expect(html.match(/data-goal-dots/g)).toHaveLength(1)
     expect(html.match(/size-2 rounded-full bg-primary/g)).toHaveLength(5)
     expect(html.match(/size-2 rounded-full bg-quiet/g)).toHaveLength(5)
     expect(html).toContain(">Alle Ziele<")

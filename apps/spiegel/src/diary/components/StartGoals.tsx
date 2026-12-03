@@ -3,6 +3,8 @@ import Link from "next/link"
 import type { GoalRowModel } from "../goals/row-text"
 import { GOAL_TEXTS } from "../goals/texts"
 
+import { GoalAsk, GoalRowBody } from "./GoalRow"
+
 const ROW = "group grid gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
 
 /**
@@ -38,41 +40,13 @@ export function StartGoals({
           {more > 0 ? GOAL_TEXTS.startAllMore(more) : GOAL_TEXTS.startAll}
         </Link>
       </div>
-      {ask && (
-        <Link
-          href={`/diary/goals/${ask.id}#goal-outcome`}
-          data-start-goal-ask={ask.id}
-          className="group grid gap-1 rounded-xl bg-gold-wash p-3 ring-1 ring-gold-line ring-inset focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <span className="text-sm font-semibold text-warning group-hover:underline">
-            {GOAL_TEXTS.startAsk}
-          </span>
-          <span className="text-[13px] text-foreground-2">{ask.text}</span>
-        </Link>
-      )}
+      {ask && <GoalAsk id={ask.id} text={ask.text} />}
       {rows.length > 0 && (
         <ul className="grid gap-3">
           {rows.map((row, i) => (
             <li key={row.id} className={i > 0 || ask ? "border-t border-border pt-3" : ""}>
               <Link href={`/diary/goals/${row.id}`} data-start-goal={row.id} className={ROW}>
-                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="text-sm font-semibold group-hover:underline">{row.title}</span>
-                  <span className="text-[12px] text-muted-foreground">{row.meta}</span>
-                </span>
-                <span className="text-[13px] tabular-nums">
-                  {row.stand}
-                  {row.recent && <span className="text-muted-foreground"> · {row.recent}</span>}
-                </span>
-                {row.dots && (
-                  <span data-start-goal-dots aria-hidden className="mt-0.5 flex gap-1">
-                    {row.dots.map((hit, j) => (
-                      <span
-                        key={j}
-                        className={`size-2 rounded-full ${hit ? "bg-primary" : "bg-quiet"}`}
-                      />
-                    ))}
-                  </span>
-                )}
+                <GoalRowBody row={row} />
               </Link>
             </li>
           ))}
