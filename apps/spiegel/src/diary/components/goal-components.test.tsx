@@ -135,11 +135,23 @@ describe("Kopf des Tagebuchs", () => {
 })
 
 describe("Liste der Ziele", () => {
-  it("Gruppen in fester Folge, eine leere fehlt, die ganze Karte ist der Link", () => {
+  const counted = (n: number) =>
+    stand({
+      counted: n,
+      hits: 6,
+      recent: { counted: 10, hits: 6 },
+      points: Array.from({ length: n }, (_, i) => ({
+        ...point(`2026-10-${String(i + 1).padStart(2, "0")}`, 350),
+        hit: i % 2 === 0,
+      })),
+    })
+
+  it("oben die Frage, dann die Gruppen in fester Folge; die Zeile wie auf Start, die ganze Karte ist der Link", () => {
     const html = renderToStaticMarkup(
       createElement(GoalList, {
+        ask: { id: "old", text: "„Saison“ ist am 30.11.2026 zu Ende gegangen." },
         groups: {
-          running: [summary()],
+          running: [summary({ stand: counted(12) })],
           upcoming: [],
           past: [summary({ id: "g2", phase: { phase: "past" }, outcome: "partly" })],
         },
@@ -150,15 +162,37 @@ describe("Liste der Ziele", () => {
       "running",
       "past",
     ])
+    expect(html).toContain('href="/diary/goals/old#goal-outcome"')
+    expect(html.indexOf("Hat es geklappt?")).toBeLessThan(html.indexOf('data-goal-group="running"'))
     expect(html).toMatch(/<a(?=[^>]*href="\/diary\/goals\/g1")(?=[^>]*data-goal="g1")/)
-    expect(html).toContain("2 von 3 Scheiben ab 355")
-    expect(html).toContain("Luftpistole · bis 31.08.2027")
+    expect(html).toContain("Luftpistole · noch 10 Monate")
+    expect(html).toContain("zuletzt 6 von 10")
+    expect(html).not.toContain(">läuft<")
+    // Punkte nur am laufenden Ziel, vorbei mit Antwort und dem ganzen Zeitraum
+    expect(html.match(/data-goal-dots/g)).toHaveLength(1)
+    expect(html).toContain("Luftpistole · 01.09.2026 – 31.08.2027")
     expect(html).toContain(">Teilweise<")
+  })
+
+  it("nur die Frage: kein Leerzustand", () => {
+    const html = renderToStaticMarkup(
+      createElement(GoalList, {
+        ask: { id: "old", text: "„Saison“ ist am 30.11.2026 zu Ende gegangen." },
+        groups: { running: [], upcoming: [], past: [] },
+        timeZone: ZONE,
+      })
+    )
+    expect(html).toContain("Hat es geklappt?")
+    expect(html).not.toContain("Noch kein Ziel")
   })
 
   it("ohne Ziel der Leerzustand mit „Neues Ziel“", () => {
     const html = renderToStaticMarkup(
-      createElement(GoalList, { groups: { running: [], upcoming: [], past: [] }, timeZone: ZONE })
+      createElement(GoalList, {
+        ask: null,
+        groups: { running: [], upcoming: [], past: [] },
+        timeZone: ZONE,
+      })
     )
     expect(html).toContain("Noch kein Ziel")
     expect(html).toContain('href="/diary/goals/new"')

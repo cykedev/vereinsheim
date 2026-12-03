@@ -11,15 +11,6 @@ import { GOAL_TEXTS } from "./texts"
 export const dateText = (day: string, timeZone: string) =>
   formatDateOnly(new Date(zonedDayStartMs(day, timeZone) + 12 * 3_600_000), timeZone)
 
-/** die Unterzeile einer Karte in der Liste: Disziplin und Ende, offen der Beginn, vorbei der ganze Zeitraum */
-export function goalListMeta(goal: GoalSummary, timeZone: string): string {
-  const family = goal.family?.name ?? GOAL_TEXTS.noFamily
-  if (goal.to === null) return `${family} · ${GOAL_TEXTS.since(dateText(goal.from, timeZone))}`
-  if (goal.phase.phase === "past")
-    return `${family} · ${dateText(goal.from, timeZone)} – ${dateText(goal.to, timeZone)}`
-  return `${family} · ${GOAL_TEXTS.until(dateText(goal.to, timeZone))}`
-}
-
 /** der Stand in einer Zeile: gemessen, Ergebnisziel ohne Messung oder Prozessziel mit seinen Einträgen */
 export function goalListStand(goal: GoalSummary): string {
   if (goal.rule && goal.stand) return standLine(goal.rule, goal.stand)
@@ -29,15 +20,6 @@ export function goalListStand(goal: GoalSummary): string {
 
 /** die Antwort auf „Hat es geklappt?“ in einem Wort */
 export const OUTCOME_WORDS = { yes: "Ja", partly: "Teilweise", no: "Nein" } as const
-
-/** der Zustand rechts an der Karte: die Antwort, sonst läuft, beginnt am …, vorbei */
-export function goalListState(goal: GoalSummary, timeZone: string): string {
-  if (goal.outcome) return OUTCOME_WORDS[goal.outcome]
-  if (goal.phase.phase === "running") return GOAL_TEXTS.stateRunning
-  if (goal.phase.phase === "upcoming")
-    return GOAL_TEXTS.stateUpcoming(dateText(goal.from, timeZone))
-  return GOAL_TEXTS.statePast
-}
 
 /** der Zustand im Kopf von „Stand“: läuft · noch n Monate (Wochen, Tage; offen: läuft · offen), beginnt am …, vorbei */
 export function goalPhaseText(goal: GoalSummary, timeZone: string): string {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { GoalSummary } from "./queries"
-import { goalHeadMeta, goalListMeta, goalListStand, goalListState, goalPhaseText } from "./labels"
+import { goalHeadMeta, goalListStand, goalPhaseText } from "./labels"
 import { GOAL_TEXTS } from "./texts"
 
 const ZONE = "Europe/Berlin"
@@ -21,17 +21,8 @@ const goal = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
 })
 
 describe("Wörter eines Ziels", () => {
-  it("Unterzeile in der Liste: bis zum Ende, vorbei der ganze Zeitraum, ohne Disziplin benannt", () => {
-    expect(goalListMeta(goal(), ZONE)).toBe("Luftpistole · bis 31.08.2027")
-    expect(goalListMeta(goal({ phase: { phase: "past" } }), ZONE)).toBe(
-      "Luftpistole · 01.09.2026 – 31.08.2027"
-    )
-    expect(goalListMeta(goal({ family: null }), ZONE)).toBe("Ohne Disziplin · bis 31.08.2027")
-  })
-
   it("offen: seit dem Beginn, im Kopf mit „offen“, Zustand ohne Restzeit", () => {
     const open = goal({ from: "2026-12-01", to: null, phase: { phase: "running", daysLeft: null } })
-    expect(goalListMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026")
     expect(goalHeadMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026, offen")
     expect(goalPhaseText(open, ZONE)).toBe("läuft · offen")
   })
@@ -44,12 +35,7 @@ describe("Wörter eines Ziels", () => {
     )
   })
 
-  it("Zustand: die Antwort geht vor", () => {
-    expect(goalListState(goal(), ZONE)).toBe("läuft")
-    expect(goalListState(goal({ outcome: "partly" }), ZONE)).toBe("Teilweise")
-    expect(goalListState(goal({ phase: { phase: "upcoming" } }), ZONE)).toBe(
-      "beginnt am 01.09.2026"
-    )
+  it("Zustand im Kopf von „Stand“ mit der Restzeit", () => {
     expect(goalPhaseText(goal(), ZONE)).toBe("läuft · noch 10 Monate")
     expect(goalPhaseText(goal({ phase: { phase: "running", daysLeft: 1 } }), ZONE)).toBe(
       "läuft · noch 1 Tag"

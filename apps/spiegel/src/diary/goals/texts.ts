@@ -9,8 +9,6 @@ export const GOAL_TEXTS = {
   upcoming: "Kommend",
   past: "Vorbei",
   noFamily: "Ohne Disziplin",
-  until: (to: string) => `bis ${to}`,
-  since: (from: string) => `seit ${from}`,
   sinceOpen: (from: string) => `seit ${from}, offen`,
   open: "offen",
   emptyTitle: "Noch kein Ziel",
