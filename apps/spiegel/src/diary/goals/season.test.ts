@@ -35,19 +35,23 @@ describe("goalPhase", () => {
 
   it("vor dem Beginn, am ersten Tag, am letzten Tag, danach", () => {
     expect(goalPhase(goal, "2026-08-31")).toEqual({ phase: "upcoming" })
-    expect(goalPhase(goal, "2026-09-01")).toEqual({ phase: "running", months: 12 })
-    expect(goalPhase(goal, "2027-08-31")).toEqual({ phase: "running", months: 1 })
+    expect(goalPhase(goal, "2026-09-01")).toEqual({ phase: "running", daysLeft: 365 })
+    expect(goalPhase(goal, "2027-08-31")).toEqual({ phase: "running", daysLeft: 1 })
     expect(goalPhase(goal, "2027-09-01")).toEqual({ phase: "past" })
   })
 
-  it("offen: läuft ab dem Beginn ohne Monate", () => {
+  it("offen: läuft ab dem Beginn ohne Restzeit", () => {
     const open = { from: "2026-12-01", to: null }
     expect(goalPhase(open, "2026-11-30")).toEqual({ phase: "upcoming" })
-    expect(goalPhase(open, "2030-01-01")).toEqual({ phase: "running", months: null })
+    expect(goalPhase(open, "2030-01-01")).toEqual({ phase: "running", daysLeft: null })
   })
 
-  it("Monate bis zum Ende aufgerundet", () => {
-    expect(goalPhase(goal, "2026-10-28")).toEqual({ phase: "running", months: 11 })
-    expect(goalPhase(goal, "2027-07-15")).toEqual({ phase: "running", months: 2 })
+  it("Tage bis zum Ende, heute und der letzte Tag eingeschlossen, auch über die Zeitumstellung im März", () => {
+    expect(goalPhase(goal, "2026-10-28")).toEqual({ phase: "running", daysLeft: 308 })
+    expect(goalPhase(goal, "2027-07-02")).toEqual({ phase: "running", daysLeft: 61 })
+    expect(goalPhase({ from: "2027-03-01", to: "2027-03-31" }, "2027-03-27")).toEqual({
+      phase: "running",
+      daysLeft: 5,
+    })
   })
 })

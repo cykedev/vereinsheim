@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { GoalSummary } from "./queries"
 import { goalHeadMeta, goalListMeta, goalListStand, goalListState, goalPhaseText } from "./labels"
+import { GOAL_TEXTS } from "./texts"
 
 const ZONE = "Europe/Berlin"
 const goal = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
@@ -11,7 +12,7 @@ const goal = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
   family: { id: 1, slug: "lp", name: "Luftpistole" },
   from: "2026-09-01",
   to: "2027-08-31",
-  phase: { phase: "running", months: 10 },
+  phase: { phase: "running", daysLeft: 305 },
   outcome: null,
   rule: null,
   stand: null,
@@ -28,8 +29,8 @@ describe("Wörter eines Ziels", () => {
     expect(goalListMeta(goal({ family: null }), ZONE)).toBe("Ohne Disziplin · bis 31.08.2027")
   })
 
-  it("offen: seit dem Beginn, im Kopf mit „offen“, Zustand ohne Monate", () => {
-    const open = goal({ from: "2026-12-01", to: null, phase: { phase: "running", months: null } })
+  it("offen: seit dem Beginn, im Kopf mit „offen“, Zustand ohne Restzeit", () => {
+    const open = goal({ from: "2026-12-01", to: null, phase: { phase: "running", daysLeft: null } })
     expect(goalListMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026")
     expect(goalHeadMeta(open, ZONE)).toBe("Luftpistole · seit 01.12.2026, offen")
     expect(goalPhaseText(open, ZONE)).toBe("läuft · offen")
@@ -50,9 +51,27 @@ describe("Wörter eines Ziels", () => {
       "beginnt am 01.09.2026"
     )
     expect(goalPhaseText(goal(), ZONE)).toBe("läuft · noch 10 Monate")
-    expect(goalPhaseText(goal({ phase: { phase: "running", months: 1 } }), ZONE)).toBe(
-      "läuft · noch 1 Monat"
+    expect(goalPhaseText(goal({ phase: { phase: "running", daysLeft: 1 } }), ZONE)).toBe(
+      "läuft · noch 1 Tag"
     )
+  })
+
+  it("Restzeit in der Einheit, die man sagen würde, gerundet", () => {
+    const left = (days: number) => GOAL_TEXTS.timeLeft(days)
+    expect([1, 2, 13].map(left)).toEqual(["noch 1 Tag", "noch 2 Tage", "noch 13 Tage"])
+    expect([14, 17, 18, 55].map(left)).toEqual([
+      "noch 2 Wochen",
+      "noch 2 Wochen",
+      "noch 3 Wochen",
+      "noch 8 Wochen",
+    ])
+    // 61 Tage sind zwei Monate, nicht drei
+    expect([56, 61, 76, 365].map(left)).toEqual([
+      "noch 2 Monate",
+      "noch 2 Monate",
+      "noch 2 Monate",
+      "noch 12 Monate",
+    ])
   })
 
   it("Kopf: Art der Scheiben nur, wenn nicht alle zählen", () => {

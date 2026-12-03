@@ -38,11 +38,11 @@ export function goalListState(goal: GoalSummary, timeZone: string): string {
   return GOAL_TEXTS.statePast
 }
 
-/** der Zustand im Kopf von „Stand“: läuft · noch n Monate (offen: läuft · offen), beginnt am …, vorbei */
+/** der Zustand im Kopf von „Stand“: läuft · noch n Monate (Wochen, Tage; offen: läuft · offen), beginnt am …, vorbei */
 export function goalPhaseText(goal: GoalSummary, timeZone: string): string {
   if (goal.phase.phase === "running")
     return `${GOAL_TEXTS.stateRunning} · ${
-      goal.phase.months === null ? GOAL_TEXTS.open : GOAL_TEXTS.monthsLeft(goal.phase.months)
+      goal.phase.daysLeft === null ? GOAL_TEXTS.open : GOAL_TEXTS.timeLeft(goal.phase.daysLeft)
     }`
   if (goal.phase.phase === "upcoming")
     return GOAL_TEXTS.stateUpcoming(dateText(goal.from, timeZone))

@@ -239,7 +239,7 @@ describe("Ziele lesen", () => {
       const list = await goalList(db, site.ownerId, ZONE, NOW)
       expect(list.running.at(-1)?.id).toBe(open)
       const summary = list.running.at(-1)!
-      expect(summary).toMatchObject({ to: null, phase: { phase: "running", months: null } })
+      expect(summary).toMatchObject({ to: null, phase: { phase: "running", daysLeft: null } })
       // Scheiben aus Summen haben keine Werte der Schüsse
       expect(summary.stand).toMatchObject({ unit: "shot", counted: 0, cards: 4 })
       expect(summary.stand?.left.noShots).toBe(4)

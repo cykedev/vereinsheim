@@ -27,7 +27,16 @@ export const GOAL_TEXTS = {
   training: "Training",
   competition: "Wettkampf",
   stand: "Stand",
-  monthsLeft: (months: number) => (months === 1 ? "noch 1 Monat" : `noch ${months} Monate`),
+  /**
+   * die Zeit bis zum Ende in der Einheit, die man sagen würde: unter zwei Wochen Tage, unter acht Wochen Wochen, sonst
+   * Monate, je gerundet (61 Tage sind „noch 2 Monate“)
+   */
+  timeLeft: (days: number) => {
+    const say = (n: number, one: string, many: string) => `noch ${n} ${n === 1 ? one : many}`
+    if (days < 14) return say(days, "Tag", "Tage")
+    if (days < 56) return say(Math.round(days / 7), "Woche", "Wochen")
+    return say(Math.round(days / 30.4375), "Monat", "Monate")
+  },
   startTitle: "Deine Ziele",
   startAll: "Alle Ziele",
   startAllMore: (n: number) => `Alle Ziele (${n} mehr)`,

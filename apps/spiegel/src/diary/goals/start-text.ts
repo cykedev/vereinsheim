@@ -25,12 +25,12 @@ export interface StartGoalRow {
 
 /** eine Zeile für ein laufendes Ziel */
 export function startGoalRow(goal: GoalSummary): StartGoalRow {
-  const months = goal.phase.phase === "running" ? goal.phase.months : null
+  const days = goal.phase.phase === "running" ? goal.phase.daysLeft : null
   return {
     id: goal.id,
     title: goal.title,
     meta: `${goal.family?.name ?? GOAL_TEXTS.noFamily} · ${
-      months === null ? GOAL_TEXTS.open : GOAL_TEXTS.monthsLeft(months)
+      days === null ? GOAL_TEXTS.open : GOAL_TEXTS.timeLeft(days)
     }`,
     stand: goalListStand(goal),
     ...recentOf(goal),

@@ -51,7 +51,7 @@ const goal = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
   family: { id: 1, slug: "lg", name: "LG" },
   from: "2026-09-01",
   to: "2027-02-28",
-  phase: { phase: "running", months: 3 },
+  phase: { phase: "running", daysLeft: 91 },
   outcome: null,
   rule: rule(),
   stand: stand([true, false]),
@@ -156,7 +156,7 @@ describe("Zeile eines Ziels auf Start", () => {
     expect(average(349.95).recent).toBe("genau 350")
   })
 
-  it("ohne Messung: Prozessziel mit Einträgen, offen ohne Monate", () => {
+  it("ohne Messung: Prozessziel mit Einträgen, offen ohne Restzeit", () => {
     const row = startGoalRow(
       goal({
         kind: "process",
@@ -164,7 +164,7 @@ describe("Zeile eines Ziels auf Start", () => {
         stand: null,
         entries: 4,
         to: null,
-        phase: { phase: "running", months: null },
+        phase: { phase: "running", daysLeft: null },
         family: null,
       })
     )

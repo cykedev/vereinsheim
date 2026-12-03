@@ -55,7 +55,7 @@ const summary = (extra: Partial<GoalSummary> = {}): GoalSummary => ({
   family: LP,
   from: "2026-09-01",
   to: "2027-08-31",
-  phase: { phase: "running", months: 10 },
+  phase: { phase: "running", daysLeft: 305 },
   outcome: null,
   rule,
   stand: stand(),
@@ -234,7 +234,7 @@ describe("Seite eines Ziels", () => {
     const html = page(
       view({
         to: null,
-        phase: { phase: "running", months: null },
+        phase: { phase: "running", daysLeft: null },
         rule: {
           ...rule,
           measure: "spread",
