@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import type { StartGoalRow } from "../goals/start-text"
+import type { GoalRowModel } from "../goals/row-text"
 import { GOAL_TEXTS } from "../goals/texts"
 
 const ROW = "group grid gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
@@ -17,7 +17,7 @@ export function StartGoals({
   more,
 }: {
   ask: { id: string; text: string } | null
-  rows: readonly StartGoalRow[]
+  rows: readonly GoalRowModel[]
   more: number
 }) {
   return (

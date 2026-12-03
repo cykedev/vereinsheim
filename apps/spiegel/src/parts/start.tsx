@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 
 import { StartGoals } from "@/diary/components/StartGoals"
 import { startGoalBox } from "@/diary/goals/queries"
-import { askText, startGoalRow } from "@/diary/goals/start-text"
+import { askText, goalRow } from "@/diary/goals/row-text"
 import { diarySettings } from "@/diary/settings"
 import type { Db } from "@/lib/db"
 
@@ -23,7 +23,7 @@ export async function startParts(
     goals: (
       <StartGoals
         ask={box.ask && { id: box.ask.id, text: askText(box.ask, timeZone) }}
-        rows={box.running.map(startGoalRow)}
+        rows={box.running.map((goal) => goalRow(goal, timeZone))}
         more={box.more}
       />
     ),

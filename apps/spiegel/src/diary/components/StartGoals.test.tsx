@@ -2,16 +2,17 @@ import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
-import type { StartGoalRow } from "../goals/start-text"
+import type { GoalRowModel } from "../goals/row-text"
 import { StartGoals } from "./StartGoals"
 
-const row = (id: string, extra: Partial<StartGoalRow> = {}): StartGoalRow => ({
+const row = (id: string, extra: Partial<GoalRowModel> = {}): GoalRowModel => ({
   id,
   title: `Ziel ${id}`,
   meta: "LG · noch 3 Monate",
   stand: "12 von 40 Scheiben ab 355",
   recent: "zuletzt 5 von 10",
   dots: [true, false, true, false, true, false, true, false, false, true],
+  state: null,
   ...extra,
 })
 

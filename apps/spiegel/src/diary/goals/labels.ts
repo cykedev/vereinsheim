@@ -27,7 +27,8 @@ export function goalListStand(goal: GoalSummary): string {
   return GOAL_TEXTS.unmeasured
 }
 
-const OUTCOME_WORDS = { yes: "Ja", partly: "Teilweise", no: "Nein" } as const
+/** die Antwort auf „Hat es geklappt?“ in einem Wort */
+export const OUTCOME_WORDS = { yes: "Ja", partly: "Teilweise", no: "Nein" } as const
 
 /** der Zustand rechts an der Karte: die Antwort, sonst läuft, beginnt am …, vorbei */
 export function goalListState(goal: GoalSummary, timeZone: string): string {
