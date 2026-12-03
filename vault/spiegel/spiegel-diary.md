@@ -94,8 +94,14 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
 - **Reiter** „Einträge · Scheiben · Fragen · Ziele · Abläufe · Auswertung“ (`DiaryHeader`), am Telefon in einer Zeile, die in sich
   wischt, wenn sie breiter ist als die Seite; der Knopf oben folgt dem Reiter („Neuer Eintrag“, „Neues Ziel“, „Neuer
   Ablauf“, in der Auswertung „Neuer Eintrag“).
-- **`/diary/goals` (Ziele):** vierter Reiter, Knopf „Neues Ziel“; Gruppen Laufend, Kommend, Vorbei; je Karte Satz,
-  Disziplin und Ende, der Stand in einer Zeile und der Zustand (die Antwort, sonst läuft, beginnt am …, vorbei).
+- **`/diary/goals` (Ziele):** vierter Reiter, Knopf „Neues Ziel“, am Desktop auch eigener Untereintrag „Ziele“ unter
+  „Tagebuch“ in der Seitenleiste ([[spiegel-navigation]]). Oben dieselbe Frage „Hat es geklappt?“ wie auf Start
+  (`askedGoal` in `queries.ts`; das gefragte Ziel fehlt dann unter Vorbei), dann die Gruppen Laufend, Kommend, Vorbei.
+  Jede Karte zeigt dieselbe Zeile wie der Kasten auf Start (Modell `goalRow` in `row-text.ts`, Baustein `GoalRowBody`
+  in `components/GoalRow.tsx`; am 3. Dezember 2026 mit dem User entschieden): Titel, rechts Disziplin und Zeit, darunter
+  der Stand. Laufende mit Restzeit („noch 9 Tage“, ab 14 Tagen in Wochen, ab 56 in Monaten, `timeLeft`) oder „offen“,
+  „zuletzt n von 10“ und zehn Punkten; kommende mit „beginnt am …“; vorbei mit Zeitraum und dem Stand am Ende, ohne
+  Punkte. Rechts die Antwort, ohne Antwort bei vergangenen „vorbei“. Keine Kurve: Die steht auf der Seite des Ziels.
 - **`/diary/goals/[id]`:** für jedes Ziel dieselbe Folge: Stand, mit Messung „Woran es hängt“, „Beim Üben“ und „Die
   letzten Scheiben“, dann Notiz, „Hat es geklappt?“, Einträge im Zeitraum, „Dieses Ziel“ (Ändern, Löschen). „Stand“
   zeigt mit Messung die große Zahl, die letzten zehn, das Beste, den Schnitt, den Verlauf mit der Linie des Ziels
@@ -150,8 +156,8 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
   gezählten Scheiben oder Serien (erreicht in der Farbe der App, sonst leise), erst ab mehr als zehn gezählten; beim
   Schnitt der Abstand („es fehlen 3,8 bis 350“), bei „Jeder Schuss“ ohne Punkte. „Alle Ziele (n mehr)“ führt in die
   Liste. Ohne Frage und ohne laufendes Ziel fehlt der Kasten. Keine Prozentzahl: Ein Ziel wie „jede Scheibe ab 355“
-  hat kein „voll“, beim Schnitt sagt „98,9 % von 350“ nichts, und ob es erreicht ist, sagt der Schütze. Texte in
-  `start-text.ts`, Auswahl `startGoalBox` (`queries.ts`). Die Zeile zum Ziel je Block gibt es nicht mehr: Ein Ziel steht
+  hat kein „voll“, beim Schnitt sagt „98,9 % von 350“ nichts, und ob es erreicht ist, sagt der Schütze. Die Zeile
+  teilen Start und Liste (`goalRow`, `GoalRowBody`), Auswahl `startGoalBox` (`queries.ts`). Die Zeile zum Ziel je Block gibt es nicht mehr: Ein Ziel steht
   auf Start an einer Stelle.
 
 ## Geübt an der Scheibe
