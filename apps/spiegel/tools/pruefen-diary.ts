@@ -639,6 +639,50 @@ async function goals(page: Page, { base, check, record }: Context) {
       (await page.waitFor(`/Serien? ab 1 Ringen/.test(txt($("[data-goal-big]")))`, 10_000))
   )
 
+  // Liste: die Karte zeigt die Zeile wie auf Start (Serien, Restzeit, Punkte), kein „läuft“
+  await page.goto(`${base}/diary/goals`)
+  const goalId = goalPath.split("/").pop()!
+  const card = await page.ev<{ text: string; dots: number | null }>(`(() => {
+    const card = $('[data-goal="${goalId}"]')
+    const dots = card?.querySelector("[data-goal-dots]")
+    return { text: card ? txt(card) : "", dots: dots ? dots.children.length : null }
+  })()`)
+  check(
+    "Ziele: die Karte in der Liste zeigt Stand und Restzeit wie auf Start, Punkte nur zehn, kein „läuft“",
+    /Serien?/.test(card.text) &&
+      /noch \d+ (Tag|Tage|Woche|Wochen|Monat|Monate)|offen/.test(card.text) &&
+      !/läuft/.test(card.text) &&
+      (card.dots === null || card.dots === 10),
+    card
+  )
+
+  // Desktop: „Ziele“ unter „Tagebuch“ in der Seitenleiste, markiert auf der Liste und auf der Seite eines Ziels
+  await page.viewport(1280, 900)
+  const sidebar = async () =>
+    page.ev<{ marked: string[]; href: string }>(`({
+      marked: $$('[data-app-sidebar] a[aria-current="page"]').map((a) => a.getAttribute("data-area")),
+      href: $('[data-app-sidebar] a[data-area="goals"]')?.getAttribute("href") ?? "",
+    })`)
+  await page.goto(`${base}/diary/goals`)
+  const onList = await sidebar()
+  await page.goto(`${base}${goalPath}`)
+  const onGoal = await sidebar()
+  check(
+    "Ziele: am Desktop eigener Untereintrag unter „Tagebuch“, markiert auf der Liste und auf der Seite eines Ziels",
+    onList.href === "/diary/goals" &&
+      onList.marked.join() === "goals" &&
+      onGoal.marked.join() === "goals",
+    { onList, onGoal }
+  )
+  await page.viewport(390, 844)
+  await page.goto(`${base}/diary/goals`)
+  check(
+    "Ziele: am Telefon markiert die untere Leiste das Tagebuch",
+    await page.ev<boolean>(
+      `$('[data-app-bar] a[aria-current="page"]')?.getAttribute("data-area") === "diary"`
+    )
+  )
+
   // Start: der Kasten „Deine Ziele“ mit dem Ziel als Link; unter den Abenden keine Zeile zum Ziel mehr
   await page.goto(`${base}/`)
   const onStart = await page.ev<{ href: string; text: string; old: boolean }>(`(() => {
