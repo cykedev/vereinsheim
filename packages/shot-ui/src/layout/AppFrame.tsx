@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChartLine,
   CircleUser,
+  Flag,
   House,
   List,
   ScanQrCode,
@@ -22,6 +23,7 @@ const ITEMS: Readonly<Record<Area, { label: string; short: string; Icon: LucideI
   start: { label: "Start", short: "Start", Icon: House },
   cards: { label: "Scheiben", short: "Scheiben", Icon: List },
   diary: { label: "Tagebuch", short: "Tagebuch", Icon: BookOpen },
+  goals: { label: "Ziele", short: "Ziele", Icon: Flag },
   scan: { label: "Scheibe holen", short: "Holen", Icon: ScanQrCode },
   progress: { label: "Fortschritt", short: "Fortschritt", Icon: ChartLine },
   compare: { label: "Vergleichen", short: "Vergleichen", Icon: ArrowLeftRight },
@@ -35,12 +37,13 @@ const BAR: readonly Area[] = ["start", "cards", "scan", "progress", "profile"]
 const DIARY_BAR: readonly Area[] = ["start", "diary", "scan", "progress", "profile"]
 
 /**
- * der Bereich, den die Leisten des Telefons markieren: Admin steckt in Profil, Vergleichen gehört zum Fortschritt, mit
- * Tagebuch gehören die Scheiben zum Tagebuch
+ * der Bereich, den die Leisten des Telefons markieren: Admin steckt in Profil, Vergleichen gehört zum Fortschritt, die
+ * Ziele zum Tagebuch, mit Tagebuch gehören die Scheiben zum Tagebuch
  */
 export function barAreaOf(current: Area | null, diary: boolean): Area | null {
   if (current === "admin") return "profile"
   if (current === "compare") return "progress"
+  if (current === "goals") return "diary"
   if (diary && current === "cards") return "diary"
   return current
 }
@@ -54,7 +57,10 @@ export interface AppFrameProps {
   openCount: number
   /** nur ein Admin sieht Admin */
   isAdmin: boolean
-  /** das Tagebuch ist eingeschaltet: es steht in der Leiste statt Scheiben und in der Seitenleiste nach Scheiben */
+  /**
+   * das Tagebuch ist eingeschaltet: es steht in der Leiste statt Scheiben und in der Seitenleiste nach Scheiben, mit den
+   * Zielen als Untereintrag
+   */
   diary?: boolean
   /** unten in der Seitenleiste, etwa die Darstellung; nicht in den Leisten des Telefons */
   sidebarFooter?: ReactNode
@@ -83,6 +89,8 @@ export function AppFrame({
     // Vergleichen steht in der Seitenleiste unter Fortschritt; in den Leisten des Telefons führt der Umschalter oben
     // im Fortschritt dorthin
     ...(area === "progress" && { sub: [item("compare")] }),
+    // die Ziele stehen in der Seitenleiste unter dem Tagebuch; am Telefon sind sie ein Reiter im Tagebuch
+    ...(area === "diary" && { sub: [item("goals")] }),
   })
   return (
     <Frame

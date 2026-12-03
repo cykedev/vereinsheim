@@ -111,5 +111,11 @@ describe("Tagebuch", () => {
     expect(areaOf({ page: "diary" })).toBe("diary")
     expect(routeFromUrl("/diary/thread", "", "").page).toBe("unknown")
     expect(areaLinks({ cards: null, progress: null }, null).diary).toEqual({ page: "diary" })
+    // die Liste der Ziele ist ein eigener Bereich (Unterpunkt des Tagebuchs), ihre Unterseiten kennt das Modell nicht
+    expect(routeFromUrl("/diary/goals", "", "")).toEqual({ page: "goals" })
+    expect(urlFromRoute({ page: "goals" })).toBe("/diary/goals")
+    expect(areaOf({ page: "goals" })).toBe("goals")
+    expect(routeFromUrl("/diary/goals/abc", "", "").page).toBe("unknown")
+    expect(areaLinks({ cards: null, progress: null }, null).goals).toEqual({ page: "goals" })
   })
 })

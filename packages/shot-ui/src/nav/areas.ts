@@ -12,15 +12,18 @@ import {
   type Route,
 } from "./routes"
 
-/** die Bereiche der Navigation; Admin sieht nur ein Admin */
+/** die Bereiche der Navigation; Admin sieht nur ein Admin, Tagebuch und Ziele nur mit Tagebuch */
 export type Area =
-  "start" | "cards" | "diary" | "scan" | "progress" | "compare" | "profile" | "admin"
+  "start" | "cards" | "diary" | "goals" | "scan" | "progress" | "compare" | "profile" | "admin"
 
 /** der Bereich einer Herkunft: die Liste und ein direkter Link gehören zu Scheiben */
 const originArea = (origin: CardOrigin): Area =>
   origin?.from === "start" ? "start" : origin?.from === "progress" ? "progress" : "cards"
 
-/** der Bereich einer Seite; eine Scheibe gehört zu dem, aus dem sie kam; Vergleichen ist eine Unterseite von Fortschritt */
+/**
+ * der Bereich einer Seite; eine Scheibe gehört zu dem, aus dem sie kam; Vergleichen ist eine Unterseite von Fortschritt,
+ * Ziele eine des Tagebuchs
+ */
 export function areaOf(route: Route): Area | null {
   switch (route.page) {
     case "start":
@@ -39,6 +42,8 @@ export function areaOf(route: Route): Area | null {
       return "admin"
     case "diary":
       return "diary"
+    case "goals":
+      return "goals"
     case "card":
       return originArea(route.origin)
     case "compare":
@@ -90,6 +95,7 @@ export function areaLinks(memory: AreaMemory, family: string | null): Record<Are
       query: { ...DEFAULT_COMPARE, family: progressFamily } as CompareQuery,
     },
     diary: { page: "diary" },
+    goals: { page: "goals" },
     profile: { page: "profile" },
     admin: { page: "admin", section: null },
   }

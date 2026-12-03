@@ -12,7 +12,7 @@ import { routeFromUrl, urlFromRoute, type Route } from "@vereinsheim/shot-ui/nav
 
 import { ThemeSwitch } from "@vereinsheim/ui/design2/theme-switch"
 import { isAdminPath } from "@/lib/admin-path"
-import { isDiaryPath } from "@/lib/diary-path"
+import { isDiaryPath, isGoalsPath } from "@/lib/diary-path"
 
 import { CardsLinkProvider } from "./cards-link"
 
@@ -83,10 +83,17 @@ export function AppShell({
     <RouteLinkProvider value={links}>
       <HelpProvider onHelp={setHelpId}>
         <AppFrame
-          // Unterseiten von Admin (Konten) und vom Tagebuch kennt das Routen-Modell nicht; sie gehören zu ihrem Bereich
+          // Unterseiten von Admin (Konten), den Zielen und dem Tagebuch kennt das Routen-Modell nicht; sie gehören zu
+          // ihrem Bereich
           current={
             areaOf(route) ??
-            (isAdminPath(pathname) ? "admin" : isDiaryPath(pathname) ? "diary" : null)
+            (isAdminPath(pathname)
+              ? "admin"
+              : isGoalsPath(pathname)
+                ? "goals"
+                : isDiaryPath(pathname)
+                  ? "diary"
+                  : null)
           }
           links={areas}
           openCount={openCount}

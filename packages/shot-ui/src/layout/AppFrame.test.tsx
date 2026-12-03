@@ -149,6 +149,7 @@ describe("Rahmen der App", () => {
       "start",
       "cards",
       "diary",
+      "goals",
       "progress",
       "compare",
       "scan",
@@ -160,12 +161,32 @@ describe("Rahmen der App", () => {
     )
   })
 
+  it("Ziele aktiv: in der Seitenleiste der Untereintrag unter Tagebuch, auf dem Telefon das Tagebuch", () => {
+    const page = render({ diary: true, current: "goals" })
+    const marked = (marker: string) => {
+      const start = page.indexOf(marker)
+      const part = page.slice(start, page.indexOf("</nav>", start))
+      return [...part.matchAll(/<a [^>]*>/g)]
+        .filter((m) => m[0].includes('aria-current="page"'))
+        .map((m) => /data-area="([a-z]+)"/.exec(m[0])?.[1])
+    }
+    expect(marked("data-app-sidebar")).toEqual(["goals"])
+    expect(marked("data-app-bar")).toEqual(["diary"])
+    expect(marked("data-app-rail")).toEqual(["diary"])
+    expect(page).toMatch(
+      /data-area="goals"[^>]*href="\/diary\/goals"|href="\/diary\/goals"[^>]*data-area="goals"/
+    )
+    expect(page).toMatch(/data-area="goals"[\s\S]*?<span data-sub-entry="true">Ziele<\/span>/)
+    expect(render({ diary: false, current: "goals" })).not.toContain('data-area="goals"')
+  })
+
   it("mit Tagebuch markieren die Leisten des Telefons bei den Scheiben das Tagebuch", () => {
     expect(barAreaOf("cards", true)).toBe("diary")
     expect(barAreaOf("cards", false)).toBe("cards")
     expect(barAreaOf("diary", true)).toBe("diary")
     expect(barAreaOf("admin", false)).toBe("profile")
     expect(barAreaOf("compare", true)).toBe("progress")
+    expect(barAreaOf("goals", true)).toBe("diary")
     expect(barAreaOf(null, true)).toBeNull()
   })
 
