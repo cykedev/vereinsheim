@@ -47,5 +47,6 @@ export function goalPhase(goal: { from: string; to: string | null }, today: stri
   if (today < goal.from) return { phase: "upcoming" }
   if (goal.to === null) return { phase: "running", daysLeft: null }
   if (today > goal.to) return { phase: "past" }
+  // `dayMs` liest die Tage in UTC, eine Zeitumstellung verschiebt nichts; `round` nur zur Sicherheit
   return { phase: "running", daysLeft: Math.round((dayMs(goal.to) - dayMs(today)) / DAY_MS) + 1 }
 }

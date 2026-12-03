@@ -1,7 +1,7 @@
 // Die Zeile eines Ziels, gleich im Kasten „Deine Ziele“ auf Start und in der Liste der Ziele: Stand in seinen Worten,
-// bei laufenden die letzten zehn, dazu die Frage nach einem abgelaufenen Ziel. Reine Funktionen über `GoalSummary`. Keine Prozentzahl: Ein Ziel wie „jede Scheibe ab 355“ hat
-// kein „voll“, und ob es erreicht ist, sagt der Schütze selbst ([[spiegel-diary]] „Ziele: messen, nicht
-// urteilen“).
+// bei laufenden die letzten zehn, dazu die Frage nach einem abgelaufenen Ziel. Reine Funktionen über `GoalSummary`.
+// Keine Prozentzahl: Ein Ziel wie „jede Scheibe ab 355“ hat kein „voll“, und ob es erreicht ist, sagt der Schütze
+// selbst ([[spiegel-diary]] „Ziele: messen, nicht urteilen“).
 
 import { dateText, goalListStand, OUTCOME_WORDS } from "./labels"
 import { RECENT } from "./measure"
@@ -75,12 +75,12 @@ function recentOf(goal: GoalSummary): Pick<GoalRowModel, "recent" | "dots"> {
   // die letzten zehn Scheiben; ein Punkt je Schuss wäre zu viel
   if (rule.measure === "shot")
     return stand.points.length > RECENT
-      ? { recent: `zuletzt ${stand.recent.hits} von ${stand.recent.counted} Schüssen`, dots: null }
+      ? { recent: GOAL_TEXTS.recentShots(stand.recent.hits, stand.recent.counted), dots: null }
       : none
   // bis zehn gezählte sagt der Stand dasselbe
   if (stand.counted <= RECENT) return none
   return {
-    recent: `zuletzt ${stand.recent.hits} von ${stand.recent.counted}`,
+    recent: GOAL_TEXTS.recentOf(stand.recent.hits, stand.recent.counted),
     dots: stand.points.slice(-RECENT).map((p) => p.hit === true),
   }
 }

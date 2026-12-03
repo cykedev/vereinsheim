@@ -46,7 +46,7 @@ describe("goalPhase", () => {
     expect(goalPhase(open, "2030-01-01")).toEqual({ phase: "running", daysLeft: null })
   })
 
-  it("Tage bis zum Ende, heute und der letzte Tag eingeschlossen, auch über die Zeitumstellung im März", () => {
+  it("Tage bis zum Ende, heute und der letzte Tag eingeschlossen, auch über den März (Tage in UTC)", () => {
     expect(goalPhase(goal, "2026-10-28")).toEqual({ phase: "running", daysLeft: 308 })
     expect(goalPhase(goal, "2027-07-02")).toEqual({ phase: "running", daysLeft: 61 })
     expect(goalPhase({ from: "2027-03-01", to: "2027-03-31" }, "2027-03-27")).toEqual({

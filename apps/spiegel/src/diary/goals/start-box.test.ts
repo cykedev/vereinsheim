@@ -6,7 +6,7 @@ import { createPrismaClient } from "@/lib/db"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 
 import { createGoal } from "./goals"
-import { goalList, startGoalBox } from "./queries"
+import { askedGoal, goalList, startGoalBox } from "./queries"
 
 const db = createPrismaClient()
 const ZONE = "Europe/Berlin"
@@ -105,5 +105,23 @@ describe("Kasten „Deine Ziele“ auf Start", () => {
     found = await list()
     expect(found.ask?.id).toBe(older)
     expect(found.past.map((g) => g.id)).toEqual([latest])
+  })
+
+  it("ein Ziel ohne Antwort, länger als 30 Tage vorbei, fragt nicht und steht unter „Vorbei“", async () => {
+    const old = await goal("lange her", -120, -40)
+    const found = await goalList(db, site.ownerId, ZONE, NOW)
+    expect(found.ask).toBeNull()
+    expect(found.past.map((g) => g.id)).toEqual([old])
+    expect(await box()).toBeNull()
+  })
+})
+
+describe("askedGoal", () => {
+  it("bei gleichem Ende das mit der kleineren Kennung, gleich in welcher Folge die Zeilen kommen", () => {
+    const today = day(0)
+    const date = (offset: number) => new Date(`${day(offset)}T00:00:00Z`)
+    const row = (id: string) => ({ id, title: id, from: date(-60), to: date(-5), outcome: null })
+    expect(askedGoal([row("b"), row("a")], today)?.id).toBe("a")
+    expect(askedGoal([row("a"), row("b")], today)?.id).toBe("a")
   })
 })

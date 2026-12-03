@@ -99,9 +99,10 @@ Alle in einer Spalte (`PAGE_SINGLE`), Bereich „Tagebuch“ mit `BookOpen` ([[s
   (`askedGoal` in `queries.ts`; das gefragte Ziel fehlt dann unter Vorbei), dann die Gruppen Laufend, Kommend, Vorbei.
   Jede Karte zeigt dieselbe Zeile wie der Kasten auf Start (Modell `goalRow` in `row-text.ts`, Baustein `GoalRowBody`
   in `components/GoalRow.tsx`; am 3. Dezember 2026 mit dem User entschieden): Titel, rechts Disziplin und Zeit, darunter
-  der Stand. Laufende mit Restzeit („noch 9 Tage“, ab 14 Tagen in Wochen, ab 56 in Monaten, `timeLeft`) oder „offen“,
-  „zuletzt n von 10“ und zehn Punkten; kommende mit „beginnt am …“; vorbei mit Zeitraum und dem Stand am Ende, ohne
-  Punkte. Rechts die Antwort, ohne Antwort bei vergangenen „vorbei“. Keine Kurve: Die steht auf der Seite des Ziels.
+  der Stand. Laufende mit Restzeit („noch 9 Tage“, am letzten „letzter Tag“, ab 14 Tagen in Wochen, ab 56 in
+  Monaten, `timeLeft`) oder „offen“, „zuletzt n von 10“ und zehn Punkten; kommende mit „beginnt am …“; vorbei mit
+  Zeitraum und dem Stand am Ende, ohne Punkte. Rechts die Antwort, ohne Antwort bei vergangenen „vorbei“. Keine Kurve:
+  Die steht auf der Seite des Ziels.
 - **`/diary/goals/[id]`:** für jedes Ziel dieselbe Folge: Stand, mit Messung „Woran es hängt“, „Beim Üben“ und „Die
   letzten Scheiben“, dann Notiz, „Hat es geklappt?“, Einträge im Zeitraum, „Dieses Ziel“ (Ändern, Löschen). „Stand“
   zeigt mit Messung die große Zahl, die letzten zehn, das Beste, den Schnitt, den Verlauf mit der Linie des Ziels

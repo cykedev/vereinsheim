@@ -27,10 +27,12 @@ export const GOAL_TEXTS = {
   stand: "Stand",
   /**
    * die Zeit bis zum Ende in der Einheit, die man sagen würde: unter zwei Wochen Tage, unter acht Wochen Wochen, sonst
-   * Monate, je gerundet (61 Tage sind „noch 2 Monate“)
+   * Monate, je gerundet (61 Tage sind „noch 2 Monate“); `days` zählt heute mit, 1 ist der letzte Tag
    */
   timeLeft: (days: number) => {
     const say = (n: number, one: string, many: string) => `noch ${n} ${n === 1 ? one : many}`
+    // „noch 1 Tag“ läse sich wie „noch morgen“
+    if (days === 1) return "letzter Tag"
     if (days < 14) return say(days, "Tag", "Tage")
     if (days < 56) return say(Math.round(days / 7), "Woche", "Wochen")
     return say(Math.round(days / 30.4375), "Monat", "Monate")
@@ -50,6 +52,8 @@ export const GOAL_TEXTS = {
   beforeStart: (from: string) => `Der Zeitraum beginnt am ${from}.`,
   noCard: "Noch keine Scheibe in diesem Zeitraum.",
   recent: "zuletzt",
+  recentOf: (hits: number, counted: number) => `zuletzt ${hits} von ${counted}`,
+  recentShots: (hits: number, counted: number) => `zuletzt ${hits} von ${counted} Schüssen`,
   best: (day: string) => `Bestes, ${day}`,
   mean: "Schnitt",
   toProgress: "Im Fortschritt ansehen ›",

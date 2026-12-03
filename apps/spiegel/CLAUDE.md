@@ -480,7 +480,8 @@ sums?)`, jeder Aufrufer gibt `targetId` mit. Steigt eine
   Mann-Whitney über Scheiben in `judgement.ts` („Kommst du näher?“, „Beim Üben“), Texte in `detail-text.ts`
   ([[spiegel-diary]] „Die Seite eines Ziels“). Auf Start der Kasten „Deine Ziele“ über `@/parts/start`
   ([[spiegel-diary]] „Ziele: messen, nicht urteilen“); seine Zeile zeigt auch die Liste der Ziele (Modell `goalRow` in
-  `goals/row-text.ts`, Baustein `GoalRowBody` in `components/GoalRow.tsx`), oben dieselbe Frage (`askedGoal`). Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
+  `goals/row-text.ts`, Baustein `GoalRowBody` in `components/GoalRow.tsx`), oben dieselbe Frage (`askedGoal`).
+  Übungen sind seit dem 2. Dezember 2026 Ziele: „geübt“ je Scheibe im Eintrag
   (`DiaryCardPractice`, Regel `practiceOf` in `practice.ts`, Chip und Blatt `PracticeChip`, geschrieben über
   `setCardPractice`), auf der Seite des Ziels der Kasten „Beim Üben“ ([[spiegel-diary]] „Geübt an der Scheibe“); die
   Adressen `/diary/exercises/…` leiten um, `DiaryExercise` ist Altbestand bis zum Löschen nach dem Release. **Abläufe** (`src/diary/routines/`) stehen

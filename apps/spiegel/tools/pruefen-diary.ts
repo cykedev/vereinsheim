@@ -648,9 +648,9 @@ async function goals(page: Page, { base, check, record }: Context) {
     return { text: card ? txt(card) : "", dots: dots ? dots.children.length : null }
   })()`)
   check(
-    "Ziele: die Karte in der Liste zeigt Stand und Restzeit wie auf Start, Punkte nur zehn, kein „läuft“",
+    "Ziele: die Karte in der Liste zeigt Stand und Restzeit wie auf Start, Punkte (wenn) genau zehn, kein „läuft“",
     /Serien?/.test(card.text) &&
-      /noch \d+ (Tag|Tage|Woche|Wochen|Monat|Monate)|offen/.test(card.text) &&
+      /noch \d+ (Tag|Tage|Woche|Wochen|Monat|Monate)|letzter Tag|offen/.test(card.text) &&
       !/läuft/.test(card.text) &&
       (card.dots === null || card.dots === 10),
     card

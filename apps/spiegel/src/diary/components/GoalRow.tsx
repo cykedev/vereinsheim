@@ -54,7 +54,7 @@ export function GoalAsk({ id, text }: { id: string; text: string }) {
   )
 }
 
-/** der Zustand mit einem weichen Punkt davor: blau, solange das Ziel läuft und unbeantwortet ist */
+/** der Zustand im Kopf der Seite eines Ziels, mit einem weichen Punkt davor: blau, solange das Ziel läuft und unbeantwortet ist */
 export function GoalState({ text, running }: { text: string; running: boolean }) {
   return (
     <span

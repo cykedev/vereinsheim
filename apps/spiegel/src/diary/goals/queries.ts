@@ -478,7 +478,8 @@ const span = (row: Pick<GoalRow, "from" | "to">) => ({ from: dayOfDate(row.from)
 
 /**
  * nach welchem Ziel Start und die Liste fragen („Hat es geklappt?“): das zuletzt geendete ohne Antwort, höchstens
- * `ASK_DAYS` Tage her; null, wenn keines
+ * `ASK_DAYS` Tage her, bei gleichem Ende das mit der kleineren Kennung (Start und Liste lesen in verschiedener Folge);
+ * null, wenn keines
  */
 export function askedGoal(
   rows: readonly Pick<GoalRow, "id" | "title" | "from" | "to" | "outcome">[],
@@ -491,7 +492,7 @@ export function askedGoal(
       .filter((row) => row.outcome === null && goalPhase(span(row), today).phase === "past")
       .map((row) => ({ id: row.id, title: row.title, to: toDay(row)! }))
       .filter((goal) => goal.to >= since)
-      .sort((a, b) => b.to.localeCompare(a.to))[0] ?? null
+      .sort((a, b) => b.to.localeCompare(a.to) || a.id.localeCompare(b.id))[0] ?? null
   )
 }
 

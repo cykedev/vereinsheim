@@ -1,4 +1,4 @@
-// Wie ein Ziel in Liste und Kopf heißt: Datum, Unterzeile, Zustand, Stand in einer Zeile. Reine Funktionen
+// Wie ein Ziel in Liste und Kopf heißt: Datum, Zustand im Kopf, Stand in einer Zeile, Antwort. Reine Funktionen
 // (Textbuch Spiegel, „Tagebuch (2b)“).
 
 import { formatDateOnly, zonedDayStartMs } from "@vereinsheim/lib/format"

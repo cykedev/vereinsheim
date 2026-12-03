@@ -38,13 +38,13 @@ describe("Wörter eines Ziels", () => {
   it("Zustand im Kopf von „Stand“ mit der Restzeit", () => {
     expect(goalPhaseText(goal(), ZONE)).toBe("läuft · noch 10 Monate")
     expect(goalPhaseText(goal({ phase: { phase: "running", daysLeft: 1 } }), ZONE)).toBe(
-      "läuft · noch 1 Tag"
+      "läuft · letzter Tag"
     )
   })
 
   it("Restzeit in der Einheit, die man sagen würde, gerundet", () => {
     const left = (days: number) => GOAL_TEXTS.timeLeft(days)
-    expect([1, 2, 13].map(left)).toEqual(["noch 1 Tag", "noch 2 Tage", "noch 13 Tage"])
+    expect([1, 2, 13].map(left)).toEqual(["letzter Tag", "noch 2 Tage", "noch 13 Tage"])
     expect([14, 17, 18, 55].map(left)).toEqual([
       "noch 2 Wochen",
       "noch 2 Wochen",

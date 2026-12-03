@@ -130,10 +130,11 @@ und über `nav/navigate`.
     die Scheiben sind der zweite Reiter des Tagebuchs. Er führt zur zuletzt besuchten Liste (`useCardsLink`), auf
     `/cards` steht dieselbe Reiterzeile mit „Scheiben“ gewählt, wie im Tagebuch unter dem Titel (vor den Filtern), und auf der Liste und der Seite einer Scheibe ist in der
     Leiste Tagebuch markiert (`barAreaOf`). Die Seite einer Scheibe hat keine Reiterzeile, sie hat ihren Rückweg. Die
-    Seitenleiste nennt Tagebuch nach Scheiben, Scheiben bleiben dort. Unter Tagebuch steht am Desktop eingerückt „Ziele“
-    (`Flag`, Route `{ page: "goals" }`, wie Vergleichen unter Fortschritt); markiert auf der Liste der Ziele und ihren
+    Seitenleiste nennt Tagebuch nach Scheiben, Scheiben bleiben dort. Unter Tagebuch steht am Desktop eingerückt
+    „Ziele“ (`Flag`, Route `{ page: "goals" }`, wie Vergleichen unter Fortschritt); markiert auf der Liste der Ziele und ihren
     Unterseiten (Ziel, Neu, Ändern, über den Pfad in `AppShell`, `isGoalsPath`), am Telefon markiert die Leiste dort
-    Tagebuch. Ohne Tagebuch bleibt alles wie oben, auch ohne Reiterzeile auf `/cards`. Bis zum 31. Oktober 2026 standen die Scheiben am Telefon als „Alle Scheiben“ in Profil;
+    Tagebuch. Ohne Tagebuch bleibt alles wie oben, auch ohne Reiterzeile auf `/cards`.
+    Bis zum 31. Oktober 2026 standen die Scheiben am Telefon als „Alle Scheiben“ in Profil;
     der User fand sie dort am iPhone zu tief.
   - Admin sieht nur ein Admin; auf dem Telefon steckt Admin in Profil, und ist Admin offen, ist dort Profil markiert.
     Profil nennt dafür ganz oben alle Bereiche des Admins (Übersicht, Konten, Disziplinen, Listen, Anlage und Brücke,
