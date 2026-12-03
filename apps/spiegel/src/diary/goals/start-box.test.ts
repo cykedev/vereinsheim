@@ -6,7 +6,7 @@ import { createPrismaClient } from "@/lib/db"
 import { createTestSite, type TestSite } from "../../../test/fixtures"
 
 import { createGoal } from "./goals"
-import { startGoalBox } from "./queries"
+import { goalList, startGoalBox } from "./queries"
 
 const db = createPrismaClient()
 const ZONE = "Europe/Berlin"
@@ -89,5 +89,21 @@ describe("Kasten „Deine Ziele“ auf Start", () => {
     expect((await box())?.ask?.id).toBe(older)
     await db.diaryGoal.update({ where: { id: older }, data: { outcome: "partly" } })
     expect(await box()).toBeNull()
+  })
+
+  it("die Liste fragt nach demselben Ziel und zeigt es nicht noch einmal unter „Vorbei“", async () => {
+    const latest = await goal("vorbei", -60, -10)
+    const older = await goal("älter", -90, -20)
+    const running = await goal("läuft", -20, 20)
+    const list = () => goalList(db, site.ownerId, ZONE, NOW)
+    let found = await list()
+    expect(found.ask?.id).toBe(latest)
+    expect((await box())?.ask?.id).toBe(latest)
+    expect(found.past.map((g) => g.id)).toEqual([older])
+    expect(found.running.map((g) => g.id)).toEqual([running])
+    await db.diaryGoal.update({ where: { id: latest }, data: { outcome: "yes" } })
+    found = await list()
+    expect(found.ask?.id).toBe(older)
+    expect(found.past.map((g) => g.id)).toEqual([latest])
   })
 })

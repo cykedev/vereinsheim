@@ -175,26 +175,34 @@ async function summarize(
 const byEnd = (a: { from: string; to: string | null }, b: { from: string; to: string | null }) =>
   (a.to ?? "9999-12-31").localeCompare(b.to ?? "9999-12-31") || a.from.localeCompare(b.from)
 
-/** die Ziele, die nicht im Papierkorb liegen, mit Stand */
+/** die Ziele, die nicht im Papierkorb liegen, mit Stand, dazu das gefragte (`askedGoal`) */
 export async function goalList(
   db: Db,
   userId: string,
   timeZone: string,
   nowMs = Date.now()
-): Promise<{ running: GoalSummary[]; upcoming: GoalSummary[]; past: GoalSummary[] }> {
+): Promise<{
+  ask: AskedGoal | null
+  running: GoalSummary[]
+  upcoming: GoalSummary[]
+  past: GoalSummary[]
+}> {
   const today = todayIn(timeZone, nowMs)
   const rows = await db.diaryGoal.findMany({
     where: { userId, deletedAt: null },
     select: GOAL_SELECT,
   })
   const summaries = await summarize(db, userId, rows, timeZone, today)
+  const ask = askedGoal(rows, today)
   return {
+    ask,
     running: summaries.filter((goal) => goal.phase.phase === "running").sort(byEnd),
     upcoming: summaries
       .filter((goal) => goal.phase.phase === "upcoming")
       .sort((a, b) => a.from.localeCompare(b.from)),
+    // das gefragte Ziel steht oben in der Frage, nicht noch einmal hier
     past: summaries
-      .filter((goal) => goal.phase.phase === "past")
+      .filter((goal) => goal.phase.phase === "past" && goal.id !== ask?.id)
       .sort((a, b) => b.to!.localeCompare(a.to!)),
   }
 }
@@ -449,13 +457,42 @@ export const ASK_DAYS = 30
 /** so viele laufende Ziele stehen auf Start, die übrigen hinter „Alle Ziele“ */
 export const START_GOALS = 3
 
+/** das Ziel, nach dem gefragt wird; nur was die Frage nennt */
+export interface AskedGoal {
+  id: string
+  title: string
+  /** ISO-Tag des Endes */
+  to: string
+}
+
 export interface StartGoalBox {
-  /** das zuletzt geendete Ziel ohne Antwort, höchstens `ASK_DAYS` her; nur was die Frage nennt */
-  ask: { id: string; title: string; to: string } | null
+  /** das zuletzt geendete Ziel ohne Antwort, höchstens `ASK_DAYS` her (`askedGoal`) */
+  ask: AskedGoal | null
   /** die ersten `START_GOALS` laufenden in der Folge der Liste, mit Stand */
   running: GoalSummary[]
   /** laufende darüber hinaus */
   more: number
+}
+
+const span = (row: Pick<GoalRow, "from" | "to">) => ({ from: dayOfDate(row.from), to: toDay(row) })
+
+/**
+ * nach welchem Ziel Start und die Liste fragen („Hat es geklappt?“): das zuletzt geendete ohne Antwort, höchstens
+ * `ASK_DAYS` Tage her; null, wenn keines
+ */
+export function askedGoal(
+  rows: readonly Pick<GoalRow, "id" | "title" | "from" | "to" | "outcome">[],
+  today: string
+): AskedGoal | null {
+  // auf Tagen gerechnet, nicht in Stunden: eine Zeitumstellung verschiebt die Grenze sonst um einen Tag
+  const since = addDays(today, -ASK_DAYS)
+  return (
+    rows
+      .filter((row) => row.outcome === null && goalPhase(span(row), today).phase === "past")
+      .map((row) => ({ id: row.id, title: row.title, to: toDay(row)! }))
+      .filter((goal) => goal.to >= since)
+      .sort((a, b) => b.to.localeCompare(a.to))[0] ?? null
+  )
 }
 
 /**
@@ -480,15 +517,9 @@ export async function startGoalBox(
     },
     select: GOAL_SELECT,
   })
-  const span = (row: GoalRow) => ({ from: dayOfDate(row.from), to: toDay(row) })
   const running = rows.filter((row) => goalPhase(span(row), today).phase === "running")
   running.sort((a, b) => byEnd(span(a), span(b)))
-  const ask =
-    rows
-      .filter((row) => row.outcome === null && goalPhase(span(row), today).phase === "past")
-      .map((row) => ({ id: row.id, title: row.title, to: toDay(row)! }))
-      .filter((goal) => goal.to >= since)
-      .sort((a, b) => b.to.localeCompare(a.to))[0] ?? null
+  const ask = askedGoal(rows, today)
   if (!ask && !running.length) return null
   return {
     ask,
