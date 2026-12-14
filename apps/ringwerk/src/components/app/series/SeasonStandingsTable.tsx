@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronUp } from "lucide-react"
+import { Check, ChevronUp } from "lucide-react"
 import {
   hasSeasonResult,
   isAlternatingSort,
@@ -239,7 +239,13 @@ export function SeasonStandingsTable({
                   </TableCell>
                   {minSeries !== null && (
                     <TableCell className="px-3 py-2 text-right font-mono tabular-nums hidden sm:table-cell">
-                      <span className={qualified ? "text-success" : "text-destructive"}>
+                      {/* erreicht mit ✓: Grün und Rot allein trennt eine Rot-Grün-Schwäche nicht */}
+                      <span
+                        className={`inline-flex items-center gap-1 ${qualified ? "text-success" : "text-destructive"}`}
+                      >
+                        {qualified && (
+                          <Check role="img" aria-label="erreicht" className="size-3.5 shrink-0" />
+                        )}
                         {seasonSeriesLabel(entry)}
                       </span>
                     </TableCell>

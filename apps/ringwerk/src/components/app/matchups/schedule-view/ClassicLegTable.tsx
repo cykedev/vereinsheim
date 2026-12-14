@@ -133,6 +133,7 @@ export function ClassicLegTable({
                       result={homeResult}
                       scoringType={homeScoringType}
                       isVoid={isVoid}
+                      winner={homeOutcome === "WIN" && !isVoid}
                     />
                   </TableCell>
                   <TableCell
@@ -146,6 +147,7 @@ export function ClassicLegTable({
                         result={awayResult}
                         scoringType={awayScoringType}
                         isVoid={isVoid}
+                        winner={awayOutcome === "WIN" && !isVoid}
                       />
                     ) : (
                       <Missing kind="noOpponent" />

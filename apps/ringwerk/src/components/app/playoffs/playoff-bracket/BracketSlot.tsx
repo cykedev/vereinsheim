@@ -1,4 +1,5 @@
 import { cn } from "@vereinsheim/lib/utils"
+import { Trophy } from "lucide-react"
 import { missingReason } from "@/lib/help/missing"
 import type { PlayoffMatchItem } from "@/lib/playoffs/types"
 import { SLOT_H, SLOT_W, WINNER_STYLE, type SlotPreview } from "./constants"
@@ -78,13 +79,22 @@ export function BracketSlot({
                 isWinner && style?.row
               )}
             >
+              {/* der Sieger in voller Schrift, fett und mit Pokal in der Farbe der Runde: Silber allein läge in hell fast
+                  auf dem Grau des Verlierers */}
               <span
                 className={cn(
-                  "min-w-0 truncate text-xs font-medium",
-                  isWinner ? style?.text : "text-muted-foreground"
+                  "flex min-w-0 items-center gap-1 text-xs",
+                  isWinner ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
                 )}
               >
-                {name}
+                {isWinner && (
+                  <Trophy
+                    role="img"
+                    aria-label="Sieg"
+                    className={cn("size-3 shrink-0", style?.text)}
+                  />
+                )}
+                <span className="truncate">{name}</span>
               </span>
               <span
                 className={cn(

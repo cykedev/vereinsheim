@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@vereinsheim/ui/table"
+import { WinnerName } from "./WinnerName"
 
 interface Props {
   matchups: MatchupListItem[]
@@ -115,12 +116,18 @@ export function BestOfMatchupTable({
                 <TableCell
                   className={`px-2 py-3 whitespace-normal sm:px-4 ${winner === "home" ? "bg-success/10" : ""}`}
                 >
-                  <span className="font-medium">{participantName(m.homeParticipant)}</span>
+                  <WinnerName
+                    name={participantName(m.homeParticipant)}
+                    winner={winner === "home"}
+                  />
                 </TableCell>
                 <TableCell
                   className={`px-2 py-3 whitespace-normal sm:px-4 ${winner === "away" ? "bg-success/10" : ""}`}
                 >
-                  <span className="font-medium">{participantName(m.awayParticipant!)}</span>
+                  <WinnerName
+                    name={participantName(m.awayParticipant!)}
+                    winner={winner === "away"}
+                  />
                 </TableCell>
                 <TableCell className="px-2 py-3 text-center sm:px-4">
                   {isComplete ? (

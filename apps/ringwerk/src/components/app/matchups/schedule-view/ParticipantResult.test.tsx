@@ -23,6 +23,20 @@ const result = {
 }
 
 describe("ParticipantResult", () => {
+  it("der Sieger mit Pokal und fett, ohne Text in der Zeile; sonst ohne", () => {
+    const won = renderToStaticMarkup(
+      h(ParticipantResult, { participant, result, scoringType: "WHOLE", winner: true })
+    )
+    expect(won).toMatch(
+      /font-semibold"><svg[^>]*lucide-trophy[^>]*aria-label="Sieg"[^]*?Ahorn, Erika/
+    )
+    const plain = renderToStaticMarkup(
+      h(ParticipantResult, { participant, result, scoringType: "WHOLE" })
+    )
+    expect(plain).not.toContain("lucide-trophy")
+    expect(won.replace(/<[^>]+>/g, "")).toBe(plain.replace(/<[^>]+>/g, ""))
+  })
+
   it("Ergebniszeile bricht nur zwischen den Werten um, der Punkt bleibt am Ende der Zeile", () => {
     const html = renderToStaticMarkup(
       h(ParticipantResult, { participant, result, scoringType: "WHOLE" })

@@ -4,12 +4,15 @@ import type { MatchupParticipant, MatchResultSummary } from "@/lib/matchups/type
 import { missingReason } from "@/lib/help/missing"
 import { SeriesValues } from "../SeriesValues"
 import { participantName, STATUS_LABEL } from "./types"
+import { WinnerName } from "./WinnerName"
 
 interface ParticipantResultProps {
   participant: MatchupParticipant
   result: MatchResultSummary | undefined
   scoringType: ScoringType
   isVoid?: boolean
+  /** hat die Paarung gewonnen: Pokal vor dem Namen */
+  winner?: boolean
 }
 
 /** Zeigt Name + Ergebnis-Zeile für einen Teilnehmer */
@@ -18,6 +21,7 @@ export function ParticipantResult({
   result,
   scoringType,
   isVoid = false,
+  winner = false,
 }: ParticipantResultProps) {
   const name = participantName(participant)
 
@@ -30,12 +34,18 @@ export function ParticipantResult({
   }
 
   if (!result) {
-    return <div className="font-medium">{name}</div>
+    return (
+      <div>
+        <WinnerName name={name} winner={winner} />
+      </div>
+    )
   }
 
   return (
     <div className="space-y-0.5">
-      <div className="font-medium">{name}</div>
+      <div>
+        <WinnerName name={name} winner={winner} />
+      </div>
       <div className="font-mono text-xs text-muted-foreground tabular-nums">
         <SeriesValues series={result} scoringType={scoringType} />
       </div>

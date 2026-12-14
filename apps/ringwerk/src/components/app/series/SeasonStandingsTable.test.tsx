@@ -256,10 +256,14 @@ describe("SeasonStandingsTable — ohne Mindestzahl", () => {
     })
   )
 
-  it("zeigt die Mindestzahl der Zeile: 1/1 grün, 20/20 grün, 0/1 rot", () => {
-    expect(html).toContain('<span class="text-success">1/1</span>')
-    expect(html).toContain('<span class="text-success">20/20</span>')
-    expect(html).toContain('<span class="text-destructive">0/1</span>')
+  it("zeigt die Mindestzahl der Zeile: 1/1 und 20/20 grün mit ✓, 0/1 rot ohne: nicht nur Grün gegen Rot", () => {
+    const check = '<svg[^>]*lucide-check[^>]*aria-label="erreicht"><path[^>]*></path></svg>'
+    expect(html).toMatch(new RegExp(`text-success">${check}1/1</span>`))
+    expect(html).toMatch(new RegExp(`text-success">${check}20/20</span>`))
+    expect(html).toContain(
+      '<span class="inline-flex items-center gap-1 text-destructive">0/1</span>'
+    )
+    expect(html.match(/aria-label="erreicht"/g)).toHaveLength(2)
     expect(html).not.toContain(">1/20<")
   })
 

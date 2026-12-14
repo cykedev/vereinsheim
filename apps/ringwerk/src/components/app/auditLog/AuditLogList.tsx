@@ -1,4 +1,12 @@
-import { ScrollText } from "lucide-react"
+import {
+  ClipboardCheck,
+  ScrollText,
+  Shield,
+  Trash2,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
 import { Badge } from "@vereinsheim/ui/badge"
 import { EmptyState } from "@vereinsheim/ui/empty-state"
 import { formatDateTime } from "@vereinsheim/lib/format"
@@ -10,6 +18,23 @@ import {
   type AuditEventCategory,
 } from "@/lib/auditLog/types"
 import type { AuditLogEntry, AuditLogEntryWithCompetition } from "@/lib/auditLog/queries"
+
+/** die Art eines Ereignisses als Symbol und Wort: Die Farbe allein trennt Orange, Rot und Grün bei Farbschwäche nicht */
+const CATEGORY_ICON: Record<AuditEventCategory, LucideIcon> = {
+  participant: Users,
+  result: ClipboardCheck,
+  playoff: Trophy,
+  destructive: Trash2,
+  admin: Shield,
+}
+
+const CATEGORY_LABEL: Record<AuditEventCategory, string> = {
+  participant: "Teilnehmer",
+  result: "Ergebnis",
+  playoff: "Playoffs",
+  destructive: "Löschen",
+  admin: "Verwaltung",
+}
 
 const CATEGORY_BADGE_CLASS: Record<AuditEventCategory, string> = {
   participant: "bg-warning/15 text-warning",
@@ -43,6 +68,7 @@ export function AuditLogList({ entries, displayTimeZone, showLeagueName = false 
           const label = AUDIT_EVENT_LABELS[entry.eventType] ?? entry.eventType
           const category = AUDIT_EVENT_CATEGORY[entry.eventType] ?? "result"
           const badgeClass = CATEGORY_BADGE_CLASS[category]
+          const Icon = CATEGORY_ICON[category]
           const details = formatAuditDetails(entry.eventType, entry.details)
           const description = getAuditDescription(entry.eventType, entry.details)
           const leagueName =
@@ -53,7 +79,14 @@ export function AuditLogList({ entries, displayTimeZone, showLeagueName = false 
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-3 hover:bg-muted/40">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge className={`shrink-0 text-xs font-medium ${badgeClass}`}>{label}</Badge>
+                    <Badge
+                      data-audit-category={category}
+                      title={CATEGORY_LABEL[category]}
+                      className={`shrink-0 text-xs font-medium ${badgeClass}`}
+                    >
+                      <Icon role="img" aria-label={CATEGORY_LABEL[category]} className="size-3" />
+                      {label}
+                    </Badge>
                     {leagueName && (
                       <span className="text-xs text-muted-foreground">{leagueName}</span>
                     )}

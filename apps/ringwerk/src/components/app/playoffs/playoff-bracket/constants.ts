@@ -4,7 +4,8 @@ export const CONN_W = 28 // px – SVG-Connector-Breite
 export const INNER_GAP = 8 // px – Abstand zwischen den zwei Karten einer Paarung
 export const OUTER_GAP = 48 // px – Abstand zwischen den Paarungsgruppen
 
-// Gold / Silber / Bronze / info je nach Runde (semantische Tokens)
+// Gold / Silber / Bronze / info je nach Runde (semantische Tokens); `text` färbt den Pokal des Siegers, der Name steht
+// in voller Schrift
 export const WINNER_STYLE: Record<string, { row: string; text: string; badge: string }> = {
   FINAL: {
     row: "bg-rank-1/10",
