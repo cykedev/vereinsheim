@@ -62,7 +62,8 @@ describe("PatternPanel", () => {
     expect(html).toContain('fill="var(--score-10)"')
     expect(html).toContain('fill="var(--score-9)"')
     expect(html).toContain('stroke-dasharray="2 2"')
-    expect(html).toContain("Jeder Punkt ist ein Schuss.")
+    expect(html).toContain("Jeder Punkt ist ein Schuss, in der Farbe seines Rings.")
+    expect(html).toContain("data-score-legend")
     expect(html).not.toContain("data-heat-legend")
   })
 
@@ -71,15 +72,18 @@ describe("PatternPanel", () => {
     const html = render({ status: "ready", pattern: periodPattern([...cards(10, 40), flier]) })
     expect(html).toContain('data-pattern-target="shots"')
     expect(html.match(/data-pattern-shot/g)).toHaveLength(401)
-    expect(html).toContain('fill="var(--heat-5)"')
+    expect(html).toContain('fill="var(--heat-4)"')
     expect(html).toContain('fill="var(--heat-0)"')
     expect(html).not.toContain("var(--score-")
     // die Scheibe wie auf der Seite einer Scheibe, Ringe und Ringzahlen über den Treffern
     expect(html).toContain('fill="var(--paper)"')
     expect(html).toContain('fill="var(--spiegel)"')
     expect(html.lastIndexOf("data-pattern-shot")).toBeLessThan(html.indexOf("data-ring="))
-    expect(html).toContain("Jeder Punkt ist ein Schuss.")
+    expect(html).toContain("Die Farbe sagt, wie oft dort getroffen wurde.")
     expect(html).toContain("data-heat-legend")
+    // fünf Stufen, die Legende sagt sie einzeln statt als Verlauf
+    expect(html.match(/data-heat-step/g)).toHaveLength(5)
+    expect(html).not.toContain("data-score-legend")
     expect(text(html)).not.toMatch(JARGON)
   })
 
@@ -92,7 +96,7 @@ describe("PatternPanel", () => {
     expect(html).not.toContain('aria-label="Umrisse statt Treffer zeigen"')
     expect(html).toContain("Durchgezogen: die Hälfte der Schüsse. Gestrichelt: 9 von 10.")
     expect(html).not.toContain("data-heat-legend")
-    expect(html).not.toContain("Jeder Punkt ist ein Schuss.")
+    expect(html).not.toContain("Jeder Punkt ist ein Schuss")
   })
 
   it("Satz aus Lage und Form, Grundlage und die Mitte aller Schüsse", () => {
@@ -147,7 +151,7 @@ describe("Umrisse statt Dichte", () => {
     expect(html).toContain('data-pattern-view="outlines"')
     expect(html).toContain('data-pattern-legend="outlines"')
     expect(html).not.toContain("data-heat-legend")
-    expect(html).not.toContain("Jeder Punkt ist ein Schuss.")
+    expect(html).not.toContain("Jeder Punkt ist ein Schuss")
   })
 
   it("ohne `onView` kein Knopf, die Zeichnung folgt `view`", () => {

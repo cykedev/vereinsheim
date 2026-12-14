@@ -145,14 +145,14 @@
   --score-9: #e9b10c;
   --score-8: #1fa3c8;
   --score-7: #7c5cd6;
-  /* Heatmap der Treffer über einen Zeitraum: von selten (violett) bis oft (gelb), wie die Scheibe in beiden Themes gleich;
-     das seltenste Band hell genug, dass es sich auch vom Spiegel abhebt */
+  /* Heatmap der Treffer über einen Zeitraum: fünf Stufen von selten (violett) bis oft (gelb), wie die Scheibe in beiden
+     Themes gleich; das seltenste Band hell genug, dass es sich auch vom Spiegel abhebt. Nebeneinander auch bei
+     Farbschwäche zu trennen (Test `tokens.test.ts`): ein zweites Violett fiel bei Protanopie mit dem ersten zusammen */
   --heat-0: #a99be6;
   --heat-1: #5b3fa8;
-  --heat-2: #7a2f8e;
-  --heat-3: #c63f6e;
-  --heat-4: #f07a3c;
-  --heat-5: #f9d65c;
+  --heat-2: #c63f6e;
+  --heat-3: #f07a3c;
+  --heat-4: #f9d65c;
   /* Seiten A und B beim Vergleichen, auf der Scheibe gezeichnet: in beiden Themes gleich wie sie; Blau und Orange heben
      sich von Papier, Spiegel und Ringwert-Farben ab, Linien tragen einen dunklen Saum */
   --compare-a: #3fb6ff;

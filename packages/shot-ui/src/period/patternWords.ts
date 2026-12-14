@@ -18,7 +18,11 @@ export interface PatternSentence {
   more: string | null
 }
 
-export const LEGEND_POINTS = "Jeder Punkt ist ein Schuss."
+/** Legende der Treffer unter 50 Schuss: Die Farbe ist der Ring */
+export const LEGEND_RINGS = "Jeder Punkt ist ein Schuss, in der Farbe seines Rings."
+/** Legende der Treffer ab 50 Schuss: Die Farbe ist die Dichte */
+export const LEGEND_DENSITY =
+  "Jeder Punkt ist ein Schuss. Die Farbe sagt, wie oft dort getroffen wurde."
 /** Legende der Umrisse, im Trefferbild und beim Vergleichen */
 export const LEGEND_OUTLINES = "Durchgezogen: die Hälfte der Schüsse. Gestrichelt: 9 von 10."
 /** Name des Knopfs, der statt der Treffer die Umrisse zeigt */

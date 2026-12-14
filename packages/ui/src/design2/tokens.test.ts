@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
+import { separation, weakest } from "./color-vision"
+
 const css = readFileSync(fileURLToPath(new URL("../../design2.css", import.meta.url)), "utf8")
 
 /** die Custom Properties eines Blocks, dessen Zeile mit `selector {` beginnt */
@@ -125,7 +127,6 @@ describe("Design-2-Tokens", () => {
       "heat-2",
       "heat-3",
       "heat-4",
-      "heat-5",
       "compare-a",
       "compare-b",
     ]) {
@@ -185,6 +186,25 @@ describe("Design-2-Tokens", () => {
         for (const chart of ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"])
           expect(contrast(at(chart), at("card")), `${where} ${chart}`).toBeGreaterThanOrEqual(3)
       }
+  })
+
+  it("Farben, die etwas unterscheiden, halten auch bei Farbschwäche (ab 8 gut zu trennen)", () => {
+    const at = (name: string) => root.get(name) ?? ""
+    const scores = ["score-10", "score-9", "score-8", "score-7"]
+    for (const [i, a] of scores.entries())
+      for (const b of scores.slice(i + 1))
+        expect(weakest(separation(at(a), at(b))), `${a} gegen ${b}`).toBeGreaterThanOrEqual(13)
+    expect(
+      weakest(separation(at("compare-a"), at("compare-b"))),
+      "A gegen B"
+    ).toBeGreaterThanOrEqual(20)
+    const heat = [...root.keys()].filter((name) => name.startsWith("heat-")).sort()
+    expect(heat.length).toBeGreaterThan(2)
+    for (const [i, name] of heat.slice(1).entries())
+      expect(
+        weakest(separation(at(heat[i]), at(name))),
+        `${heat[i]} gegen ${name}`
+      ).toBeGreaterThanOrEqual(8)
   })
 
   it("ohne data-app gilt Spiegels Blau", () => {

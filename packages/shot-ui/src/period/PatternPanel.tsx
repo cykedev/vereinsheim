@@ -5,13 +5,15 @@ import type { TargetImage } from "@vereinsheim/shot-core/targets"
 import { Button } from "@vereinsheim/ui/button"
 import type { ReactNode } from "react"
 
+import { ScoreLegend } from "../target/ScoreLegend"
 import { CornerButton, OUTLINES_ICON } from "../target/TargetControls"
 import { HeatLegend, PatternTarget, type PatternView } from "./PatternTarget"
 import {
   basisText,
   centerNote,
+  LEGEND_DENSITY,
   LEGEND_OUTLINES,
-  LEGEND_POINTS,
+  LEGEND_RINGS,
   OUTLINES_LABEL,
   outsideText,
   PATTERN_FAILED,
@@ -127,8 +129,10 @@ function Ready({
         </p>
       ) : (
         <>
-          <p className="text-[13px] text-muted-foreground">{LEGEND_POINTS}</p>
-          {style === "shots" && <HeatLegend />}
+          <p className="text-[13px] text-muted-foreground">
+            {style === "shots" ? LEGEND_DENSITY : LEGEND_RINGS}
+          </p>
+          {style === "shots" ? <HeatLegend /> : <ScoreLegend />}
         </>
       )}
       <div className="grid gap-1">

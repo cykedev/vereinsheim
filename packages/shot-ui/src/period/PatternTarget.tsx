@@ -19,14 +19,25 @@ import { DensityOutlines } from "./DensityOutlines"
 const HAIR = { vectorEffect: "non-scaling-stroke" } as const
 /** Raster der Punkte im Muster: 10 µm (`periodPattern`) */
 const POINT_MM = 0.01
-/** Farben der Dichte von selten nach oft */
-export const HEAT_COLORS = [
+/** die fünf Stufen der Dichte von selten nach oft, wie die Legende sie zeigt */
+export const HEAT_STEPS = [
   "var(--heat-0)",
   "var(--heat-1)",
   "var(--heat-2)",
   "var(--heat-3)",
   "var(--heat-4)",
-  "var(--heat-5)",
+] as const
+/**
+ * die Farbe je Band der Dichte (`HEAT_SHARES`, sechs Bänder von außen nach innen): Band 1 und 2 teilen sich eine Stufe,
+ * damit benachbarte Stufen auch bei Farbschwäche zu trennen sind
+ */
+export const HEAT_COLORS = [
+  HEAT_STEPS[0],
+  HEAT_STEPS[1],
+  HEAT_STEPS[1],
+  HEAT_STEPS[2],
+  HEAT_STEPS[3],
+  HEAT_STEPS[4],
 ] as const
 /** Deckkraft der Treffer in der Farbe der Dichte: Überlagerungen bleiben zu sehen, der Spiegel scheint durch */
 const SHOT_HEAT_OPACITY = 0.85
@@ -131,16 +142,21 @@ export function PatternTarget({
   )
 }
 
-/** Legende der Dichte: ein Verlauf von selten nach oft in ihren Farben */
+/** Legende der Dichte: die fünf Stufen von selten nach oft als Kästchen */
 export function HeatLegend() {
   return (
     <div data-heat-legend className="flex items-center gap-2 text-[12px] text-muted-foreground">
       <span>selten</span>
-      <span
-        aria-hidden="true"
-        className="h-2 flex-1 rounded-full"
-        style={{ background: `linear-gradient(90deg, ${HEAT_COLORS.join(", ")})` }}
-      />
+      <span aria-hidden="true" className="flex gap-0.5">
+        {HEAT_STEPS.map((color) => (
+          <span
+            key={color}
+            data-heat-step
+            className="block h-2.5 w-4 rounded-[3px]"
+            style={{ background: color }}
+          />
+        ))}
+      </span>
       <span>oft</span>
     </div>
   )
