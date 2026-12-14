@@ -13,6 +13,7 @@ import {
 } from "@/lib/scoring/sortSeasonStandings"
 import { styles, PDF_COLORS } from "@/lib/pdf/styles"
 import { HeaderMeta } from "@/lib/pdf/HeaderMeta"
+import { CheckMark } from "@/lib/pdf/marks"
 import type { PublicPdfLink } from "@/lib/competitions/publicPdfLink"
 import { SCORING_MODE_LABELS } from "@/lib/scoring/labels"
 import type { ScoringMode } from "@/lib/scoring/types"
@@ -209,9 +210,24 @@ function StandingsTable({
                   {entry.participantName}
                 </Text>
               </View>
-              <Text style={[styles.tableCell, { width: W_WITH_SERIES.series, color: seriesColor }]}>
-                {seriesText}
-              </Text>
+              {/* erreicht mit ✓: Grün und Rot allein trennt eine Rot-Grün-Schwäche nicht */}
+              <View
+                style={{
+                  width: W_WITH_SERIES.series,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 2,
+                }}
+              >
+                {/* ohne ✓ ein gleich breiter Platzhalter, damit die Zahlen auf einer Linie bleiben */}
+                {qualified ? (
+                  <CheckMark color={seriesColor} />
+                ) : (
+                  <View style={{ width: 8, height: 8 }} />
+                )}
+                <Text style={[styles.tableCell, { color: seriesColor }]}>{seriesText}</Text>
+              </View>
               <MetricCell
                 value={formatRings(entry.bestRings, entry.bestRingsScoringType ?? "WHOLE")}
                 rank={entry.bestRings_rank}

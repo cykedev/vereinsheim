@@ -15,6 +15,7 @@ import { formatDirectComparison } from "@/lib/standings/formatDirectComparison"
 import { hasBestOfResult } from "@/lib/standings/bestOfStandingsSort"
 import { styles, PDF_COLORS } from "@/lib/pdf/styles"
 import { HeaderMeta } from "@/lib/pdf/HeaderMeta"
+import { TrophyMark } from "@/lib/pdf/marks"
 import type { PublicPdfLink } from "@/lib/competitions/publicPdfLink"
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -292,7 +293,14 @@ function BestOfPlayerCell({
 
   return (
     <View style={[styles.playerCell, isWinner ? styles.playerCellWinner : {}]}>
-      <Text style={isWinner ? styles.playerNameWinner : styles.playerName}>{name}</Text>
+      {isWinner ? (
+        <View style={styles.playerNameWinnerRow}>
+          <TrophyMark color={styles.playerNameWinner.color} />
+          <Text style={styles.playerNameWinner}>{name}</Text>
+        </View>
+      ) : (
+        <Text style={styles.playerName}>{name}</Text>
+      )}
       {showScore && (
         <Text style={styles.resultSmall}>
           {satzWins} {satzWins === 1 ? "Satz" : "Sätze"}

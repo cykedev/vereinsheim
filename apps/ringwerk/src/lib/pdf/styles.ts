@@ -272,6 +272,12 @@ export const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     color: "#166534",
   },
+  // Pokal und Name des Siegers in einer Zeile: Grün und Fett allein reichen bei Farbschwäche nicht
+  playerNameWinnerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
   playerNameWithdrawn: {
     fontSize: 10,
     color: "#bbbbbb",

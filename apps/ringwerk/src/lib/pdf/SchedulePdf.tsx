@@ -8,6 +8,7 @@ import { hasLeagueResult, leagueTieColumn } from "@/lib/standings/standingsSort"
 import { formatRings, formatDecimal1 } from "@/lib/series/scoring-format"
 import { styles } from "@/lib/pdf/styles"
 import { HeaderMeta } from "@/lib/pdf/HeaderMeta"
+import { TrophyMark } from "@/lib/pdf/marks"
 import type { PublicPdfLink } from "@/lib/competitions/publicPdfLink"
 import { formatDateOnly } from "@vereinsheim/lib/format"
 
@@ -208,7 +209,14 @@ function PlayerCell({
 
   return (
     <View style={[styles.playerCell, isWinner ? styles.playerCellWinner : {}]}>
-      <Text style={isWinner ? styles.playerNameWinner : styles.playerName}>{name}</Text>
+      {isWinner ? (
+        <View style={styles.playerNameWinnerRow}>
+          <TrophyMark color={styles.playerNameWinner.color} />
+          <Text style={styles.playerNameWinner}>{name}</Text>
+        </View>
+      ) : (
+        <Text style={styles.playerName}>{name}</Text>
+      )}
       {result && (
         <Text style={styles.resultSmall}>
           {`${formatRings(result.rings, scoringType)} R \u00b7 T ${formatDecimal1(result.teiler)} \u00b7 RT `}
