@@ -104,6 +104,11 @@ describe("CompareControls", () => {
     expect(html).toMatch(/data-compare-chip="b"[^>]*>.*Zeitraum davor/)
     expect(html).toContain("Alle Arten")
     expect(html).toContain("var(--compare-a)")
+    // die Chips tragen das Zeichen ihrer Seite wie Legende und Tabelle: A rund, B eckig
+    expect(html).toMatch(/data-compare-chip="a"[^>]*><span[^>]*data-side-mark="a"[^>]*rounded-full/)
+    expect(html).toMatch(
+      /data-compare-chip="b"[^>]*><span[^>]*data-side-mark="b"[^>]*rounded-\[2px\]/
+    )
   })
 
   it("die Art des Vergleichs ist eine Zeile, die wischt, wie Reiter", () => {

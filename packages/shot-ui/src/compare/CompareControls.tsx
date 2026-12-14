@@ -11,7 +11,7 @@ import {
   type CompareQuery,
   type CompareType,
 } from "../nav/routes"
-import { SIDE_COLORS } from "./ComparePicture"
+import { SIDE_COLORS, SideMark } from "./ComparePicture"
 import { COMPARE_KINDS, COMPARE_TYPES } from "./words"
 
 export type CompareSideKey = "a" | "b"
@@ -34,13 +34,7 @@ function SideChip({
       onClick={onClick}
       className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[13px] leading-tight font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
-      {side && (
-        <span
-          aria-hidden="true"
-          className="size-2.5 shrink-0 rounded-full"
-          style={{ background: SIDE_COLORS[side] }}
-        />
-      )}
+      {side && <SideMark side={side} color={SIDE_COLORS[side]} />}
       {side && <span className="sr-only">{side.toUpperCase()}: </span>}
       {name}
       <svg
