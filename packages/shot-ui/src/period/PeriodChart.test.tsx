@@ -41,12 +41,12 @@ const TWELVE = [9, 10, 8, 10, 9, 11, 9, 10, 8, 10, 9, 10].map((v, i) =>
   })
 )
 const count = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].length
-/** x der Punkte einer Seite (`data-card-point` A, `data-compare-point` B), ohne den Ring eines Wettkampfs */
+/** x der Punkte einer Seite (`data-card-point` A als Kreis, `data-compare-point` B als Quadrat), ohne den Ring eines Wettkampfs */
 const pointXs = (html: string, attr: string) =>
   [
     ...html.matchAll(
       new RegExp(
-        `<g ${attr}="[^"]*"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<circle cx="(-?[\\d.]+)"`,
+        `<g ${attr}="[^"]*"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx|rect data-x)="(-?[\\d.]+)"`,
         "g"
       )
     ),
@@ -132,11 +132,11 @@ describe("Verlauf je Monat und im Vergleich", () => {
       b: "var(--compare-b)",
     })
     expect(html).not.toContain("var(--primary)")
-    // B gefüllt in seiner Farbe mit dunklem Saum, wie die Punkte im Bild
+    // B gefüllt in seiner Farbe mit dunklem Saum, als Quadrat, damit die Seiten auch ohne Farbe zu trennen sind
     expect(
       count(
         html,
-        /data-compare-point="[^"]*"[^>]*><circle[^>]*fill="var\(--compare-b\)"[^>]*stroke="var\(--shot-edge\)"/g
+        /data-compare-point="[^"]*"[^>]*><rect[^>]*fill="var\(--compare-b\)"[^>]*stroke="var\(--shot-edge\)"/g
       )
     ).toBe(3)
     // A gefüllt (nur Probe hohl), Wettkampf mit Ring
@@ -149,6 +149,7 @@ describe("Verlauf je Monat und im Vergleich", () => {
     // die Legende wie unter dem Bild
     expect(html).toContain("background:var(--compare-a)")
     expect(html).toContain("background:var(--compare-b)")
+    expect(html).toContain('data-side-mark="b" class="size-2.5 shrink-0 rounded-[2px]"')
     // die Ablesung der gewählten Scheibe von B nennt ihre Seite, ihr Datum und den Abstand zur einzigen Scheibe davor
     // (v2), ohne Paarung mit A
     expect(html).toContain(
@@ -196,7 +197,7 @@ describe("Vergleich zweier ungleich langer Zeiträume", () => {
     Number(
       html.match(
         new RegExp(
-          `<g data-[a-z-]+-point="${id}"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<circle cx="(-?[\\d.]+)"`
+          `<g data-[a-z-]+-point="${id}"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx|rect data-x)="(-?[\\d.]+)"`
         )
       )?.[1]
     )
@@ -223,7 +224,7 @@ describe("Vergleich zweier ungleich langer Zeiträume", () => {
   it("Wettkampf und nur Probe auch in B; die Tabelle nennt jede Scheibe von B", () => {
     expect(html).toMatch(/<g data-compare-point="b1"[^>]*><circle data-competition="true"/)
     expect(html).toMatch(
-      /<g data-compare-point="b2"[^>]*><circle[^>]*fill="var\(--card\)"[^>]*stroke="var\(--compare-b\)"/
+      /<g data-compare-point="b2"[^>]*><rect[^>]*fill="var\(--card\)"[^>]*stroke="var\(--compare-b\)"/
     )
     const table = html.slice(html.indexOf("<table"))
     expect(count(table, /<td[^>]*>Vorjahr<\/td>/g)).toBe(3)

@@ -7,7 +7,7 @@ import { useId, useState, type ReactNode } from "react"
 
 import { formatValue, unitText } from "../format"
 import { HelpButton } from "../help/HelpButton"
-import { SIDE_COLORS } from "./ComparePicture"
+import { SIDE_COLORS, SideMark } from "./ComparePicture"
 import type { CompareModel, CompareRow } from "./model"
 import {
   goldSide,
@@ -60,15 +60,11 @@ function Value({
   )
 }
 
-/** Kopf einer Spalte: der kurze Name der Seite mit dem Punkt ihrer Farbe */
+/** Kopf einer Spalte: der kurze Name der Seite mit dem Zeichen ihrer Farbe und Form */
 function Head({ side, name }: { side: "a" | "b"; name: string }) {
   return (
     <span className="flex items-center justify-end gap-1.5 pb-1.5 text-right text-[12px] leading-tight font-semibold [overflow-wrap:anywhere] text-foreground-2">
-      <span
-        aria-hidden="true"
-        className="size-2.5 shrink-0 rounded-full"
-        style={{ background: SIDE_COLORS[side] }}
-      />
+      <SideMark side={side} color={SIDE_COLORS[side]} />
       {name}
     </span>
   )

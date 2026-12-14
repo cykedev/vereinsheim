@@ -3059,7 +3059,8 @@ async function compareTrend(page: Page) {
   } | null>(`(() => {
     const g = $("[data-compare-history] [data-compare-point]")
     if (!g) return null
-    const r = g.querySelector("circle:last-child").getBoundingClientRect()
+    // der Punkt von B ist ein Quadrat (rect), davor höchstens der Ring eines Wettkampfs
+    const r = g.querySelector(":scope > :last-child").getBoundingClientRect()
     return {
       x: r.left + r.width / 2,
       y: r.top + r.height / 2,

@@ -63,6 +63,40 @@ export interface PeriodChartProps {
 
 const COLORS = { a: "var(--primary)", b: "var(--muted-foreground)" }
 
+/**
+ * ein Punkt im Verlauf: rund, beim Vergleich für B ein Quadrat gleicher Fläche (Seite r·√π), damit die Seiten auch ohne
+ * Farbe zu trennen sind wie in der Legende (`SideMark`)
+ */
+function PointMark({
+  square,
+  x,
+  y,
+  r,
+  ...paint
+}: {
+  square: boolean
+  x: number
+  y: number
+  r: number
+  fill: string
+  stroke: string
+  strokeWidth: number
+}) {
+  if (!square) return <circle cx={x} cy={y} r={r} {...paint} />
+  const side = r * Math.sqrt(Math.PI)
+  return (
+    <rect
+      data-x={x}
+      x={x - side / 2}
+      y={y - side / 2}
+      width={side}
+      height={side}
+      rx={1}
+      {...paint}
+    />
+  )
+}
+
 const path = (points: readonly (readonly [number, number])[]) =>
   points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")
 
@@ -84,7 +118,7 @@ export function monthStarts(fromMs: number, toMs: number, timeZone: string): num
  * Verlauf über viele Scheiben: „je Scheibe“ ein Punkt je Scheibe über dem Datum (Wettkampf mit
  * Ring, nur Probe hohl), der Schnitt der letzten fünf als Linie (gestrichelt, solange „bisher“) und das Formband
  * als Fläche; „je Monat“ Median und P10–P90 je Monat (T5); mit Vergleich beide Zeiträume übereinander auf der Zeit
- * seit ihrem Beginn, jeder in seiner Farbe wie im Bild der Seite Vergleichen, unter der Achse die Monate beider
+ * seit ihrem Beginn, jeder in seiner Farbe wie im Bild der Seite Vergleichen (B mit Quadraten), unter der Achse die Monate beider
  * Zeiträume, ohne Band. Das Lineal wählt in „je Scheibe“ und im Vergleich eine Scheibe, „je Monat“ liest es nur ab;
  * darunter „Werte als Tabelle“. Ohne zwei Werte ein Satz statt des Diagramms.
  */
@@ -388,9 +422,10 @@ export function PeriodChart({
                       strokeWidth={1}
                     />
                   )}
-                  <circle
-                    cx={x}
-                    cy={cy}
+                  <PointMark
+                    square={side === "b"}
+                    x={x}
+                    y={cy}
                     r={picked ? 5 : 4}
                     fill={probeOnly ? "var(--card)" : color}
                     stroke={probeOnly ? color : "var(--shot-edge)"}

@@ -46,12 +46,15 @@ describe("ComparePicture", () => {
     )
   })
 
-  it("Ringe und Ringzahlen über den Seiten, die Mitten darüber in der Farbe ihrer Seite, ohne Buchstaben", () => {
+  it("Ringe und Ringzahlen über den Seiten, die Mitten darüber in Farbe und Form ihrer Seite, ohne Buchstaben", () => {
     const html = render(ring(12), ring(8))
     const lastShot = html.lastIndexOf("data-compare-shot")
     expect(html.indexOf("data-ring=")).toBeGreaterThan(lastShot)
     expect(html.indexOf('data-compare-center="b"')).toBeGreaterThan(html.lastIndexOf("data-ring="))
     expect(html).not.toMatch(/>[AB]<\/text>/)
+    // die Ringe der Mitten in der Form ihrer Seite: A rund, B eckig
+    expect(html).toMatch(/data-compare-center="a"><g[^]*?<circle[^>]*stroke="var\(--compare-a\)"/)
+    expect(html).toMatch(/data-compare-center="b"><g[^]*?<rect[^>]*stroke="var\(--compare-b\)"/)
     expect(html).toContain('aria-label="Bild beider Seiten: Satz"')
   })
 
@@ -71,6 +74,9 @@ describe("ComparePicture", () => {
     )
     expect(html).toContain("Letzte 6 Monate")
     expect(html).toContain("var(--compare-b)")
+    // A ein Punkt, B ein Quadrat: die Seiten auch ohne Farbe zu trennen
+    expect(html).toContain('data-side-mark="a" class="size-2.5 shrink-0 rounded-full"')
+    expect(html).toContain('data-side-mark="b" class="size-2.5 shrink-0 rounded-[2px]"')
   })
 
   it("ohne Punkte auf einer Seite keine Mitte für sie", () => {

@@ -5,7 +5,7 @@ import type { Point } from "@vereinsheim/shot-core/geometry"
 import type { TargetImage } from "@vereinsheim/shot-core/targets"
 import { cn } from "@vereinsheim/lib/utils"
 
-import { useState } from "react"
+import { useState, type SVGProps } from "react"
 
 import { caliberRadius, screenSizes, targetView, unitsPerPixel } from "../geometry"
 import { DensityOutlines } from "../period/DensityOutlines"
@@ -25,23 +25,59 @@ export const SIDE_COLORS = { a: "var(--compare-a)", b: "var(--compare-b)" } as c
 
 type Side = keyof typeof SIDE_COLORS
 
-/** die Mitte einer Seite: das Zeichen des Schwerpunkts mit einem Ring in der Farbe der Seite */
+/**
+ * die Form einer Seite, damit A und B auch ohne Farbe zu trennen sind: A rund, B eckig. So stehen sie in der Legende, im
+ * Kopf der Tabelle, als Ring um die Mitte und als Punkte im Verlauf
+ */
+export const SIDE_SHAPES = { a: "rounded-full", b: "rounded-[2px]" } as const
+
+/** das Zeichen einer Seite vor ihrem Namen: ein Punkt (A) oder ein Quadrat (B) in ihrer Farbe */
+export function SideMark({ side, color }: { side: Side; color: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-side-mark={side}
+      className={cn("size-2.5 shrink-0", SIDE_SHAPES[side])}
+      style={{ background: color }}
+    />
+  )
+}
+
+/** ein Ring um (x | y) mit Radius r: rund für A, eckig für B */
+function SideRing({
+  side,
+  x,
+  y,
+  r,
+  ...paint
+}: { side: Side; x: number; y: number; r: number } & SVGProps<SVGElement>) {
+  return side === "a" ? (
+    <circle cx={x} cy={y} r={r} fill="none" {...(paint as SVGProps<SVGCircleElement>)} {...HAIR} />
+  ) : (
+    <rect
+      x={x - r}
+      y={y - r}
+      width={2 * r}
+      height={2 * r}
+      rx={r * 0.2}
+      fill="none"
+      {...(paint as SVGProps<SVGRectElement>)}
+      {...HAIR}
+    />
+  )
+}
+
+/** die Mitte einer Seite: das Zeichen des Schwerpunkts mit einem Ring in der Farbe und Form der Seite */
 function Center({ at, side, radius }: { at: Point; side: Side; radius: number }) {
   const x = at.xUm / 1000
   const y = -at.yUm / 1000
+  // das Quadrat etwas kleiner, damit es so groß wirkt wie der Kreis
+  const r = radius * (side === "a" ? 1.3 : 1.2)
   return (
     <g data-compare-center={side}>
       <MpiMark x={x} y={y} radius={radius} />
-      <circle cx={x} cy={y} r={radius * 1.3} fill="none" stroke={EDGE} strokeWidth={5} {...HAIR} />
-      <circle
-        cx={x}
-        cy={y}
-        r={radius * 1.3}
-        fill="none"
-        stroke={SIDE_COLORS[side]}
-        strokeWidth={3}
-        {...HAIR}
-      />
+      <SideRing side={side} x={x} y={y} r={r} stroke={EDGE} strokeWidth={5} />
+      <SideRing side={side} x={x} y={y} r={r} stroke={SIDE_COLORS[side]} strokeWidth={3} />
     </g>
   )
 }
@@ -58,7 +94,7 @@ export function focusView(target: TargetImage, focus: Picture["focus"]): ViewBox
 }
 
 /**
- * die Namen der Seiten, je mit dem Punkt ihrer Farbe: unter dem Bild und über dem Verlauf (`colors` wie dort, Vorgabe die
+ * die Namen der Seiten, je mit dem Zeichen ihrer Farbe und Form (`SideMark`): unter dem Bild und über dem Verlauf (`colors` wie dort, Vorgabe die
  * Farben des Bilds)
  */
 export function SideLegend({
@@ -78,11 +114,7 @@ export function SideLegend({
     <div data-side-legend className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-foreground-2">
       {sides.map(([side, name]) => (
         <span key={side} className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ background: colors[side] }}
-          />
+          <SideMark side={side} color={colors[side]} />
           {name}
         </span>
       ))}
