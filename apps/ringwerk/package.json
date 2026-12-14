@@ -26,7 +26,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "catalog:",
     "@prisma/client": "catalog:",
-    "@react-pdf/renderer": "^4.9.0",
+    "@react-pdf/renderer": "^4.9.2",
     "@vereinsheim/lib": "workspace:*",
     "@vereinsheim/ui": "workspace:*",
     "bcryptjs": "catalog:",

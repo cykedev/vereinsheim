@@ -54,7 +54,7 @@ COPY full/apps/${APP}/scripts ./scripts
 # sind, wie minimumReleaseAge in pnpm-workspace.yaml.
 RUN npm install --no-package-lock --no-save \
       --before="$(node -e 'console.log(new Date(Date.now() - 7 * 864e5).toISOString())')" \
-      prisma@7.10.1 pg@8.23.1 dotenv@18.0.9
+      prisma@7.10.1 pg@8.23.1 dotenv@18.0.10
 ENV NODE_ENV=production
 RUN chmod +x /app/scripts/run-migrations-with-recovery.sh
 CMD ["./scripts/run-migrations-with-recovery.sh"]
