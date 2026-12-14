@@ -642,17 +642,26 @@ async function goals(page: Page, { base, check, record }: Context) {
   // Liste: die Karte zeigt die Zeile wie auf Start (Serien, Restzeit, Punkte), kein „läuft“
   await page.goto(`${base}/diary/goals`)
   const goalId = goalPath.split("/").pop()!
-  const card = await page.ev<{ text: string; dots: number | null }>(`(() => {
+  const card = await page.ev<{ text: string; dots: number | null; filledMisses: number }>(`(() => {
     const card = $('[data-goal="${goalId}"]')
     const dots = card?.querySelector("[data-goal-dots]")
-    return { text: card ? txt(card) : "", dots: dots ? dots.children.length : null }
+    // Farbe nie allein: ein Punkt, der nicht geschafft ist, ist hohl (ohne Fläche), nicht nur grau
+    const filledMisses = dots
+      ? [...dots.children].filter(
+          (d) =>
+            !d.className.includes("bg-primary") &&
+            getComputedStyle(d).backgroundColor !== "rgba(0, 0, 0, 0)"
+        ).length
+      : 0
+    return { text: card ? txt(card) : "", dots: dots ? dots.children.length : null, filledMisses }
   })()`)
   check(
-    "Ziele: die Karte in der Liste zeigt Stand und Restzeit wie auf Start, Punkte (wenn) genau zehn, kein „läuft“",
+    "Ziele: die Karte in der Liste zeigt Stand und Restzeit wie auf Start, Punkte (wenn) genau zehn, nicht geschaffte hohl, kein „läuft“",
     /Serien?/.test(card.text) &&
       /noch \d+ (Tag|Tage|Woche|Wochen|Monat|Monate)|letzter Tag|offen/.test(card.text) &&
       !/läuft/.test(card.text) &&
-      (card.dots === null || card.dots === 10),
+      (card.dots === null || card.dots === 10) &&
+      card.filledMisses === 0,
     card
   )
 

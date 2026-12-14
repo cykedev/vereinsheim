@@ -2804,6 +2804,16 @@ async function periodPattern(page: Page) {
       `$("[data-pattern-target]")?.dataset.patternView === "density" && !!$("[data-heat-legend]")`
     )
     check("Trefferbild: ein zweites Tippen zeigt wieder die Dichte", density, "")
+    // Farbe nie allein: die Legende sagt in Worten, was die Farbe heißt, und zeigt fünf Stufen statt eines Verlaufs
+    const legend = await page.ev<{ steps: number; words: boolean }>(`({
+      steps: $$("[data-heat-legend] [data-heat-step]").length,
+      words: /wie oft dort getroffen/.test(txt($("[data-heat-legend]").parentElement)),
+    })`)
+    check(
+      "Trefferbild: die Legende der Dichte nennt die Bedeutung und zeigt fünf Stufen",
+      legend.steps === 5 && legend.words,
+      legend
+    )
     await page.ev(`localStorage.removeItem("spiegel-pattern-view")`)
   }
 
@@ -3168,6 +3178,18 @@ async function compare(page: Page, href: string) {
       trend.table &&
       trend.tiles === 0,
     trend
+  )
+  // Farbe nie allein: A rund, B eckig, in der Legende des Verlaufs und als Punkte von B
+  const shapes = await page.ev<{ a: string; b: string; rects: number; circles: number }>(`({
+    a: getComputedStyle($('[data-compare-history] [data-side-mark="a"]')).borderRadius,
+    b: getComputedStyle($('[data-compare-history] [data-side-mark="b"]')).borderRadius,
+    rects: $$("[data-compare-history] [data-compare-point] > rect").length,
+    circles: $$("[data-compare-history] [data-compare-point] > circle:not([data-competition])").length,
+  })`)
+  check(
+    "Zwei Zeiträume: A rund, B eckig, in der Legende und als Punkte im Verlauf",
+    shapes.a !== shapes.b && parseFloat(shapes.b) < 4 && shapes.rects > 0 && shapes.circles === 0,
+    shapes
   )
   await compareTrend(page)
   record(await compareJumps(page))
