@@ -33,6 +33,7 @@ für Ringwerk und Spiegel (ADR-015/016). Jede Komponente gibt es nur einmal — 
 | `design2/help`            | `HelpText`, `HELP_FIELDS`, `HelpIcon`, `HelpButton`, `HelpBody` (ohne Client-Grenze)                                                                                                          |
 | `design2/help-sheet`      | `HelpSheet` (Erklärung als Blatt), `HelpProvider`, `useHelp`                                                                                                                                  |
 | `design2/bar`             | `BAR_PX`, `EDGE_PX`, `JUMP_BAR`: Klassen der 56 px hohen klebenden Leisten                                                                                                                    |
+| `design2/color-vision`    | `separation`, `weakest`: Abstand zweier Farben mit normalem Sehen und bei Farbschwäche (Machado, OKLab), für Tests der Tokens                                                                 |
 | `design2/score-colors`    | `SCORE_HEX`, `scoreKey`: Ringwert-Farben als Hex für Orte ohne CSS-Variablen (PDF)                                                                                                            |
 
 ## Regeln
@@ -53,7 +54,8 @@ für Ringwerk und Spiegel (ADR-015/016). Jede Komponente gibt es nur einmal — 
   `vault/conventions.md` §8). Jede Farbe, die zwischen hell und dunkel wechselt, steht in beiden Blöcken;
   die Scheibe (Papier, Spiegel, Ringwert-Farben) ist in beiden Themes gleich. Akzent, Schrift auf dem Akzent und
   `rank-*` tragen auf der Kartenfläche mindestens 4,5 : 1, `chart-*` mindestens 3 : 1, je App und Theme (Test
-  `tokens.test.ts`).
+  `tokens.test.ts`). Ringwerte, A und B und die Stufen der Heatmap liegen auch bei Farbschwäche auseinander (derselbe
+  Test über `color-vision.ts`).
 - **Platz des Rahmens als Token:** `design2.css` setzt `--app-bar` (Platz der unteren Leiste samt Aktion: 72 px, 0 ab
   1024 px und im Querformat) und `--app-rail` (Breite der schmalen Leiste, nur im Querformat) an `:root`, solange ein
   `AppFrame` (`data-app-frame`) auf der Seite steht; dieselben Grenzen wie die Klassen der Leisten (Test

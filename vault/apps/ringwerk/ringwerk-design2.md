@@ -50,7 +50,8 @@ Playoffs, Serien, Teilnehmer, Protokoll). Damit ist jede Seite in jeder Phase so
 - Ergebnisse in `font-mono tabular-nums`, der Platz (`RankBadge`) in `font-display`, Gold, Silber und Bronze aus
   `rank-*`. Tabellen und Listen in Karten mit `rounded-2xl`. Was am Telefon ausgeblendet ist, bleibt es
   (`HIDE_ON_MOBILE`).
-- Bracket: Linien in `line-strong`, Karten mit `rounded-xl`, Sieger je Runde wie bisher aus `rank-*`/`info`. Es
+- Bracket: Linien in `line-strong`, Karten mit `rounded-xl`, Sieger in voller Schrift, fett, mit `Trophy` in der Farbe der Runde (`rank-*`/`info` färbt nur Pokal und Zähler),
+  erst wenn das Match abgeschlossen ist; wer nur führt, steht in voller Schrift ohne Pokal. Es
   scrollt in sich, die Seite nie seitlich. Der Aufbau des DOM bleibt, den der Abgleich liest.
 
 ## Geteilte Primitives

@@ -275,9 +275,11 @@ zum Visier, keine Fachbegriffe (`JARGON` der Skriptprüfung prüft Karte und Kop
   (`TargetBoard`: Papier, Spiegel, Ringe, Ringzahlen auf vier Achsen, gestrichelte Innenzehn bei der Luftpistole).
 - **Drei Stile nach der Zahl der Schüsse** (`PatternStyle`):
   - unter 50 Schuss jeder Treffer in Kalibergröße und Ringfarbe (`rings`), eine Dichte sagt dann nichts;
-  - bis 3.000 Schuss jeder Treffer in Kalibergröße, gefärbt nach der Dichte an seiner Stelle (`shots`): sechs Stufen
-    von ganz selten (hellviolett, `heat-0`) bis oft (gelb, `heat-5`), deren Grenzen 99 von 100, neun Zehntel, drei
-    Viertel, die Hälfte, ein Viertel und ein Zehntel der Schüsse umschließen (`HEAT_SHARES`), die dichten zuletzt
+  - bis 3.000 Schuss jeder Treffer in Kalibergröße, gefärbt nach der Dichte an seiner Stelle (`shots`): sechs Bänder,
+    deren Grenzen 99 von 100, neun Zehntel, drei Viertel, die Hälfte, ein Viertel und ein Zehntel der Schüsse
+    umschließen (`HEAT_SHARES`), in fünf Farben von ganz selten (hellviolett, `heat-0`) bis oft (gelb, `heat-4`); das
+    zweite und dritte Band teilen sich eine, damit benachbarte Stufen auch bei Farbschwäche zu trennen sind; die dichten
+    zuletzt
     gezeichnet, Deckkraft 0,85, Ringe und Ringzahlen darüber, damit man sieht, was wo ist; der Ausschnitt reicht bis
     zum weitesten Schuss, höchstens 1,6-mal so weit wie 99 % der Schüsse, wer dann draußen liegt, wird unter dem Bild
     gezählt („1 Schuss liegt außerhalb des Bilds.“);
@@ -291,7 +293,9 @@ zum Visier, keine Fachbegriffe (`JARGON` der Skriptprüfung prüft Karte und Kop
   Mitte), bei vielen Schüssen versinkt die Dichte; die reine Heatmap zeigt keine Treffer. Treffer in Dichtefarbe zeigen
   jeden Schuss, die seltenen und den Kern. Verworfen davor: hellblaue Flächen, eine zurückgenommene dunkle Scheibe,
   eigene Ringe mit Saum, einzelne seltene Treffer über einer Heatmap.
-- Die Legende ist ein Verlauf „selten … oft“, bei Treffern dazu „Jeder Punkt ist ein Schuss.“
+- Die Legende sagt in Worten, was die Farbe heißt: ab 50 Schuss „Jeder Punkt ist ein Schuss. Die Farbe sagt, wie oft
+  dort getroffen wurde.“ mit fünf Kästchen „selten … oft“, darunter „Jeder Punkt ist ein Schuss, in der Farbe seines
+  Rings.“ mit den vier Ringfarben ([[conventions]] §4 „Farbe nie allein“).
 - **Dichte oder Umrisse:** Von 50 bis 3.000 Schuss schaltet ein runder Knopf oben links im Bild (`CornerButton`, Kreis in einem
   gestrichelten) statt der Dichte die Umrisse wie beim Vergleichen ([[spiegel-vergleichen]]): durchgezogen und leicht
   getönt die Fläche mit der Hälfte der Schüsse, gestrichelt die mit 9 von 10, in der Farbe der Seite A

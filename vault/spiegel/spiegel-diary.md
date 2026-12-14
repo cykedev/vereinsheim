@@ -249,13 +249,13 @@ Zeile `CloserLine` in `GoalScreen`.
   zählt aber keine, „Noch keine geübte Scheibe, die für dieses Ziel zählt.“ Hilfe `goalJudgement`.
 - **Die letzten Scheiben** (`data-goal-cards`): dieselbe Tabelle wie die verfehlten (`GoalCardTable`, eine Zeile je
   Scheibe, eine Spalte je Serie mit Kopf „S1“ …, damit eine schwache Serie als leise Spalte auffällt), neueste zuerst,
-  fünf sichtbar, dann „Alle n Scheiben“. Werte als Pillen, Gold heißt geschafft (Schrift im Token `warning`, `gold`
+  fünf sichtbar, dann „Alle n Scheiben“. Werte als Pillen, Gold mit ✓ heißt geschafft (Schrift im Token `warning`, `gold`
   ist für Text zu schwach): bei Scheibe das Ergebnis als Pille, dann jede Serie gegen ihr Soll; bei Serie und Streuung
   das Ergebnis ohne Pille, dann die Serien (eine Streuung, die auf eine Stelle wie die Messlatte aussähe, mit zwei
   Stellen); bei „Jeder Schuss“ „36 von 40“, dann je Serie die geschafften Schüsse (Gold nur bei allen), bei Serien
   verschiedener Länge als „7/8“ (`uniformSeriesShots`: nur so passt die Tabelle mit vier Serien in 360 px); beim
   Schnitt das Ergebnis als Pille gegen die Messlatte und „hebt“, „hält“ oder „senkt den Schnitt“. Darunter, wogegen
-  die Pillen stehen, mit „Gold heißt geschafft.“ (`readingLegend`, bei „Jeder Schuss“ „je Serie von 10“). Geübte
+  die Pillen stehen, mit „Gold mit ✓ heißt geschafft.“ (`readingLegend`, bei „Jeder Schuss“ „je Serie von 10“). Geübte
   Scheiben tragen „geübt“ unter dem Tag. Mehr Serien als in die Breite passen, wischen in der Tabelle, nie die Seite.
 - **Einheit der Tests ist die Scheibe**, auch bei Serien und Schüssen: Serien einer Scheibe hängen zusammen, ein Test
   über sie wäre zu schnell „klar“. Wert einer Scheibe: Ergebnis, Mittel ihrer Serien, Median ihrer σ, Anteil

@@ -192,8 +192,13 @@ const isVoid = m.homeParticipant.withdrawn || m.awayParticipant?.withdrawn === t
 // Zelle:
 className={`px-2 py-3 sm:px-4 ${homeOutcome === "WIN" && !isVoid ? "bg-success/10" : ""}`}
 
-// ParticipantResult mit isVoid-Prop:
-<ParticipantResult participant={m.homeParticipant} result={homeResult} isVoid={isVoid} />
+// ParticipantResult mit isVoid-Prop; der Sieger trägt den Pokal (`WinnerName`):
+<ParticipantResult
+  participant={m.homeParticipant}
+  result={homeResult}
+  isVoid={isVoid}
+  winner={homeOutcome === "WIN" && !isVoid}
+/>
 ```
 
 **Referenz:** `src/components/app/matchups/ScheduleView.tsx`
@@ -206,7 +211,7 @@ Nur Tokens aus `design2.css`, keine Palette-Klassen ([[color-semantics]]):
 
 | Bedeutung                   | Token / Klasse                               |
 | --------------------------- | -------------------------------------------- |
-| Sieg, abgeschlossen         | `bg-success/10`, `text-success`              |
+| Sieg, abgeschlossen         | `bg-success/10`, `text-success`, dazu `Trophy` und fett (`WinnerName`) |
 | Platz 1, 2, 3               | `rank-1`, `rank-2`, `rank-3`                 |
 | Unentschieden, offen        | `text-warning`                               |
 | Löschen, gefährliche Aktion | `text-destructive`                           |

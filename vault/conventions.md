@@ -168,13 +168,15 @@ Bronze (hell 2,2) sowie Blau und Violett zusammen; Silber (`rank-2`) liegt in he
 | Sieger (Ringwerk)                      | `Trophy` vor dem Namen und fett, im PDF als Zeichnung      |
 | Mindestserien erreicht                 | ✓ (`Check`), im PDF als Zeichnung                           |
 | Art eines Ereignisses (Protokoll)      | ein Symbol je Art, das Wort im Tooltip und als `aria-label` |
-| Seite A / B beim Vergleichen           | rund / eckig (`SideMark`, Ring um die Mitte, Punkte)        |
+| Seite A / B beim Vergleichen           | rund / eckig (`SideMark`, Ring um die Mitte, Punkte im Verlauf) |
 | Gruppe ohne Seite (Streuung)           | Karo                                                        |
 | Farbe der Treffer im Trefferbild       | die Legende sagt in Worten, ob Ring oder Häufigkeit         |
 
 Gestrichelt und hohl sind im Verlauf schon vergeben (noch keine fünf Scheiben, nur Probe), sie taugen dort nicht als
-Zeichen einer Seite. Ein Zeichen für Screenreader trägt sein Wort als `aria-label` am Symbol, nicht als `sr-only`-Text:
-Der Abgleich von Ringwerk liest den Text der Seiten Zeichen für Zeichen. Ob ein Zustand ein zweites Zeichen hat, prüft
+Zeichen einer Seite. In Ringwerk trägt ein Zeichen für Screenreader sein Wort als `aria-label` am Symbol, nicht als
+`sr-only`-Text: Der Abgleich von Ringwerk liest den Text der Seiten Zeichen für Zeichen. Die Linien der Seiten im
+Verlauf, die Zeilen der Monate darunter und die Treffer auf der Scheibe beim Vergleichen tragen ihre Seite nur über
+die Farbe; sie stützen sich auf den gemessenen Abstand von A und B (25) und auf die Zeichen daneben. Ob ein Zustand ein zweites Zeichen hat, prüft
 das Review, kein Gate. Dass die Ringwerte, A und B und die Stufen der Heatmap auch bei Farbschwäche auseinanderliegen,
 hält `packages/ui/src/design2/tokens.test.ts` (über `color-vision.ts`).
 
