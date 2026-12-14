@@ -2,7 +2,7 @@
 
 import { cn } from "@vereinsheim/lib/utils"
 import { helpForMetric } from "@vereinsheim/shot-help/lookup"
-import { ChevronDown } from "lucide-react"
+import { Check, ChevronDown } from "lucide-react"
 import { useId, useState, type ReactNode } from "react"
 
 import { formatValue, unitText } from "../format"
@@ -18,8 +18,12 @@ import {
   tableNote,
 } from "./words"
 
-/** Gold für den klar besseren Wert: getönt mit Rahmen, die Schrift bleibt in ihrer Farbe */
+/** Gold für den klar besseren Wert: getönt mit Rahmen und ✓, die Schrift bleibt in ihrer Farbe */
 const GOLD = "rounded-md bg-gold-wash px-1.5 ring-1 ring-gold-line"
+/** das ✓ vor einem klaren Unterschied: Gold allein sagt es bei Farbschwäche nicht */
+const CLEAR_MARK = (
+  <Check aria-hidden="true" strokeWidth={3} className="mr-0.5 inline size-3 align-[-1px]" />
+)
 /** eine Zelle; die Linie trägt die ganze Zeile, damit sie zwischen den Spalten nicht abreißt */
 const CELL = "py-2"
 const NUMBER = "text-right font-display text-[15px] font-semibold tabular-nums"
@@ -54,6 +58,7 @@ function Value({
   }
   return (
     <span data-gold={gold || undefined} className={cn(gold && GOLD)}>
+      {gold && CLEAR_MARK}
       {formatValue(value, row.decimals)}
       {gold && <span className="sr-only"> (klar besser)</span>}
     </span>
@@ -221,6 +226,7 @@ export function CompareTable({
           <span className={cn(CELL, "text-right text-[14px] font-semibold tabular-nums")}>
             {position ? (
               <span data-gold={shifted || undefined} className={cn(shifted && GOLD)}>
+                {shifted && CLEAR_MARK}
                 {position}
                 {shifted && <span className="sr-only"> (klar auseinander)</span>}
               </span>

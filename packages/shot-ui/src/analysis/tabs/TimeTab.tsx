@@ -136,7 +136,11 @@ export function timeCards({
               </ChartSlot>
               <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5 text-[13px] text-muted-foreground">
                 <LegendItem label="Wert je Schuss">
-                  <circle cx={7} cy={7} r={4} fill="var(--score-10)" />
+                  {/* die vier Ringfarben, wie die Punkte im Diagramm */}
+                  <circle cx={4} cy={4} r={2.6} fill="var(--score-10)" />
+                  <circle cx={10} cy={4} r={2.6} fill="var(--score-9)" />
+                  <circle cx={4} cy={10} r={2.6} fill="var(--score-8)" />
+                  <circle cx={10} cy={10} r={2.6} fill="var(--score-7)" />
                 </LegendItem>
                 <LegendItem label="Schnitt der letzten zehn">
                   <path d="M1 7h12" stroke="var(--primary)" strokeWidth={2} />

@@ -162,7 +162,10 @@ describe("CompareTable", () => {
     expect(html).toContain(">90 Tage<")
     expect(html).toContain(">davor<")
     // Ø je Schuss: A klar höher, also A in Gold
-    expect(html).toMatch(/data-compare-row="result.decimalMean".*?data-gold="true"[^>]*>9,20/)
+    // Gold mit ✓ davor: der klare Unterschied auch ohne Farbe
+    expect(html).toMatch(
+      /data-compare-row="result.decimalMean".*?data-gold="true"[^>]*><svg[^>]*lucide-check[^]*?<\/svg>9,20/
+    )
     expect(html).toContain("(klar besser)")
     expect(html).toContain('title="Ohne Lage der Schüsse."')
     expect(html).toContain(
@@ -170,7 +173,7 @@ describe("CompareTable", () => {
     )
     expect(html).not.toContain("Erklärung: Erklärung:")
     expect(html).toContain('data-help="lage-vergleich"')
-    expect(html).toContain("Gold heißt: ein klarer Unterschied")
+    expect(html).toContain("Gold mit ✓ heißt: ein klarer Unterschied")
     expect(html).not.toContain("Alle Kennzahlen")
   })
 

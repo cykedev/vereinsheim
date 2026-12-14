@@ -202,7 +202,7 @@ export const positionClear = (model: Pick<CompareModel, "position">) =>
 export function tableNote(model: CompareModel): string {
   const c = model.result.comparison
   if (!c || c.test === null) return `Für ein Urteil sind es zu wenige ${unitWord(model)}.`
-  return "Gold heißt: ein klarer Unterschied, dieser Wert ist besser. Sonst ist kein Unterschied belegt."
+  return "Gold mit ✓ heißt: ein klarer Unterschied, dieser Wert ist besser. Sonst ist kein Unterschied belegt."
 }
 
 /** der Abstand der Mitten als Wert der Zeile Lage („1,1 mm auseinander“); ohne Lage null */

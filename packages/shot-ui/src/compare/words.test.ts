@@ -272,7 +272,7 @@ describe("Zeilen, Grundlage, Bild", () => {
 
   it("die Zeile unter der Tabelle", () => {
     expect(tableNote(model())).toBe(
-      "Gold heißt: ein klarer Unterschied, dieser Wert ist besser. Sonst ist kein Unterschied belegt."
+      "Gold mit ✓ heißt: ein klarer Unterschied, dieser Wert ist besser. Sonst ist kein Unterschied belegt."
     )
     const few = row("result.decimalMean", "higher", comparison(0.3, "unclear", false))
     expect(tableNote(model({ result: few, unit: "shot" }))).toBe(
