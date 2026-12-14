@@ -7,8 +7,9 @@ import { Trophy } from "lucide-react"
 export function WinnerName({ name, winner }: { name: string; winner: boolean }) {
   if (!winner) return <span className="font-medium">{name}</span>
   return (
-    <span className="inline-flex items-center gap-1.5 font-semibold">
-      <Trophy role="img" aria-label="Sieg" className="size-3.5 shrink-0 text-success" />
+    // oben am Namen ausgerichtet: Bricht der Name am Telefon um, steht der Pokal an der ersten Zeile
+    <span className="inline-flex items-start gap-1 font-semibold">
+      <Trophy role="img" aria-label="Sieg" className="mt-[3px] size-3.5 shrink-0 text-success" />
       {name}
     </span>
   )
