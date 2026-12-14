@@ -211,8 +211,8 @@ function PlayerCell({
     <View style={[styles.playerCell, isWinner ? styles.playerCellWinner : {}]}>
       {isWinner ? (
         <View style={styles.playerNameWinnerRow}>
-          <TrophyMark color={styles.playerNameWinner.color} />
-          <Text style={styles.playerNameWinner}>{name}</Text>
+          <TrophyMark color={styles.playerNameWinner.color} offset={2} />
+          <Text style={[styles.playerNameWinner, { flexShrink: 1 }]}>{name}</Text>
         </View>
       ) : (
         <Text style={styles.playerName}>{name}</Text>

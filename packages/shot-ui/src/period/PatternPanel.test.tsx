@@ -6,7 +6,7 @@ import { periodPattern, type PatternCard } from "@vereinsheim/shot-core/analysis
 import { LG_10M } from "@vereinsheim/shot-core/targets"
 
 import { PatternPanel, type PatternState } from "./PatternPanel"
-import { PatternTarget, type PatternView } from "./PatternTarget"
+import { HEAT_COLORS, HEAT_STEPS, PatternTarget, type PatternView } from "./PatternTarget"
 import { PeriodChartBar } from "./PeriodChartBar"
 
 /**
@@ -85,6 +85,12 @@ describe("PatternPanel", () => {
     expect(html.match(/data-heat-step/g)).toHaveLength(5)
     expect(html).not.toContain("data-score-legend")
     expect(text(html)).not.toMatch(JARGON)
+  })
+
+  it("jedes Band der Dichte hat eine Farbe; Band 1 und 2 teilen sich eine der fünf Stufen", () => {
+    const grid = periodPattern(cards(10, 40)).picture.grid
+    expect(grid?.levels).toHaveLength(HEAT_COLORS.length)
+    expect(HEAT_COLORS.map((color) => HEAT_STEPS.indexOf(color))).toEqual([0, 1, 1, 2, 3, 4])
   })
 
   it("über 3.000 Schuss nur die Umrisse, ohne Knopf, wie beim Vergleichen", () => {

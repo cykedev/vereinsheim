@@ -20,14 +20,17 @@ function Mark({
   color,
   size,
   strokeWidth,
+  offset = 0,
 }: {
   paths: readonly string[]
   color: string
   size: number
   strokeWidth: number
+  /** Abstand nach oben, damit das Zeichen mitten in der ersten Zeile steht, wenn der Text daneben umbricht */
+  offset?: number
 }): ReactElement {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={{ marginTop: offset }}>
       {paths.map((d) => (
         <Path
           key={d}
@@ -44,8 +47,16 @@ function Mark({
 }
 
 /** der Pokal vor dem Namen eines Siegers */
-export function TrophyMark({ color, size = 8 }: { color: string; size?: number }): ReactElement {
-  return <Mark paths={TROPHY} color={color} size={size} strokeWidth={2.5} />
+export function TrophyMark({
+  color,
+  size = 8,
+  offset,
+}: {
+  color: string
+  size?: number
+  offset?: number
+}): ReactElement {
+  return <Mark paths={TROPHY} color={color} size={size} strokeWidth={2.5} offset={offset} />
 }
 
 /** das ✓ vor erreichten Mindestserien */

@@ -25,7 +25,7 @@ describe("AuditLogList", () => {
     ["participant", "lucide-users", "Teilnehmer"],
     ["result", "lucide-clipboard-check", "Ergebnis"],
     ["playoff", "lucide-trophy", "Playoffs"],
-    ["destructive", "lucide-trash-2", "Löschen"],
+    ["destructive", "lucide-trash-2", "Löschen oder ersetzen"],
     ["admin", "lucide-shield", "Verwaltung"],
   ] as const
 

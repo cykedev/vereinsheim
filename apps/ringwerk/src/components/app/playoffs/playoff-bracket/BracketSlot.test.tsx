@@ -6,14 +6,18 @@ import type { PlayoffMatchItem } from "@/lib/playoffs/types"
 
 import { BracketSlot } from "./BracketSlot"
 
-const match = (winsA: number, winsB: number): PlayoffMatchItem => ({
+const match = (
+  winsA: number,
+  winsB: number,
+  status: PlayoffMatchItem["status"] = "COMPLETED"
+): PlayoffMatchItem => ({
   id: "m1",
   round: "SEMI_FINAL",
   participantA: { id: "a", firstName: "Lena", lastName: "Muster" },
   participantB: { id: "b", firstName: "Tom", lastName: "Beispiel" },
   winsA,
   winsB,
-  status: "COMPLETED",
+  status,
   duels: [],
   canCorrect: false,
 })
@@ -28,6 +32,13 @@ describe("BracketSlot", () => {
     expect(html).toMatch(/font-medium text-muted-foreground"><span class="truncate">Tom Beispiel/)
     // der Text der Zeilen bleibt gleich (der Abgleich des Baums liest ihn Zeichen für Zeichen)
     expect(html.replace(/<[^>]+>/g, "")).toBe("Lena Muster2Tom Beispiel1")
+  })
+
+  it("ein laufendes Match: wer führt, ohne Pokal und ohne „Sieg“, aber in voller Schrift", () => {
+    const html = renderToStaticMarkup(createElement(BracketSlot, { match: match(1, 0, "PENDING") }))
+    expect(html).not.toContain("lucide-trophy")
+    expect(html).not.toContain("Sieg")
+    expect(html).toMatch(/font-medium text-foreground"><span class="truncate">Lena Muster/)
   })
 
   it("ohne Sieger kein Pokal", () => {

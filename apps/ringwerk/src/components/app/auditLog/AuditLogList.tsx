@@ -32,7 +32,7 @@ const CATEGORY_LABEL: Record<AuditEventCategory, string> = {
   participant: "Teilnehmer",
   result: "Ergebnis",
   playoff: "Playoffs",
-  destructive: "Löschen",
+  destructive: "Löschen oder ersetzen",
   admin: "Verwaltung",
 }
 

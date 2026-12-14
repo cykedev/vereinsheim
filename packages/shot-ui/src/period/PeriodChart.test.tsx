@@ -41,16 +41,16 @@ const TWELVE = [9, 10, 8, 10, 9, 11, 9, 10, 8, 10, 9, 10].map((v, i) =>
   })
 )
 const count = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].length
-/** x der Punkte einer Seite (`data-card-point` A als Kreis, `data-compare-point` B als Quadrat), ohne den Ring eines Wettkampfs */
+/** x der Punkte einer Seite (`data-card-point` A als Kreis, `data-compare-point` B als Quadrat, x die Mitte), ohne den Ring eines Wettkampfs */
 const pointXs = (html: string, attr: string) =>
   [
     ...html.matchAll(
       new RegExp(
-        `<g ${attr}="[^"]*"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx|rect data-x)="(-?[\\d.]+)"`,
+        `<g ${attr}="[^"]*"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx="(-?[\\d.]+)"|rect x="(-?[\\d.]+)" y="[^"]*" width="([\\d.]+)")`,
         "g"
       )
     ),
-  ].map((m) => Number(m[1]))
+  ].map((m) => (m[1] !== undefined ? Number(m[1]) : Number(m[2]) + Number(m[3]) / 2))
 
 describe("Verlauf je Scheibe", () => {
   const html = render(TWELVE, { includeWarmup: true })
@@ -193,14 +193,16 @@ describe("Vergleich zweier ungleich langer Zeiträume", () => {
   const left = 44
   const plot = 600 - 44 - 14
   const span = Math.max(model.range.toMs - model.range.fromMs, compareTo.toMs - compareTo.fromMs)
-  const xOf = (id: string) =>
-    Number(
-      html.match(
-        new RegExp(
-          `<g data-[a-z-]+-point="${id}"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx|rect data-x)="(-?[\\d.]+)"`
-        )
-      )?.[1]
+  /** x der Mitte eines Punkts: beim Kreis `cx`, beim Quadrat von B x und die halbe Breite */
+  const xOf = (id: string) => {
+    const m = html.match(
+      new RegExp(
+        `<g data-[a-z-]+-point="${id}"[^>]*>(?:<circle[^>]*data-competition[^>]*></circle>)?<(?:circle cx="(-?[\\d.]+)"|rect x="(-?[\\d.]+)" y="[^"]*" width="([\\d.]+)")`
+      )
     )
+    if (!m) return NaN
+    return m[1] !== undefined ? Number(m[1]) : Number(m[2]) + Number(m[3]) / 2
+  }
 
   it("die Achse ist so lang wie der längere: A endet im ersten Drittel, B reicht fast bis rechts", () => {
     expect(Math.max(...a.map((c) => xOf(c.id)))).toBeLessThan(left + plot / 2)

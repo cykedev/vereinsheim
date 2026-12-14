@@ -275,7 +275,7 @@ export const styles = StyleSheet.create({
   // Pokal und Name des Siegers in einer Zeile: Grün und Fett allein reichen bei Farbschwäche nicht
   playerNameWinnerRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 3,
   },
   playerNameWithdrawn: {

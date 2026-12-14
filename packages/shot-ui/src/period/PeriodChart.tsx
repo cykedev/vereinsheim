@@ -84,17 +84,7 @@ function PointMark({
 }) {
   if (!square) return <circle cx={x} cy={y} r={r} {...paint} />
   const side = r * Math.sqrt(Math.PI)
-  return (
-    <rect
-      data-x={x}
-      x={x - side / 2}
-      y={y - side / 2}
-      width={side}
-      height={side}
-      rx={1}
-      {...paint}
-    />
-  )
+  return <rect x={x - side / 2} y={y - side / 2} width={side} height={side} rx={1} {...paint} />
 }
 
 const path = (points: readonly (readonly [number, number])[]) =>

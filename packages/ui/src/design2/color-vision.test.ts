@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { separation, weakest } from "./color-vision"
 
 describe("separation", () => {
-  it("rechnet wie der Audit vom 14. Dezember 2026", () => {
+  it("Referenzwerte: Ringwerte 8 gegen 7 und warning gegen destructive bei Deuteranopie", () => {
     // Ringwerte 8 gegen 7: das knappste Paar der Skala, bei Deuteranopie
     expect(separation("#1fa3c8", "#7c5cd6").deutan).toBeCloseTo(13.5, 1)
     // warning gegen destructive, hell: bei Deuteranopie fast gleich

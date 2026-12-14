@@ -167,7 +167,8 @@ describe("CompareTable", () => {
     expect(html).toContain(">90 Tage<")
     expect(html).toContain(">davor<")
     // Ø je Schuss: A klar höher, also A in Gold
-    // Gold mit ✓ davor: der klare Unterschied auch ohne Farbe
+    // Gold mit ✓ davor: der klare Unterschied auch ohne Farbe, und nur dort
+    expect(html.match(/lucide-check/g)?.length).toBe(html.match(/data-gold="true"/g)?.length)
     expect(html).toMatch(
       /data-compare-row="result.decimalMean".*?data-gold="true"[^>]*><svg[^>]*lucide-check[^]*?<\/svg>9,20/
     )

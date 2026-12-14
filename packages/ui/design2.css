@@ -146,8 +146,8 @@
   --score-8: #1fa3c8;
   --score-7: #7c5cd6;
   /* Heatmap der Treffer über einen Zeitraum: fünf Stufen von selten (violett) bis oft (gelb), wie die Scheibe in beiden
-     Themes gleich; das seltenste Band hell genug, dass es sich auch vom Spiegel abhebt. Nebeneinander auch bei
-     Farbschwäche zu trennen (Test `tokens.test.ts`): ein zweites Violett fiel bei Protanopie mit dem ersten zusammen */
+     Themes gleich; das seltenste Band hell genug, dass es sich auch vom Spiegel abhebt. Benachbarte Stufen liegen bei
+     jeder Farbschwäche mindestens 8 auseinander (Test `tokens.test.ts`), deshalb nur ein Violett */
   --heat-0: #a99be6;
   --heat-1: #5b3fa8;
   --heat-2: #c63f6e;

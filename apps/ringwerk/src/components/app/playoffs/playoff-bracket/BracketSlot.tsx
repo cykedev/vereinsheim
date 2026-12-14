@@ -70,6 +70,8 @@ export function BracketSlot({
           ] as const
         ).map(({ name, wins, id }) => {
           const isWinner = winnerId === id
+          // Pokal und „Sieg“ erst, wenn das Match entschieden ist; wer nur führt, steht in voller Schrift
+          const won = isWinner && match.status === "COMPLETED"
           const style = WINNER_STYLE[match.round]
           return (
             <div
@@ -84,10 +86,14 @@ export function BracketSlot({
               <span
                 className={cn(
                   "flex min-w-0 items-center gap-1 text-xs",
-                  isWinner ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+                  won
+                    ? "font-semibold text-foreground"
+                    : isWinner
+                      ? "font-medium text-foreground"
+                      : "font-medium text-muted-foreground"
                 )}
               >
-                {isWinner && (
+                {won && (
                   <Trophy
                     role="img"
                     aria-label="Sieg"
