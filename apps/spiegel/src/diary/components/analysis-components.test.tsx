@@ -313,7 +313,11 @@ describe("Seite eines Merkmals", () => {
     ])
     expect(links[7][3]).toBe("Sa 17.10., Energie 4, +0,30 zur Form")
     expect(html).toMatch(/data-point="high"[\s\S]*?class="fill-primary"/)
-    expect(html).toMatch(/data-point="none"[\s\S]*?class="fill-quiet"/)
+    // genau in der Mitte ein Karo, auch ohne Farbe anders als die Punkte der Gruppen, und in der Legende
+    expect(html).toMatch(
+      /data-point="none"[\s\S]*?<rect data-middle[^>]*transform="rotate\(45\)" class="fill-quiet"/
+    )
+    expect(html).toContain("genau in der Mitte")
   })
 
   it("die Einträge neueste oben, die ersten fünf, dann „Alle 8 Einträge zeigen“", () => {

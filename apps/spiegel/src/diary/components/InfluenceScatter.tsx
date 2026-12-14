@@ -22,7 +22,7 @@ const xOf = (stage: number) => `${14 + (stage - 1) * 19}%`
 
 /**
  * Die Punktwolke eines Merkmals: x die Stufe 1 bis 5 des Werts (Punkte einer Stufe leicht versetzt), y der Abstand zur
- * Form, die Form gestrichelt bei 0. Die hohe Gruppe gefüllt, die niedrige hohl, ohne Gruppe leise. Jeder Punkt ist ein
+ * Form, die Form gestrichelt bei 0. Die hohe Gruppe gefüllt, die niedrige hohl, ohne Gruppe ein leises Karo. Jeder Punkt ist ein
  * Link in seinen Eintrag, mit einem größeren unsichtbaren Ziel.
  */
 export function InfluenceScatter({ row, timeZone }: { row: InfluenceRow; timeZone: string }) {
@@ -95,7 +95,20 @@ export function InfluenceScatter({ row, timeZone }: { row: InfluenceRow; timeZon
                   strokeWidth="2"
                 />
               ) : (
-                <circle cx={xOf(stage)} cy={y} r="5" className="fill-quiet" />
+                // ein Karo statt eines dritten Punkts: leise und auch ohne Farbe anders als die beiden Gruppen; das innere
+                // svg setzt den Ursprung auf die Stelle, weil x in Prozent steht
+                <svg x={xOf(stage)} y={y} overflow="visible">
+                  <rect
+                    data-middle
+                    x="-4"
+                    y="-4"
+                    width="8"
+                    height="8"
+                    rx="1"
+                    transform="rotate(45)"
+                    className="fill-quiet"
+                  />
+                </svg>
               )}
             </g>
           </a>

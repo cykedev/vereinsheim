@@ -76,6 +76,11 @@ export function FactorScreen({ view, timeZone }: { view: FactorView; timeZone: s
             high={ANALYSIS_TEXTS.legendAbove}
             low={ANALYSIS_TEXTS.legendBelow}
             form={ANALYSIS_TEXTS.legendForm}
+            middle={
+              row.points.some((point) => point.side === "none")
+                ? ANALYSIS_TEXTS.legendMiddle
+                : undefined
+            }
           />
           <p className="text-[13px] text-muted-foreground">{ANALYSIS_TEXTS.scatterHint}</p>
         </div>

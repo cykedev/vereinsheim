@@ -53,6 +53,7 @@ export const ANALYSIS_TEXTS = {
   back: "Auswertung",
   legendAbove: "über der Mitte",
   legendBelow: "unter der Mitte",
+  legendMiddle: "genau in der Mitte",
   scatterHint:
     "Jeder Punkt ist ein Eintrag. Oben lagst du über deiner Form, unten darunter. Ein Tipp öffnet den Eintrag.",
   showAll: (n: number) => `Alle ${n} Einträge zeigen`,

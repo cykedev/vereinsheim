@@ -96,7 +96,18 @@ export function InfluenceStrip({
 }
 
 /** die Legende unter den Einflüssen: hoher Wert gefüllt, niedriger hohl, die Form gestrichelt */
-export function InfluenceLegend({ high, low, form }: { high: string; low: string; form: string }) {
+export function InfluenceLegend({
+  high,
+  low,
+  form,
+  middle,
+}: {
+  high: string
+  low: string
+  form: string
+  /** nur, wo Einträge genau in der Mitte als Karo stehen (Streuung eines Merkmals) */
+  middle?: string
+}) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
@@ -107,6 +118,12 @@ export function InfluenceLegend({ high, low, form }: { high: string; low: string
         <span aria-hidden className="size-3 rounded-full border-2 border-primary bg-card" />
         {low}
       </span>
+      {middle && (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="mx-0.5 size-2.5 rotate-45 rounded-[2px] bg-quiet" />
+          {middle}
+        </span>
+      )}
       <span className="inline-flex items-center gap-1.5">
         <span aria-hidden className="h-3 w-0 border-l-2 border-dashed border-quiet" />
         {form}
