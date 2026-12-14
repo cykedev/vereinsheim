@@ -1108,7 +1108,9 @@ async function practiceOnCards(page: Page, { base, check, record }: Context, ent
     )
     check(
       "Geübt: „Die letzten Scheiben“ erklärt, wogegen die Pillen stehen",
-      await page.ev<boolean>(`/Gold heißt geschafft\\./.test(txt($("[data-goal-cards-legend]")))`),
+      await page.ev<boolean>(
+        `/Gold mit ✓ heißt geschafft\\./.test(txt($("[data-goal-cards-legend]")))`
+      ),
       await page.ev<string>(`txt($("[data-goal-cards]"))`)
     )
   } else check("Geübt: das neue Ziel steht im Blatt der Scheibe zur Wahl", false)

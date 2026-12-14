@@ -567,10 +567,10 @@ describe("readingView", () => {
     })
     expect(readingView(r340, card({ series: null })).chips).toBeNull()
     expect(readingLegend(r340, [card({})])).toBe(
-      "Ergebnis gegen 340, dann jede Serie gegen 85. Gold heißt geschafft."
+      "Ergebnis gegen 340, dann jede Serie gegen 85. Gold mit ✓ heißt geschafft."
     )
     expect(readingLegend(r340, [card({ series: null })])).toBe(
-      "Ergebnis gegen 340. Gold heißt geschafft."
+      "Ergebnis gegen 340. Gold mit ✓ heißt geschafft."
     )
   })
 
@@ -633,7 +633,7 @@ describe("readingView", () => {
       ["8", "10"],
     ])
     expect(readingLegend(shotRule, evenRows)).toBe(
-      "Schüsse ab 8 von allen, dann je Serie von 10. Gold heißt geschafft."
+      "Schüsse ab 8 von allen, dann je Serie von 10. Gold mit ✓ heißt geschafft."
     )
     // eine einzige Serie zählt nicht mit, eine kürzere Serie macht alle Pillen zu „h/s“
     const shorter: CardReading = {
@@ -686,10 +686,10 @@ describe("readingView", () => {
       readingView(average, { ...base, measure: "average", total: 340, effect: null }).note
     ).toBe("erste Scheibe")
     expect([seriesRule, shotRule, spreadRule, average].map((r) => readingLegend(r, []))).toEqual([
-      "Ergebnis, dann jede Serie gegen 87. Gold heißt geschafft.",
-      "Schüsse ab 8 von allen, dann je Serie. Gold heißt geschafft.",
-      "Ergebnis, dann die Streuung jeder Serie in mm, Messlatte 11 mm. Gold heißt geschafft.",
-      "Ergebnis gegen 350. Gold heißt geschafft.",
+      "Ergebnis, dann jede Serie gegen 87. Gold mit ✓ heißt geschafft.",
+      "Schüsse ab 8 von allen, dann je Serie. Gold mit ✓ heißt geschafft.",
+      "Ergebnis, dann die Streuung jeder Serie in mm, Messlatte 11 mm. Gold mit ✓ heißt geschafft.",
+      "Ergebnis gegen 350. Gold mit ✓ heißt geschafft.",
     ])
   })
 })

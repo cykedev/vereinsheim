@@ -521,7 +521,7 @@ export function missedTable(
 /** die Erklärung unter „Die letzten Scheiben“: wogegen die Pillen stehen */
 export function readingLegend(rule: GoalRule, readings: readonly CardReading[]): string {
   const threshold = ruleThresholdText(rule)
-  const gold = "Gold heißt geschafft."
+  const gold = "Gold mit ✓ heißt geschafft."
   if (rule.measure === "card") {
     const soll = readings.find(
       (r): r is Extract<CardReading, { measure: "card" }> =>

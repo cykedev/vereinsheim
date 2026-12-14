@@ -6,7 +6,7 @@ import { GOAL_TEXTS } from "../goals/texts"
 /**
  * Der Inhalt der Zeile eines Ziels, gleich im Kasten „Deine Ziele“ auf Start und in der Liste der Ziele: Titel, rechts
  * Disziplin und Zeit, darunter der Stand mit den letzten zehn und rechts die Antwort, bei laufenden die Punkte
- * (erreicht in der Farbe der App, sonst leise). Ohne Link: Den setzt der Aufrufer um die Zeile, mit `group` für das
+ * (erreicht voll in der Farbe der App, sonst ein leiser Ring: auch ohne Farbe zu unterscheiden). Ohne Link: Den setzt der Aufrufer um die Zeile, mit `group` für das
  * Unterstreichen des Titels.
  */
 export function GoalRowBody({ row }: { row: GoalRowModel }) {
@@ -30,7 +30,10 @@ export function GoalRowBody({ row }: { row: GoalRowModel }) {
       {row.dots && (
         <span data-goal-dots aria-hidden className="mt-0.5 flex gap-1">
           {row.dots.map((hit, i) => (
-            <span key={i} className={`size-2 rounded-full ${hit ? "bg-primary" : "bg-quiet"}`} />
+            <span
+              key={i}
+              className={`size-2 rounded-full ${hit ? "bg-primary" : "ring-[1.5px] ring-quiet ring-inset"}`}
+            />
           ))}
         </span>
       )}

@@ -371,7 +371,9 @@ describe("Seite eines Ziels", () => {
     expect(missed).toContain(
       '<span aria-hidden="true">S4</span><span class="sr-only">Serie 4</span>'
     )
-    expect(missed).toMatch(/bg-gold-wash[^"]*"[^>]*>89<span class="sr-only"> geschafft/)
+    expect(missed).toMatch(
+      /bg-gold-wash[^"]*"[^>]*><svg[^>]*lucide-check[^]*?<\/svg>89<span class="sr-only"> geschafft/
+    )
     // die Fußzeile zählt je Serie, wie oft sie in den verfehlten Scheiben unter dem Soll blieb
     expect(missed).toMatch(/data-goal-cards-footer.*>unter 88,8<.*>5<.*>4<.*>3<.*>2</)
     expect(missed).not.toMatch(/data-goal-cards-footer.*text-warning/)
@@ -452,11 +454,13 @@ describe("Seite eines Ziels", () => {
         recentCards: Array.from({ length: 6 }, (_, i) => ({ ...series, cardId: `s${i}` })),
       })
     )
-    expect(chips).toMatch(/bg-gold-wash text-warning[^"]*"[^>]*>89<span class="sr-only"> geschafft/)
+    expect(chips).toMatch(
+      /bg-gold-wash text-warning[^"]*"[^>]*><svg[^>]*lucide-check[^]*?<\/svg>89<span class="sr-only"> geschafft/
+    )
     expect(chips).toMatch(/bg-surface-2[^"]*"[^>]*>86</)
     expect(chips).toMatch(/<span class="font-semibold">351<\/span>/)
     expect(chips).not.toContain("success")
-    expect(chips).toContain("Ergebnis, dann jede Serie gegen 88. Gold heißt geschafft.")
+    expect(chips).toContain("Ergebnis, dann jede Serie gegen 88. Gold mit ✓ heißt geschafft.")
     expect([...chips.matchAll(/data-goal-card=/g)]).toHaveLength(5)
     expect(chips).toContain("Alle 6 Scheiben")
   })
@@ -469,9 +473,13 @@ describe("Seite eines Ziels", () => {
       "2026-10-20",
       "2026-10-01",
     ])
-    expect(html).toMatch(/bg-gold-wash[^"]*"[^>]*>362<span class="sr-only"> geschafft/)
+    expect(html).toMatch(
+      /bg-gold-wash[^"]*"[^>]*><svg[^>]*lucide-check[^]*?<\/svg>362<span class="sr-only"> geschafft/
+    )
     expect(html).toMatch(/bg-surface-2[^"]*"[^>]*>350</)
-    expect(html).toContain("Ergebnis gegen 355, dann jede Serie gegen 88,8. Gold heißt geschafft.")
+    expect(html).toContain(
+      "Ergebnis gegen 355, dann jede Serie gegen 88,8. Gold mit ✓ heißt geschafft."
+    )
     expect(html).not.toContain("Tempo")
     expect(cards).toMatch(/<th scope="col"[^>]*>Tag<\/th><th scope="col"[^>]*>Ergebnis<\/th><th/)
     expect(html.match(/>geübt</g)).toHaveLength(1)
