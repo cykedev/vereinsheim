@@ -152,6 +152,32 @@ Ringwerte, §10):
 Die **Akzentfarbe** je App kommt über `data-app` am `<html>`-Element (Ringwerk = Messing,
 Spiegel ohne `data-app` = Blau), in Design 2 für hell und dunkel getrennt.
 
+### Farbe nie allein
+
+Jeder Zustand, den eine Farbe zeigt, hat ein zweites Zeichen, das ihn ohne Farbe sagt: Wort, Symbol, Form, Strich oder
+Lage. So lesen beide Apps auch Menschen mit Rot-Grün- oder Blau-Gelb-Schwäche, im Graustufen-Druck und in der Sonne am
+Stand. Gemessen am 14. Dezember 2026 (Simulation nach Machado, Abstand in OKLab × 100, ab 8 gut zu trennen): Bei
+Rot-Grün-Schwäche fallen `warning` und `destructive` (hell 1,6), `success` und `destructive` (dunkel 3,4), Gold und
+Bronze (hell 2,2) sowie Blau und Violett zusammen; Silber (`rank-2`) liegt in hell auch für alle Augen fast auf
+`muted-foreground` (1,8). Die Zeichen, die schon etwas heißen:
+
+| Bedeutung                              | zweites Zeichen                                             |
+| -------------------------------------- | ----------------------------------------------------------- |
+| geschafft / nicht geschafft            | Punkt voll / hohler Ring, ✓ in der Pille                    |
+| klarer Unterschied (Gold)              | ✓ vor dem Wert                                              |
+| Sieger (Ringwerk)                      | `Trophy` vor dem Namen und fett, im PDF als Zeichnung      |
+| Mindestserien erreicht                 | ✓ (`Check`), im PDF als Zeichnung                           |
+| Art eines Ereignisses (Protokoll)      | ein Symbol je Art, das Wort im Tooltip und als `aria-label` |
+| Seite A / B beim Vergleichen           | rund / eckig (`SideMark`, Ring um die Mitte, Punkte)        |
+| Gruppe ohne Seite (Streuung)           | Karo                                                        |
+| Farbe der Treffer im Trefferbild       | die Legende sagt in Worten, ob Ring oder Häufigkeit         |
+
+Gestrichelt und hohl sind im Verlauf schon vergeben (noch keine fünf Scheiben, nur Probe), sie taugen dort nicht als
+Zeichen einer Seite. Ein Zeichen für Screenreader trägt sein Wort als `aria-label` am Symbol, nicht als `sr-only`-Text:
+Der Abgleich von Ringwerk liest den Text der Seiten Zeichen für Zeichen. Ob ein Zustand ein zweites Zeichen hat, prüft
+das Review, kein Gate. Dass die Ringwerte, A und B und die Stufen der Heatmap auch bei Farbschwäche auseinanderliegen,
+hält `packages/ui/src/design2/tokens.test.ts` (über `color-vision.ts`).
+
 ## 5. Navigation
 
 **Design 2 (alle Apps): `AppFrame`** aus `@vereinsheim/ui/design2/app-frame`. Am Telefon eine untere Leiste
@@ -470,7 +496,8 @@ Ganze Karte ist Link auf die Detailseite; keine „Details →"-Buttons. Ausnahm
   Kartenfläche), `gold-line` (Rahmen um Gold),
   `paper`, `spiegel`, `score-10` … `score-7`, `overlay`). Hell auf `:root`, dunkel unter `.dark`
   (Klassen-Strategie); jede Farbe, die wechselt, steht in beiden Blöcken (Test `tokens.test.ts`). Die
-  Scheibe (Papier, Spiegel, Ringwert-Farben) ist in beiden Themes gleich.
+  Scheibe (Papier, Spiegel, Ringwert-Farben) ist in beiden Themes gleich. Ringwerte, A und B und die fünf Stufen der
+  Heatmap liegen auch bei Farbschwäche auseinander (Test `tokens.test.ts`, §4 „Farbe nie allein“).
 - Auch in Design 2 **keine Palette-Klassen und keine `dark:`-Varianten**: Farbe kommt aus den Tokens.
 - **Allgemeine Bausteine** unter `@vereinsheim/ui/design2/*` (Segment-Umschalter, mit `wrap` mehrzeilig für viele oder lange
   Möglichkeiten wie Listen und Merkmale, Schalter-Chip. Eine Einstellung steht als Chip in Worten, nicht als Zeichen:

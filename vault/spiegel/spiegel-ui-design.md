@@ -3,7 +3,7 @@ id: spiegel-ui-design
 type: concept
 title: "Spiegel — Design 2 und Bildschirme"
 aliases: [spiegel-design, design-2, spiegel-ui]
-keywords: [design, ui, ux, design 2, modern, zeichnen, haarlinie, non-scaling-stroke, zoom, schwerpunkt-symbol, geviertelt, streukreis-ring, ganze ringe, zehntel, zehntelwertung, ganzringwertung, umschalten, wertung umschalten, prototyp, bottom navigation, untere navigation, scannen, session-detail, trefferbild, wiedergabe, replay, serien, kacheln, kleine scheibe, ausschnitt, mitte, spiegel gleich groß, kachel, hell, dunkel, farbskala, ringwert-farben, farbenblind, archivo, geist, typografie, pwa, mobil, desktop, sonderfälle, probe-blöcke, merkmale, als wertung zählen, nicht meine, trainingsabend, goldenes kreuz, trefferlage als summe, serien aus summen, strich mit grund]
+keywords: [design, ui, ux, design 2, modern, zeichnen, haarlinie, non-scaling-stroke, zoom, schwerpunkt-symbol, geviertelt, streukreis-ring, ganze ringe, zehntel, zehntelwertung, ganzringwertung, umschalten, wertung umschalten, prototyp, bottom navigation, untere navigation, scannen, session-detail, trefferbild, wiedergabe, replay, serien, kacheln, kleine scheibe, ausschnitt, mitte, spiegel gleich groß, kachel, hell, dunkel, farbskala, ringwert-farben, farbenblind, farbschwäche, rot-grün-schwäche, heatmap-stufen, archivo, geist, typografie, pwa, mobil, desktop, sonderfälle, probe-blöcke, merkmale, als wertung zählen, nicht meine, trainingsabend, goldenes kreuz, trefferlage als summe, serien aus summen, strich mit grund]
 part_of: ["[[spiegel]]"]
 governed_by: ["[[adr-030]]"]
 relates_to: ["[[component-canon]]", "[[navigation-pattern]]", "[[spiegel-metrics]]", "[[spiegel-edge-cases]]", "[[spiegel-target-library]]", "[[spiegel-mobile]]"]
@@ -206,8 +206,9 @@ Aus dem Sonderfall-Katalog ([[spiegel-edge-cases]]):
 
 ## Farben und Schrift (aus dem Prototyp)
 
-- **Ringwert-Skala:** 10 rot `#e5484d`, 9 gold `#e9b10c`, 8 türkis `#1fa3c8`, ≤ 7 violett `#7c5cd6`. Mit dem Dataviz-Validator geprüft: alle Paare auch bei Farbenblindheit unterscheidbar (CVD ΔE ≥ 13). Jeder Treffer hat einen dunklen 1-px-Rand (siehe „Zeichnen der Scheibe“). Offen ist, ob stattdessen das Meyton-Schema der Treffsicher-Statistik gelten soll ([[spiegel-open-questions]]).
-- **Vergleichsfarben:** A blau, B orange (geprüft).
+- **Ringwert-Skala:** 10 rot `#e5484d`, 9 gold `#e9b10c`, 8 türkis `#1fa3c8`, ≤ 7 violett `#7c5cd6`. Alle Paare auch bei Farbschwäche unterscheidbar, am 14. Dezember 2026 nachgerechnet: kleinster Abstand 13,5 (8 gegen 7 bei Deuteranopie), bei Tritanopie 15,7; `tokens.test.ts` hält es fest. Jeder Treffer hat einen dunklen 1-px-Rand (siehe „Zeichnen der Scheibe“). Offen ist, ob stattdessen das Meyton-Schema der Treffsicher-Statistik gelten soll ([[spiegel-open-questions]]).
+- **Vergleichsfarben:** A blau, B orange (Abstand 25 bei Farbschwäche). Dazu die Form: A rund, B eckig, in der Legende, im Kopf der Tabelle, als Ring um die Mitte und als Punkte im Verlauf ([[conventions]] §4 „Farbe nie allein“).
+- **Heatmap:** fünf Stufen von hellviolett bis gelb. Das Band 1 und 2 der Dichte teilen sich eine Farbe, weil zwei Violetts bei Protanopie zusammenfielen. Die Legende zeigt die Stufen als Kästchen und sagt in Worten, was die Farbe gerade heißt: unter 50 Schuss der Ring (mit den vier Ringfarben), darüber die Häufigkeit.
 - **Schrift:** Archivo (breit, für Zahlen und Überschriften), Geist (Text, wie heute), Geist Mono (Tabellen, Achsen).
 - Kein Tortendiagramm für die Ringverteilung, sondern ein Histogramm; Zeitachsen von links nach rechts.
 

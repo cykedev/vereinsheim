@@ -130,7 +130,9 @@ An den echten Scheiben des Users verglichen (Prototyp am 21. Oktober 2026, wiede
 - **Zoom:** Das Bild öffnet auf der Gruppe beider Seiten (bei Umrissen bis 95 von 100 Schüssen um ihre gemeinsame Mitte,
   bei Punkten bis zum weitesten, Ausschnitt wie `groupView` der Scheibe). Die Lupe oben links zeigt die ganze Scheibe
   und zurück, wie auf der Seite einer Scheibe.
-- **Mitten** tragen einen Ring in der Farbe ihrer Seite, keine Buchstaben; die Namen stehen in der Legende darunter.
+- **Mitten** tragen einen Ring in der Farbe und Form ihrer Seite (A rund, B eckig), keine Buchstaben; die Namen stehen
+  in der Legende darunter, mit demselben Zeichen. Die Form kam am 14. Dezember 2026 dazu, damit die Seiten auch bei
+  Farbschwäche zu trennen sind ([[conventions]] §4 „Farbe nie allein“).
 - **Farben:** die Tokens `compare-a` (Blau) und `compare-b` (Orange), in beiden Darstellungen gleich wie die Scheibe;
   Linien und Buchstaben mit dunklem Saum. Text bleibt in der Schriftfarbe.
 - **Verworfen:** zwei Bilder nebeneinander (man schaut hin und her, am Telefon je etwa 165 px), A als Treffer in
